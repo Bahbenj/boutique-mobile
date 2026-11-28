@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { recordLogin } from "@/lib/admin/login-journal";
 import { lockedMessage, NO_SERVICE_KEY, passwordFailed, passwordLocked, passwordSucceeded } from "@/lib/admin/mfa";
 import { safeAdminPath, type StaffGate } from "@/lib/auth";
 import { isSupabaseConfigured, publicConfigProblem } from "@/lib/supabase/env";
@@ -47,13 +48,23 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { kind: "config", error: NO_SERVICE_KEY, email };
   // Anti-robot (Cloudflare Turnstile, si configuré) avant tout essai de mot de passe
+  // Journal des connexions (propriétaire) : chaque essai, réussi ou non
+  const journal = (outcome: Parameters<typeof recordLogin>[0]["outcome"], userId?: string | null) =>
+    recordLogin({ email: parsed.data.email, userId, step: "password", outcome });
+
   const human = await verifyTurnstile(formData.get(TURNSTILE_FIELD), "admin-login");
-  if (!human.ok) return { kind: "robot", error: human.error, email };
+  if (!human.ok) {
+    if (!human.unreachable) await journal("robot");
+    return { kind: "robot", error: human.error, email };
+  }
   const locked = await passwordLocked(parsed.data.email);
-  if (locked) return { kind: "locked", error: lockedMessage(locked), email };
+  if (locked) {
+    await journal("locked");
+    return { kind: "locked", error: lockedMessage(locked), email };
+  }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signed, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
@@ -66,6 +77,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
       case "credentials": {
         // Message identique que le compte existe ou non : ne révèle rien
         const until = await passwordFailed(parsed.data.email);
+        await journal(until ? "locked" : "bad_password");
         if (until) return { kind: "locked", error: lockedMessage(until), email };
         return { kind, error: "E-mail ou mot de passe incorrect.", email };
       }
@@ -104,6 +116,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   }
   if (!(gate as StaffGate | null)?.member) {
     console.error("[supabase] connexion réussie mais compte hors de l'équipe", { email: maskEmail(parsed.data.email) });
+    await journal("not_staff", signed.user?.id);
     await supabase.auth.signOut();
     return {
       kind: "forbidden",
@@ -113,6 +126,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     };
   }
   await passwordSucceeded(parsed.data.email);
+  await journal("password_ok", signed.user?.id);
 
   // Étape 2 : code à 6 chiffres, ou activation à la première connexion
   const next = safeAdminPath(parsed.data.next);

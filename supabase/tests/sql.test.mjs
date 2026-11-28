@@ -1394,3 +1394,53 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("migration 31 rejouable : OK");
   console.log("TESTS MAINTENANCE : OK");
 }
+
+// =============================================================================
+// Migration 32 : journal des connexions à l'admin (propriétaire seul)
+// =============================================================================
+{
+  const rec = (email, user, step, outcome, client = "reseau-a-0001") =>
+    db.query("select public.staff_login_record($1, $2, $3, $4, 'Chrome · Android', '196.200.12.x', $5) as ok", [email, user, step, outcome, client]);
+  await rec("gerant27@test", MANAGER, "password", "bad_password");
+  await rec("gerant27@test", MANAGER, "password", "password_ok");
+  await rec("gerant27@test", MANAGER, "code", "success");
+  await rec("Pirate@Test", null, "password", "bad_password");
+  await rec("client@test", "00000000-0000-0000-0000-00000000dead", "password", "not_staff"); // compte inconnu : user_id vidé
+  await assert.rejects(rec("x@test", null, "password", "inconnu"), /check constraint|violates/);
+
+  // Lecture : propriétaire avec code seulement ; jamais l'empreinte réseau
+  const rows = (await asJwt(OWNER, "proprio27@test", "select email, user_id, step, outcome, device, ip_hint from public.staff_login_events order by id")).rows;
+  assert.deepEqual(rows.map((r) => r.outcome), ["bad_password", "password_ok", "success", "bad_password", "not_staff"]);
+  assert.equal(rows[3].email, "pirate@test", "e-mail en minuscules");
+  assert.equal(rows[4].user_id, null);
+  assert.deepEqual([rows[0].device, rows[0].ip_hint], ["Chrome · Android", "196.200.12.x"]);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", "select client from public.staff_login_events"), /permission denied/);
+  assert.equal((await asJwt(OWNER, "proprio27@test", "select count(*)::int n from public.staff_login_events", { "test.aal": "aal1" })).rows[0].n, 0, "propriétaire sans code : rien");
+  for (const [uid, email] of [[MANAGER, "gerant27@test"], [SELLER, "vendeur27@test"]])
+    assert.equal((await asJwt(uid, email, "select count(*)::int n from public.staff_login_events")).rows[0].n, 0, `${email} ne lit rien`);
+  await assert.rejects(as("anon", "", "select * from public.staff_login_events"), /permission denied/);
+  // Personne n'écrit, ne modifie ni n'efface par l'API, pas même le propriétaire
+  await assert.rejects(asJwt(OWNER, "proprio27@test", "insert into public.staff_login_events (email, step, outcome) values ('x', 'code', 'success')"), /permission denied/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", "update public.staff_login_events set outcome = 'success'"), /permission denied/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", "delete from public.staff_login_events"), /permission denied/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", "select public.staff_login_record('x', null, 'code', 'success')"), /permission denied/);
+  await assert.rejects(as("anon", "", "select public.staff_login_record('x', null, 'code', 'success')"), /permission denied/);
+  console.log("lecture : propriétaire avec code seulement (gérant, vendeur, visiteur, propriétaire sans code : rien), empreinte réseau jamais lisible ; écriture par le serveur seul : OK");
+
+  // Garde-fous : 60 lignes par heure et par réseau ; conservation 90 jours
+  for (let i = 0; i < 58; i++) await rec("flood@test", null, "password", "bad_password", "reseau-flood");
+  assert.equal((await rec("flood@test", null, "password", "bad_password", "reseau-flood")).rows[0].ok, true);
+  assert.equal((await rec("flood@test", null, "password", "bad_password", "reseau-flood")).rows[0].ok, true);
+  assert.equal((await rec("flood@test", null, "password", "bad_password", "reseau-flood")).rows[0].ok, false, "61e ligne ignorée");
+  assert.equal(await count("select count(*) as n from public.staff_login_events where client = 'reseau-flood'"), 60);
+  assert.equal((await rec("autre@test", null, "password", "bad_password", "reseau-b")).rows[0].ok, true, "autre réseau libre");
+  await db.query("update public.staff_login_events set created_at = now() - interval '91 days' where client = 'reseau-flood'");
+  await rec("gerant27@test", MANAGER, "code", "success");
+  assert.equal(await count("select count(*) as n from public.staff_login_events where client = 'reseau-flood'"), 0, "plus de 90 jours : effacé");
+  console.log("garde-fous : 60 lignes par heure et par réseau, conservation 90 jours : OK");
+
+  await load();
+  assert.ok(await count("select count(*) as n from public.staff_login_events") > 0, "rejouable sans effacer le journal");
+  console.log("migration 32 rejouable : OK");
+  console.log("TESTS JOURNAL DES CONNEXIONS : OK");
+}

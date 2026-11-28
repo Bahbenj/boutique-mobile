@@ -48,7 +48,8 @@ async function succeeded(kind: string, client: string) {
   await service()?.rpc("staff_auth_succeeded", { p_kind: kind, p_client: client });
 }
 
-export type CodeCheck = { ok: true; supabase: Awaited<ReturnType<typeof createClient>> } | { ok: false; error: string; locked?: boolean };
+/** wrong : un vrai code a été essayé et refusé (compte dans la limite) ; locked : bloqué. */
+export type CodeCheck = { ok: true; supabase: Awaited<ReturnType<typeof createClient>> } | { ok: false; error: string; locked?: boolean; wrong?: boolean };
 
 const invalidCode = (e: { code?: string; message: string; status?: number }) =>
   e.code === "mfa_verification_failed" || e.code === "mfa_challenge_expired" || /invalid totp|invalid code/i.test(e.message) || e.status === 422;
@@ -99,8 +100,8 @@ export async function verifyCode(rawCode: string, factorId?: string): Promise<Co
   }
 
   const locked = await failed("code", uid, CODE_LIMIT.max);
-  if (locked) return { ok: false, error: lockedMessage(locked), locked: true };
-  return { ok: false, error: "Code incorrect. Vérifiez que l'heure de votre téléphone est automatique, puis réessayez (5 essais au plus)." };
+  if (locked) return { ok: false, error: lockedMessage(locked), locked: true, wrong: true };
+  return { ok: false, wrong: true, error: "Code incorrect. Vérifiez que l'heure de votre téléphone est automatique, puis réessayez (5 essais au plus)." };
 }
 
 /**

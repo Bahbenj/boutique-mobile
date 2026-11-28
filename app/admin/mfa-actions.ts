@@ -3,7 +3,9 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { enrollDevice, verifyCode } from "@/lib/admin/mfa";
+import { recordLogin } from "@/lib/admin/login-journal";
+import { enrollDevice, verifyCode, type CodeCheck } from "@/lib/admin/mfa";
+import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/admin/schema";
 import { getStaffGate, requireStaff, safeAdminPath } from "@/lib/auth";
 import { logSupabaseError } from "@/lib/supabase/errors";
@@ -16,11 +18,20 @@ import { logSupabaseError } from "@/lib/supabase/errors";
 
 export type CodeState = { error?: string; locked?: boolean };
 
+/** Journal des connexions : résultat de l'étape « code » (connexion ou première activation). */
+async function journalCode(res: CodeCheck) {
+  if (!res.ok && !res.wrong && !res.locked) return; // code mal tapé (pas 6 chiffres) ou panne : rien n'a été essayé
+  const { data } = await (res.ok ? res.supabase : await createClient()).auth.getClaims();
+  const email = typeof data?.claims?.email === "string" ? data.claims.email : "";
+  await recordLogin({ email, userId: data?.claims?.sub ?? null, step: "code", outcome: res.ok ? "success" : res.locked ? "locked" : "bad_code" });
+}
+
 /** Connexion, étape 2 : code à 6 chiffres. Réussite → session aal2, inscrite au journal, puis l'admin. */
 export async function verifyLoginCode(_prev: CodeState, formData: FormData): Promise<CodeState> {
   const { gate } = await getStaffGate();
   if (!gate?.member) redirect("/admin/login");
   const res = await verifyCode(String(formData.get("code") ?? ""));
+  await journalCode(res);
   if (!res.ok) return { error: res.error, locked: res.locked };
   const { error } = await res.supabase.rpc("staff_log_login");
   if (error) logSupabaseError("journal de connexion", error);
@@ -52,6 +63,7 @@ export async function confirmEnrollment(input: { factorId: string; code: string;
   const parsed = z.object({ factorId: z.uuid(), code: z.string().max(12) }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "Demande invalide : recommencez l'activation." };
   const res = await verifyCode(parsed.data.code, parsed.data.factorId);
+  if (first) await journalCode(res);
   if (!res.ok) return { ok: false, error: res.error };
   if (first) {
     const { error } = await res.supabase.rpc("staff_log_login");

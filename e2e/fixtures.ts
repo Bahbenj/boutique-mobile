@@ -133,6 +133,9 @@ export async function cleanup(sb: SupabaseClient) {
     await sb.from("staff_auth_locks").delete().in("client", keys);
   }
 
+  // Journal des connexions à l'admin (e-mails e2e-…, comptes de test ou inconnus)
+  count("connexion(s) au journal", (await sb.from("staff_login_events").delete({ count: "exact" }).like("email", `${E2E.emailPrefix}%${E2E.emailDomain}`)).count);
+
   // Journal d'activité des comptes de test, puis les comptes (profils et adresses en cascade)
   if (users.length) {
     await sb.from("activity_log").delete().in("actor_email", users.map((u) => u.email));

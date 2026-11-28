@@ -212,6 +212,36 @@ test("mot de passe admin : 5 erreurs pour un e-mail → blocage", async ({ brows
   await v.context().close();
 });
 
+test("journal des connexions : échecs et réussites visibles du propriétaire seul (heure, appareil, réseau)", async ({ browser }) => {
+  // Les deux tests précédents ont produit des échecs : 5 mots de passe (e-mail inconnu), 5 codes (vendeur)
+  const a = await newPage(browser);
+  await adminSignIn(a, owner);
+  await a.goto("/admin/connexions?voir=echecs");
+  const unknown = a.getByRole("row").filter({ hasText: `e2e-inconnu-${RUN}@example.com` });
+  await expect(unknown.filter({ hasText: "Mot de passe incorrect" }).first()).toBeVisible();
+  await expect(unknown.filter({ hasText: "Bloqué (trop d'essais)" }).first()).toBeVisible();
+  const sellerRows = a.getByRole("row").filter({ hasText: seller.email });
+  await expect(sellerRows.filter({ hasText: "Code à 6 chiffres incorrect" }).first()).toBeVisible();
+  await expect(sellerRows.first()).toContainText("Chrome"); // appareil lu par le serveur
+  await a.goto("/admin/connexions?voir=reussies");
+  await expect(a.getByRole("row").filter({ hasText: owner.email }).filter({ hasText: "Connexion réussie" }).first()).toBeVisible();
+  await expect(a.getByRole("row").filter({ hasText: "Mot de passe incorrect" })).toHaveCount(0);
+  await a.context().close();
+
+  // Vendeur : ni la page ni l'API ; personne ne modifie le journal
+  const v = await newPage(browser);
+  await adminSignIn(v, seller);
+  await v.goto("/admin/connexions");
+  await expect(v).not.toHaveURL(/\/admin\/connexions/);
+  await v.context().close();
+  const s = await api(seller, true);
+  expect((await s.from("staff_login_events").select("id")).data ?? []).toHaveLength(0);
+  const o = await api(owner, true);
+  expect(((await o.from("staff_login_events").select("id").limit(1)).data ?? []).length).toBe(1);
+  expect((await o.from("staff_login_events").delete().gte("id", 0)).error?.message).toMatch(/permission denied/);
+  expect((await o.rpc("staff_login_record", { p_email: "x", p_user: null, p_step: "code", p_outcome: "success" })).error?.message).toMatch(/permission denied/);
+});
+
 test("session : rappel 15 minutes avant, brouillon gardé à l'heure dite, puis restauré", async ({ browser }) => {
   const a = await newPage(browser);
   await a.clock.install();

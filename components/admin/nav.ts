@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { IconBox, IconFlash, IconGrid, IconHelp, IconHistory, IconPhone, IconReceipt, IconSettings, IconSliders, IconStar, IconTag, IconUser, IconWrench } from "@/components/ui/icons";
+import { IconBox, IconFlash, IconGrid, IconHelp, IconHistory, IconLock, IconPhone, IconReceipt, IconSettings, IconSliders, IconStar, IconTag, IconUser, IconWrench } from "@/components/ui/icons";
 
 export type AdminNavItem = {
   href: string;
@@ -36,5 +36,6 @@ export const adminNav: AdminNavItem[] = [
   { href: "/admin/avis", label: "Avis clients", short: "Avis", Icon: IconStar },
   { href: "/admin/parametres", label: "Paramètres", short: "Réglages", Icon: IconSettings },
   { href: "/admin/journal", label: "Journal d'activité", short: "Journal", Icon: IconHistory, owner: true },
+  { href: "/admin/connexions", label: "Connexions", short: "Connexions", Icon: IconLock, owner: true },
   { href: "/admin/aide", label: "Guide rapide", short: "Aide", Icon: IconHelp, staff: true },
 ];
