@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paymentMethodIds } from "@/config/site";
+import { parseLatLng } from "@/lib/store-info";
 import { SLUG_RE } from "./schema";
 
 /**
@@ -60,8 +61,20 @@ export const paymentMethodSchema = z.object({
   enabled: z.boolean(),
 });
 
+/** Paiement mobile : un numéro est indispensable, et jamais celui d'exemple (+223 70 00 00 00…). */
+const MOBILE_MONEY = new Set(["orange_money", "moov_money", "wave", "sama_money"]);
+export const isExampleAccount = (account: string) => /^(00)?(223)?[67]0{7}$/.test(account.replace(/\D/g, ""));
+
 export const paymentSchema = z
   .object({ methods: z.array(paymentMethodSchema).min(1).max(20) })
+  .superRefine((p, ctx) =>
+    p.methods.forEach((m, i) => {
+      if (!m.enabled || !MOBILE_MONEY.has(m.id)) return;
+      if (!m.account.trim() || isExampleAccount(m.account)) {
+        ctx.addIssue({ code: "custom", path: ["methods", i, "account"], message: `${m.label} : saisissez votre vrai numéro avant d'activer ce mode.` });
+      }
+    }),
+  )
   .refine((p) => p.methods.some((m) => m.enabled), { message: "Activez au moins un mode de paiement.", path: ["methods"] })
   .refine((p) => new Set(p.methods.map((m) => m.id)).size === p.methods.length, { message: "Mode de paiement en double.", path: ["methods"] });
 
@@ -123,6 +136,14 @@ export const storeSchema = z.object({
   district: z.string().trim().min(2, "Indiquez le quartier.").max(80),
   city: z.string().trim().min(2, "Indiquez la ville.").max(80),
   map_url: optionalUrl(/(^|\.)(google\.[a-z.]+|goo\.gl|maps\.app\.goo\.gl)$/i, "Collez le lien « Partager » de Google Maps (https://maps.app.goo.gl/…)."),
+  map_position: z
+    .string()
+    .trim()
+    .max(60)
+    .refine((s) => !s || parseLatLng(s) !== null, "Position : latitude, longitude (ex. 12.6031, -7.9177)."),
+  legal_form: z.string().trim().max(80, "80 caractères maximum."),
+  rccm: z.string().trim().max(60, "60 caractères maximum."),
+  nif: z.string().trim().max(40, "40 caractères maximum."),
   hours: z
     .array(z.object({ days: z.string().trim().min(2, "Jours ?").max(40), time: z.string().trim().min(2, "Heures ?").max(40) }))
     .min(1, "Ajoutez au moins une ligne d'horaires.")

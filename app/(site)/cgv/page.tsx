@@ -13,12 +13,13 @@ export const metadata: Metadata = {
 
 /**
  * Texte TYPE, à faire valider par le client et, idéalement, par un juriste
- * (TODO client) : identité légale (forme, RCCM, NIF), droit applicable.
+ * (TODO client) : droit applicable. Forme juridique, RCCM et NIF : réglés dans
+ * Admin → Paramètres → Boutique (settings.store.legal).
  */
 export default async function TermsPage() {
   const store = await getStoreInfo();
   const { name } = siteConfig;
-  const { email, phone } = store;
+  const { email, phone, legal } = store;
   const storeAddress = storeAddressOf(store);
   return (
     <LegalPage
@@ -29,9 +30,10 @@ export default async function TermsPage() {
       <section>
         <h2>1. Le vendeur</h2>
         <p>
-          {name}, {storeAddress}, Mali. Téléphone : {phone}.{email && ` E-mail : ${email}.`}
-          {/* TODO client : forme juridique, numéro RCCM et NIF */}
-          {" "}Numéro RCCM et NIF : à compléter.
+          {name}
+          {legal.form && ` (${legal.form})`}, {storeAddress}, Mali. Téléphone : {phone}.{email && ` E-mail : ${email}.`}
+          {/* Réglés dans Admin → Paramètres → Boutique → Mentions légales */}
+          {" "}RCCM : {legal.rccm || "à compléter"}. NIF : {legal.nif || "à compléter"}.
         </p>
       </section>
 

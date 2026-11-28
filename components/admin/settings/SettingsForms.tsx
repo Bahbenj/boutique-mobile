@@ -375,7 +375,27 @@ export function StoreSettingsForm({ initial }: { initial: StoreInput }) {
           hint="Dans Google Maps : touchez la boutique, Partager, Copier le lien. Sert au bouton « Itinéraire »."
           className="sm:col-span-2"
         />
+        <Field
+          label="Position exacte du magasin"
+          inputMode="decimal"
+          value={d.map_position}
+          onChange={(e) => set("map_position", e.target.value)}
+          error={errors.map_position}
+          placeholder="12.6031, -7.9177"
+          hint="Dans Google Maps, appui long sur la boutique : les deux nombres affichés en haut. Place l'épingle de la carte du site. Vide = carte du quartier."
+          className="sm:col-span-2"
+        />
       </div>
+
+      <fieldset className="mt-5 min-w-0">
+        <legend className="text-sm font-semibold">Mentions légales (page CGV)</legend>
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
+          <Field label="Forme juridique" value={d.legal_form} onChange={(e) => set("legal_form", e.target.value)} error={errors.legal_form} placeholder="Entreprise individuelle, SARL…" />
+          <Field label="Numéro RCCM" value={d.rccm} onChange={(e) => set("rccm", e.target.value)} error={errors.rccm} placeholder="MA.BKO.…" />
+          <Field label="NIF" value={d.nif} onChange={(e) => set("nif", e.target.value)} error={errors.nif} />
+        </div>
+        <p className="mt-1.5 text-xs text-muted">Tant qu&apos;un champ est vide, la page CGV indique « à compléter ».</p>
+      </fieldset>
 
       <fieldset className="mt-5 min-w-0">
         <legend className="text-sm font-semibold">Horaires *</legend>

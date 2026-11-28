@@ -1,3 +1,5 @@
-# Scripts et configurations du serveur Linux : toujours en fins de ligne Unix
+# Fins de ligne Unix partout (dépôt et copie de travail) : aucun avertissement
+# « LF will be replaced by CRLF » sous Windows, scripts du serveur Linux intacts.
+* text=auto eol=lf
 *.sh text eol=lf
 deploy/** text eol=lf

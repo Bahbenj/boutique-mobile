@@ -82,8 +82,6 @@ export const siteConfig = {
     city: "Bamako",
     country: "ML",
   },
-  /** URL d'intégration Google Maps (Partager → Intégrer une carte). TODO client : remplacer par l'épingle exacte du magasin. */
-  mapEmbedUrl: "https://www.google.com/maps?q=N%27Tabacoro%2C+Bamako%2C+Mali&output=embed",
   /** TODO client : horaires à confirmer (valeur du premier questionnaire). */
   hours: [{ days: "Tous les jours", time: "8h – 21h" }],
   social: {

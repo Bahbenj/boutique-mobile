@@ -81,6 +81,8 @@ export async function saveStore(input: StoreInput): Promise<ActionResult> {
     email: d.email,
     address: { ...((before.address as object | undefined) ?? {}), street: d.street, district: d.district, city: d.city },
     map_url: d.map_url,
+    map_position: d.map_position,
+    legal: { form: d.legal_form, rccm: d.rccm, nif: d.nif },
     hours: d.hours,
     social: { ...((before.social as object | undefined) ?? {}), facebook: d.facebook, tiktok: d.tiktok, instagram: d.instagram },
   });

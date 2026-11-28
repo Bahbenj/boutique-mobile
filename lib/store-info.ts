@@ -18,6 +18,10 @@ export type StoreInfo = {
   social: { facebook: string; tiktok: string; instagram: string };
   /** Lien Google Maps (« Partager » dans l'appli) pour l'itinéraire ; vide = calculé depuis l'adresse. */
   mapUrl: string;
+  /** Position exacte du magasin (« 12.6031, -7.9177 »), réglée dans l'admin ; vide = carte du quartier. */
+  mapPosition: string;
+  /** Mentions légales (CGV) : vides tant que le commerçant ne les a pas saisies. */
+  legal: { form: string; rccm: string; nif: string };
 };
 
 export type Announcement = { text: string; link: string };
@@ -31,6 +35,8 @@ export const fallbackStoreInfo = (): StoreInfo => ({
   hours: siteConfig.hours.map((h) => ({ ...h })),
   social: { facebook: siteConfig.social.facebook, tiktok: siteConfig.social.tiktok, instagram: "" },
   mapUrl: "",
+  mapPosition: "",
+  legal: { form: "", rccm: "", nif: "" },
 });
 
 /** Fusion des réglages en base (clé « store ») avec le repli : un champ vide ou invalide garde la valeur par défaut. */
@@ -41,6 +47,7 @@ export function mergeStoreInfo(raw: unknown): StoreInfo {
   const str = (x: unknown) => (typeof x === "string" ? x.trim() : "");
   const address = (v.address ?? {}) as Record<string, unknown>;
   const social = (v.social ?? {}) as Record<string, unknown>;
+  const legal = (v.legal ?? {}) as Record<string, unknown>;
   const phones = Array.isArray(v.phones) ? v.phones.map(str).filter(Boolean) : [];
   const hours = Array.isArray(v.hours)
     ? v.hours.map((h) => ({ days: str((h as Record<string, unknown>)?.days), time: str((h as Record<string, unknown>)?.time) })).filter((h) => h.days && h.time)
@@ -63,19 +70,35 @@ export function mergeStoreInfo(raw: unknown): StoreInfo {
       instagram: str(social.instagram),
     },
     mapUrl: str(v.map_url),
+    mapPosition: parseLatLng(str(v.map_position)) ? str(v.map_position) : "",
+    legal: { form: str(legal.form), rccm: str(legal.rccm), nif: str(legal.nif) },
   };
 }
 
 /** « N'Tabacoro, près de l'école fondamentale, Bamako » */
 export const storeAddressOf = (s: StoreInfo) => [s.address.district, s.address.street.toLowerCase(), s.address.city].filter(Boolean).join(", ");
 
-/** Itinéraire Google Maps : lien réglé dans l'admin, sinon calculé depuis l'adresse. */
-export const directionsOf = (s: StoreInfo) =>
-  s.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${s.address.district}, ${s.address.city}, Mali`)}`;
+/** « 12.6031, -7.9177 » → [lat, lng] si la position est valide, sinon null. */
+export function parseLatLng(raw: string): [number, number] | null {
+  const m = raw.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+}
 
-/** Carte intégrée (contact, accueil), d'après l'adresse. */
-export const mapEmbedOf = (s: StoreInfo) =>
-  `https://www.google.com/maps?q=${encodeURIComponent([s.address.district, s.address.city, "Mali"].filter(Boolean).join(", "))}&output=embed`;
+/** Destination Google Maps : position exacte si elle est réglée, sinon le quartier. */
+const mapQueryOf = (s: StoreInfo) => {
+  const pos = parseLatLng(s.mapPosition);
+  return pos ? `${pos[0]},${pos[1]}` : [s.address.district, s.address.city, "Mali"].filter(Boolean).join(", ");
+};
+
+/** Itinéraire Google Maps : lien réglé dans l'admin, sinon calculé depuis la position ou l'adresse. */
+export const directionsOf = (s: StoreInfo) =>
+  s.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQueryOf(s))}`;
+
+/** Carte intégrée (contact, accueil) : épingle exacte si la position est réglée, sinon le quartier. */
+export const mapEmbedOf = (s: StoreInfo) => `https://www.google.com/maps?q=${encodeURIComponent(mapQueryOf(s))}&z=16&output=embed`;
 
 /** « @mobile__empire » d'après le lien TikTok. */
 export const tiktokHandleOf = (url: string) => {
