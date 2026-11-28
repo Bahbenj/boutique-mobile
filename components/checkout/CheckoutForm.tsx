@@ -84,6 +84,11 @@ export function CheckoutForm({
   const [attempt, setAttempt] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const checkoutTracked = useRef(false);
+  // Anti-doublon : une clé par tentative de commande, renvoyée telle quelle à chaque nouvel
+  // essai (double clic, réponse perdue sur une connexion lente) ; nouvelle clé si le panier change.
+  const orderKey = useRef<{ key: string; cart: string } | null>(null);
+  const submitting = useRef(false);
+  const networkFailures = useRef(0);
 
   const subtotal = cartSubtotal(items);
 
@@ -141,7 +146,8 @@ export function CheckoutForm({
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (pending) return;
+    // Verrou immédiat (l'état « pending » n'est appliqué qu'au rendu suivant : un double clic passerait)
+    if (pending || submitting.current) return;
     const formEl = e.currentTarget;
     const form = new FormData(formEl);
     const get = (k: string) => String(form.get(k) ?? "").trim();
@@ -169,11 +175,16 @@ export function CheckoutForm({
       note: get("note") || undefined,
     };
 
-    // 1. Enregistrement côté serveur : prix relus en base, stock décrémenté (place_order)
+    const cart = items.map((i) => `${i.productId}:${i.qty}:${i.color ?? ""}:${i.storage ?? ""}`).join("|");
+    if (!orderKey.current || orderKey.current.cart !== cart) orderKey.current = { key: newOrderKey(), cart };
+
+    // 1. Enregistrement côté serveur : prix relus en base, stock décrémenté (place_order_once)
+    submitting.current = true;
     setPending(true);
     let result: PlaceOrderResult;
     try {
       result = await placeOrder({
+        idempotency_key: orderKey.current.key,
         customer: {
           name: customer.name,
           phone,
@@ -195,9 +206,17 @@ export function CheckoutForm({
         save_to_book: Boolean(profile) && addressId === "new" && mode === "home" && saveAddress && usable.length < MAX_ADDRESSES,
         address_label: addressLabel || undefined,
       });
+      networkFailures.current = 0;
     } catch {
-      result = { ok: false, fallback: true, error: "Connexion impossible." };
+      // Connexion coupée : la commande a peut-être été enregistrée. Un nouvel essai avec la même
+      // clé la retrouve sans la doubler ; au deuxième échec, envoi WhatsApp seul (comme avant).
+      networkFailures.current += 1;
+      result =
+        networkFailures.current < 2
+          ? { ok: false, error: t.checkout.networkRetry }
+          : { ok: false, fallback: true, error: "Connexion impossible." };
     }
+    submitting.current = false;
     setPending(false);
     setAttempt((n) => n + 1); // jeton anti-robot consommé : un nouveau est demandé
 
@@ -511,4 +530,14 @@ export function CheckoutForm({
       </aside>
     </form>
   );
+}
+
+/** Clé d'anti-doublon (uuid v4) ; crypto.randomUUID est absent hors HTTPS (essais sur le réseau local). */
+function newOrderKey() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }

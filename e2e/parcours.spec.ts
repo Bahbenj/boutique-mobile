@@ -111,7 +111,7 @@ test("inscription : contrôles du formulaire", async () => {
   expect(data.users.some((u) => u.email === `${E2E.emailPrefix}inscription-${RUN}${E2E.emailDomain}`)).toBe(false);
 });
 
-test("commande : panier, connexion exigée, nouvelle adresse enregistrée au carnet", async () => {
+test("commande : panier, connexion exigée, nouvelle adresse enregistrée au carnet, sans doublon", async () => {
   await c.goto(`/produit/${productSlug}`);
   await c.getByRole("button", { name: "Ajouter au panier" }).first().click();
   await c.goto("/commande");
@@ -136,8 +136,21 @@ test("commande : panier, connexion exigée, nouvelle adresse enregistrée au car
   if (!(await save.isChecked())) await save.check();
   await c.getByLabel("Nom de l'adresse (facultatif)").fill("Maison E2E");
 
-  const popup = customerCtx.waitForEvent("page", { timeout: 10_000 }).catch(() => null);
+  // Connexion lente : la commande est enregistrée mais la réponse se perd (premier envoi)
+  let lost = false;
+  await c.route("**/commande", async (route) => {
+    if (route.request().method() === "POST" && !lost) {
+      lost = true;
+      await route.fetch(); // le serveur enregistre la commande…
+      await route.abort("connectionreset"); // … mais le téléphone ne reçoit pas la réponse
+    } else await route.continue();
+  });
   await c.getByRole("button", { name: "Valider la commande" }).click();
+  await expect(c.getByRole("alert").filter({ hasText: "La connexion a été interrompue" })).toBeVisible({ timeout: 30_000 });
+  await c.unroute("**/commande");
+  // Nouvel essai, en double clic : même clé d'anti-doublon → la même commande, pas une deuxième
+  const popup = customerCtx.waitForEvent("page", { timeout: 10_000 }).catch(() => null);
+  await c.getByRole("button", { name: "Valider la commande" }).dblclick();
   const title = c.getByRole("heading", { name: /Commande CMD-\d+ enregistrée/ });
   await expect(title).toBeVisible({ timeout: 30_000 });
   orderNumber = (await title.textContent())!.match(/CMD-\d+/)![0];
@@ -149,7 +162,11 @@ test("commande : panier, connexion exigée, nouvelle adresse enregistrée au car
   const { data: book } = await sb.from("customer_addresses").select("label").eq("user_id", customer.id);
   expect(book?.map((b) => b.label)).toContain("Maison E2E");
   const { data: p } = await sb.from("products").select("stock").eq("slug", productSlug).single();
-  expect(p!.stock).toBe(19);
+  expect(p!.stock).toBe(19); // réservé une seule fois
+  const { count } = await sb.from("orders").select("id", { count: "exact", head: true }).eq("user_id", customer.id);
+  expect(count, "une seule commande malgré la réponse perdue et le double clic").toBe(1);
+  const { data: book2 } = await sb.from("customer_addresses").select("id").eq("user_id", customer.id);
+  expect(book2).toHaveLength(1); // adresse ajoutée une seule fois
 });
 
 test("mon compte : commande, adresse et suivi", async () => {

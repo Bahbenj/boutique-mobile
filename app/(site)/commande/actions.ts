@@ -16,12 +16,19 @@ import { verifyTurnstile } from "@/lib/turnstile";
  * Enregistre une commande. Le navigateur n'envoie que des identifiants et des
  * quantités : prix, frais de livraison et disponibilité sont recalculés en base
  * par place_order (prix relus, stock décrémenté atomiquement, zone et mode de
- * paiement vérifiés). Appelée uniquement côté serveur avec la clé de service.
+ * paiement vérifiés), avec la session du client. Anti-doublon : place_order_once
+ * (clé d'idempotence, migration 30).
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const orderSchema = z.object({
+  /**
+   * Clé d'anti-doublon tirée par le navigateur pour cette tentative, renvoyée à chaque
+   * nouvel essai : place_order_once renvoie la commande déjà créée au lieu d'en créer une 2e.
+   * Facultative seulement pour une page ouverte avant la mise à jour du site.
+   */
+  idempotency_key: z.uuid().optional(),
   customer: z.object({
     name: z.string().trim().min(3).max(80),
     phone: z.string().max(30),
@@ -90,7 +97,7 @@ const messages: Record<string, string> = {
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const parsed = orderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Certaines informations de la commande sont invalides." };
-  const { customer, items, delivery, payment, website, turnstile, save_address, save_to_book, address_label } = parsed.data;
+  const { idempotency_key, customer, items, delivery, payment, website, turnstile, save_address, save_to_book, address_label } = parsed.data;
   if (website) return { ok: false, error: "Commande refusée." };
 
   const phone = normalizeMlPhone(customer.phone);
@@ -122,12 +129,20 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     // Session du client (rôle authenticated) : plus jamais la clé de service pour commander.
     // place_order reçoit exactement les mêmes champs qu'avant (consignes et position à part).
     const { instructions, lat, lng, ...orderCustomer } = customer;
-    const { data, error } = await supabase.rpc("place_order", {
+    const args = {
       p_customer: { ...orderCustomer, phone },
       p_items: items.map((i) => ({ product_id: i.product_id, qty: i.qty, color: i.color ?? "", storage: i.storage ?? "" })),
       p_delivery: delivery,
       p_payment: payment,
-    });
+    };
+    // Anti-doublon (migration 30) ; base pas encore à jour (fonction absente) : place_order comme avant
+    let { data, error } = idempotency_key
+      ? await supabase.rpc("place_order_once", { p_key: idempotency_key, ...args })
+      : await supabase.rpc("place_order", args);
+    if (error && idempotency_key && (error.code === "PGRST202" || /place_order_once/.test(error.message))) {
+      console.error("[commande] place_order_once absente (migration 30) : commande sans anti-doublon");
+      ({ data, error } = await supabase.rpc("place_order", args));
+    }
 
     if (error) {
       if (error.message.includes("not_authenticated")) {
@@ -149,8 +164,11 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       return { ok: false, fallback: true, error: "Enregistrement impossible pour le moment." };
     }
 
-    const placed = (Array.isArray(data) ? data[0] : data) as { order_id: string; order_number: string } | undefined;
+    const placed = (Array.isArray(data) ? data[0] : data) as { order_id: string; order_number: string; replayed?: boolean } | undefined;
     if (!placed) return { ok: false, fallback: true, error: "Enregistrement impossible pour le moment." };
+    // Commande déjà enregistrée avec cette clé (double clic, nouvel essai) : on renvoie son
+    // récapitulatif sans refaire les écritures annexes (consignes, carnet, profil)
+    const replayed = placed.replayed === true;
 
     // Récapitulatif tel qu'enregistré (prix et frais recalculés en base)
     const { data: order } = await supabase
@@ -163,7 +181,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
 
     // Consignes et position : copiées dans SA commande, une fois (le carnet peut changer ensuite)
     const hasPosition = lat != null && lng != null;
-    if (delivery === "home" && (instructions || hasPosition)) {
+    if (!replayed && delivery === "home" && (instructions || hasPosition)) {
       const { error: detailsError } = await supabase.rpc("set_order_delivery_details", {
         p_order: placed.order_id,
         p_instructions: instructions ?? "",
@@ -174,7 +192,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     }
 
     // Carnet d'adresses : nouvelle adresse saisie à la commande
-    if (save_to_book && delivery === "home" && customer.zone_id) {
+    if (!replayed && save_to_book && delivery === "home" && customer.zone_id) {
       const { error: bookError } = await supabase.from("customer_addresses").insert({
         label: address_label ?? "",
         recipient_name: customer.name,
@@ -191,7 +209,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     }
 
     // Profil du client : seulement ses propres champs (RLS + droits par colonne)
-    if (save_address) {
+    if (!replayed && save_address) {
       const { data: profile } = await supabase.from("profiles").select("full_name, phone").eq("id", auth.claims.sub).maybeSingle();
       const { error: profileError } = await supabase
         .from("profiles")

@@ -1288,3 +1288,58 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("migration 29 rejouable ; migrations 27 et 28 rejouées seules : code récent et 12 heures conservés : OK");
   console.log("TESTS SESSION 12 HEURES : OK");
 }
+
+// =============================================================================
+// Migration 30 : anti-doublon de commande (clé d'idempotence)
+// =============================================================================
+{
+  const U = "00000000-0000-0000-0000-0000000030c1";
+  const U2 = "00000000-0000-0000-0000-0000000030c2";
+  await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'doublon@test', now()), ($2, 'doublon2@test', now())", [U, U2]);
+  const pid = (await db.query("insert into public.products (name, slug, price, stock, images, is_active) values ('Produit doublon', 'produit-doublon', 2000, 10, '{/photos/x.webp}', true) returning id")).rows[0].id;
+  const customer = JSON.stringify({ name: "Client Doublon", phone: "66112244", zone_id: "bamako-commune-1", city: "Kalaban", address: "Rue 2" });
+  const items = (qty) => `'[{"product_id":"${pid}","qty":${qty}}]'::jsonb`;
+  const once = (uid, key, qty = 2) => as("authenticated", uid, `select * from public.place_order_once('${key}', '${customer}'::jsonb, ${items(qty)}, 'pickup', 'cod')`);
+  const stock = async () => (await db.query("select stock from public.products where id = $1", [pid])).rows[0].stock;
+  const K1 = "11111111-3030-4030-8030-000000000001";
+  const K2 = "11111111-3030-4030-8030-000000000002";
+
+  const a = (await once(U, K1)).rows[0];
+  assert.equal(a.replayed, false);
+  assert.equal(await stock(), 8, "stock réservé une fois");
+  // Double clic / nouvel essai après une réponse perdue : même clé → même commande, stock intact
+  const b = (await once(U, K1)).rows[0];
+  const c = (await once(U, K1, 5)).rows[0]; // même clé, panier différent : jamais une 2e commande
+  assert.deepEqual([b.order_id, b.order_number, b.replayed, c.order_id, c.replayed], [a.order_id, a.order_number, true, a.order_id, true]);
+  assert.equal(await stock(), 8, "aucune réservation de plus");
+  assert.equal(await count(`select count(*) as n from public.orders where user_id = '${U}'`), 1);
+  assert.equal(await count(`select count(*) as n from public.order_status_history where order_id = '${a.order_id}'`), 1, "historique : une seule ligne");
+  // Nouvelle clé = nouvelle commande ; même clé pour un autre compte = sa propre commande
+  const d = (await once(U, K2)).rows[0];
+  assert.notEqual(d.order_id, a.order_id);
+  const e = (await once(U2, K1)).rows[0];
+  assert.equal(e.replayed, false);
+  assert.notEqual(e.order_id, a.order_id);
+  assert.equal(await stock(), 4);
+  console.log("même clé (double clic, réponse perdue, panier changé) : une seule commande, stock réservé une fois ; nouvelle clé ou autre compte : nouvelle commande : OK");
+
+  // Refus : visiteur, clé absente ; une commande refusée (stock) ne « consomme » pas la clé
+  await assert.rejects(as("anon", "", `select * from public.place_order_once('${K1}', '${customer}'::jsonb, ${items(1)}, 'pickup', 'cod')`), /permission denied/);
+  await assert.rejects(as("authenticated", U, `select * from public.place_order_once(null, '${customer}'::jsonb, ${items(1)}, 'pickup', 'cod')`), /invalid_idempotency_key/);
+  const K3 = "11111111-3030-4030-8030-000000000003";
+  await assert.rejects(once(U, K3, 15), /insufficient_stock/);
+  assert.equal((await once(U, K3, 1)).rows[0].replayed, false, "après un refus, la même clé peut commander");
+  // place_order directe (version précédente du site) : toujours permise, sans clé
+  const direct = (await as("authenticated", U2, `select * from public.place_order('${customer}'::jsonb, ${items(1)}, 'pickup', 'cod')`)).rows[0];
+  assert.equal((await db.query("select idempotency_key from public.orders where id = $1", [direct.order_id])).rows[0].idempotency_key, null);
+  // Garde-fou : index unique (compte, clé), et le client ne pose pas de clé lui-même
+  await assert.rejects(db.query("update public.orders set idempotency_key = $1 where id = $2", [K2, (await once(U, "11111111-3030-4030-8030-000000000004", 1)).rows[0].order_id]), /duplicate key|unique/);
+  await assert.rejects(as("authenticated", U, `update public.orders set idempotency_key = null where user_id = '${U}'`), /permission denied/);
+  await assert.rejects(as("authenticated", U, "select public.orders_set_idempotency_key()"), /permission denied|trigger functions/);
+  console.log("refus : visiteur, clé absente ; clé libre après un refus ; place_order directe inchangée ; index unique ; colonne non modifiable : OK");
+
+  await load();
+  assert.equal((await once(U, K1)).rows[0].order_id, a.order_id, "rejouable : la clé retrouve toujours sa commande");
+  console.log("migration 30 rejouable : OK");
+  console.log("TESTS ANTI-DOUBLON : OK");
+}
