@@ -4,20 +4,21 @@
  */
 export const ACCOUNTS_PER_PAGE = 25;
 
+/** Tri (libellés courts : ils tiennent dans une liste de 160 px à 360 px). */
 export const accountSorts = {
-  recent: "Inscription récente",
-  connexion: "Dernière connexion",
-  depenses: "Plus gros acheteurs",
-  commandes: "Plus de commandes",
-  nom: "Nom (A → Z)",
+  recent: "Plus récents",
+  connexion: "Connexion",
+  depenses: "Dépenses",
+  commandes: "Commandes",
+  nom: "Nom A → Z",
 } as const;
 export type AccountSort = keyof typeof accountSorts;
 
 export const accountFilterOptions = {
-  methode: { label: "Inscription", options: { email: "E-mail", google: "Google" } },
-  confirme: { label: "E-mail", options: { oui: "Confirmé", non: "Non confirmé" } },
-  statut: { label: "Statut", options: { actif: "Actif", suspendu: "Suspendu" } },
-  commandes: { label: "Commandes", options: { avec: "Avec commande", sans: "Sans commande" } },
+  methode: { label: "Inscription", all: "Inscription", options: { email: "Par e-mail", google: "Par Google" } },
+  confirme: { label: "E-mail confirmé", all: "E-mail", options: { oui: "Confirmé", non: "Non confirmé" } },
+  statut: { label: "Statut", all: "Statut", options: { actif: "Actif", suspendu: "Suspendu" } },
+  commandes: { label: "Commandes", all: "Commandes", options: { avec: "Avec commande", sans: "Sans commande" } },
 } as const;
 export type AccountFilterKey = keyof typeof accountFilterOptions;
 

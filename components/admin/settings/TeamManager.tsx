@@ -28,26 +28,32 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
   const [created, setCreated] = useState<{ email: string; password: string | null; role: Role } | null>(null);
   const [toRemove, setToRemove] = useState<TeamMember | null>(null);
   const [toReset, setToReset] = useState<TeamMember | null>(null);
+  // Changement de rôle ou nouvel accès : confirmé par un nouveau code
+  const [stepUp, setStepUp] = useState<{ kind: "role"; member: TeamMember; role: Role } | { kind: "add" } | null>(null);
   const [pending, start] = useTransition();
 
-  const add = () =>
-    start(async () => {
-      const res = await addTeamMember({ email, role });
-      if (!res.ok) {
-        setError(res.fields?.email ?? res.error);
-        return;
+  const add = async (code: string) => {
+    const res = await addTeamMember({ email, role, code });
+    if (!res.ok) {
+      if (res.fields?.email) {
+        setError(res.fields.email);
+        return null; // erreur affichée sous le champ e-mail
       }
-      setError(null);
-      setCreated({ email: email.trim().toLowerCase(), password: res.data.password, role });
-      setEmail("");
-      toast({ title: "Accès créé", text: `${email.trim()} · ${roles[role].label}` });
-    });
+      return res.error;
+    }
+    setError(null);
+    setCreated({ email: email.trim().toLowerCase(), password: res.data.password, role });
+    setEmail("");
+    toast({ title: "Accès créé", text: `${email.trim()} · ${roles[role].label}` });
+    return null;
+  };
 
-  const changeRole = (m: TeamMember, next: Role) =>
-    start(async () => {
-      const res = await setTeamRole(m.userId, next);
-      toast(res.ok ? { title: "Rôle changé", text: `${m.email} : ${roles[next].label}` } : { title: "Pas enregistré", text: res.error, tone: "error" });
-    });
+  const changeRole = async (m: TeamMember, next: Role, code: string) => {
+    const res = await setTeamRole(m.userId, next, code);
+    if (!res.ok) return res.error;
+    toast({ title: "Rôle changé", text: `${m.email} : ${roles[next].label}` });
+    return null;
+  };
 
   const loginUrl = typeof window === "undefined" ? "/admin/login" : `${window.location.origin}/admin/login`;
   const shareText = created
@@ -74,15 +80,12 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
                   ) : (
                     <span className="text-muted">Double authentification : à activer à la prochaine connexion</span>
                   )}
-                  {!m.isMe && m.role !== "owner" && m.mfaDevices > 0 && (
-                    <>
-                      {" · "}
-                      <button type="button" onClick={() => setToReset(m)} className="min-h-11 font-semibold text-accent hover:underline sm:min-h-0">
-                        Réinitialiser
-                      </button>
-                    </>
-                  )}
                 </p>
+              )}
+              {m.mfaDevices !== null && m.mfaDevices > 0 && !m.isMe && m.role !== "owner" && (
+                <button type="button" onClick={() => setToReset(m)} className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline">
+                  Réinitialiser sa double authentification
+                </button>
               )}
             </div>
             {m.role === "owner" ? (
@@ -97,7 +100,7 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
                       role="radio"
                       aria-checked={m.role === r}
                       disabled={pending}
-                      onClick={() => m.role !== r && changeRole(m, r)}
+                      onClick={() => m.role !== r && setStepUp({ kind: "role", member: m, role: r })}
                       className={cn("h-9 rounded-full px-3 text-sm font-semibold", m.role === r ? "bg-accent text-on-accent" : "text-muted hover:text-fg")}
                     >
                       {roles[r].label}
@@ -145,8 +148,8 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
               ))}
             </div>
           </fieldset>
-          <Button onClick={add} disabled={pending || !email.trim()} className="max-sm:w-full sm:justify-self-start">
-            {pending ? "Création…" : "Créer son accès"}
+          <Button onClick={() => setStepUp({ kind: "add" })} disabled={pending || !email.trim()} className="max-sm:w-full sm:justify-self-start">
+            Créer son accès
           </Button>
         </div>
       </div>
@@ -180,6 +183,25 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
           )}
         </div>
       )}
+
+      <StepUpDialog
+        open={stepUp !== null}
+        title={stepUp?.kind === "role" ? "Changer le rôle ?" : "Créer cet accès ?"}
+        confirmLabel={stepUp?.kind === "role" ? "Changer le rôle" : "Créer l'accès"}
+        onClose={() => setStepUp(null)}
+        onConfirm={(code) => (stepUp?.kind === "role" ? changeRole(stepUp.member, stepUp.role, code) : add(code))}
+      >
+        {stepUp?.kind === "role" ? (
+          <p>
+            <strong className="text-fg">{stepUp.member.email}</strong> devient <strong className="text-fg">{roles[stepUp.role].label}</strong> :{" "}
+            {roles[stepUp.role].help.toLowerCase()}
+          </p>
+        ) : (
+          <p>
+            <strong className="text-fg">{email.trim()}</strong> aura accès à l&apos;administration comme <strong className="text-fg">{roles[role].label}</strong>.
+          </p>
+        )}
+      </StepUpDialog>
 
       <StepUpDialog
         open={toReset !== null}

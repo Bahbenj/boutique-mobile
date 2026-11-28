@@ -1235,3 +1235,45 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   assert.ok((await asJwt(MANAGER, "gerant27@test", "select * from public.admin_customer_accounts_export()", fresh)).rows.length > 0);
   console.log("actions sensibles (suppression, export, réinitialisation) : code de moins de 5 minutes exigé : OK");
 }
+
+// =============================================================================
+// Migration 29 : session de l'équipe limitée à 12 heures
+// =============================================================================
+{
+  const C2 = "00000000-0000-0000-0000-0000000027c2";
+  const age = (uid, interval) => db.query(`update auth.sessions set created_at = now() - interval '${interval}' where user_id = $1`, [uid]);
+  // Horloge simulée : la session du gérant a été ouverte il y a 11 h 59
+  await age(MANAGER, "11 hours 59 minutes");
+  assert.equal((await asJwt(MANAGER, "gerant27@test", "select public.is_admin() as ok")).rows[0].ok, true, "11 h 59 : encore valable");
+  const g = (await asJwt(MANAGER, "gerant27@test", "select public.staff_gate() as g")).rows[0].g;
+  assert.equal(new Date(g.session_expires_at) - new Date(g.session_started_at), 12 * 3600_000, "fin = début + 12 h");
+  // … 12 h 01 : plus rien, même avec un jeton aal2 rafraîchi (Supabase prolonge le jeton, pas la session)
+  await age(MANAGER, "12 hours 1 minute");
+  for (const f of ["is_staff", "is_admin"]) assert.equal((await asJwt(MANAGER, "gerant27@test", `select public.${f}() as ok`)).rows[0].ok, false, `${f} après 12 h`);
+  assert.equal((await asJwt(MANAGER, "gerant27@test", "select count(*)::int n from public.orders")).rows[0].n, 0, "aucune commande lisible");
+  await assert.rejects(asJwt(MANAGER, "gerant27@test", "select * from public.admin_customer_accounts_list()"), /permission denied/);
+  await assert.rejects(asJwt(MANAGER, "gerant27@test", "select public.admin_dashboard_stats()"), /forbidden/);
+  const g2 = (await asJwt(MANAGER, "gerant27@test", "select public.staff_gate() as g")).rows[0].g;
+  assert.deepEqual([g2.member, g2.session_valid, g2.ok], [true, false, false]);
+  // Nouvelle connexion (nouvelle session) : accès rendu
+  await db.query("delete from auth.sessions where user_id = $1", [MANAGER]);
+  await db.query("insert into auth.sessions (id, user_id) values ($1, $1)", [MANAGER]);
+  assert.equal((await asJwt(MANAGER, "gerant27@test", "select public.is_admin() as ok")).rows[0].ok, true);
+  // Le compte client n'est pas concerné : session de 30 jours, accès à ses données inchangé
+  await age(C2, "30 days");
+  assert.equal((await asJwt(C2, "moussa27@test", "select count(*)::int n from public.profiles", { "test.aal": "aal1" })).rows[0].n, 1);
+  console.log("session : 11 h 59 acceptée, 12 h 01 refusée partout (lecture, fonctions) malgré un jeton rafraîchi, nouvelle connexion acceptée ; clients non concernés : OK");
+
+  // Rôles : nouveau code exigé pour donner un accès ou changer un rôle
+  const old = { "test.mfa_at": String(Math.floor(Date.now() / 1000) - 600) };
+  await assert.rejects(asJwt(OWNER, "proprio27@test", `select public.owner_set_role('${SELLER}', 'manager')`, old), /step_up_required/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", "select public.owner_add_member('moussa27@test', 'seller')", old), /step_up_required/);
+  await asJwt(OWNER, "proprio27@test", `select public.owner_set_role('${SELLER}', 'manager')`);
+  await asJwt(OWNER, "proprio27@test", `select public.owner_set_role('${SELLER}', 'seller')`);
+  assert.equal((await as("anon", "", "select public.staff_session_hours() as h")).rows[0].h, 12);
+  console.log("rôles : ajout d'un membre et changement de rôle exigent un code de moins de 5 minutes : OK");
+
+  await load();
+  console.log("migration 29 rejouable : OK");
+  console.log("TESTS SESSION 12 HEURES : OK");
+}

@@ -94,7 +94,7 @@ export function ConfirmDialog({
         <Button variant="light" className="ring-1 ring-line" onClick={onClose}>
           {cancelLabel}
         </Button>
-        <Button className="bg-danger text-canvas hover:brightness-110" onClick={onConfirm} disabled={pending}>
+        <Button variant="danger" onClick={onConfirm} disabled={pending}>
           {pending ? pendingLabel : confirmLabel}
         </Button>
       </div>

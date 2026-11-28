@@ -181,6 +181,8 @@ L'administration demande un code à 6 chiffres à chaque connexion. Téléphone 
 
    Retapez l'e-mail pour confirmer. Appareils effacés, sessions fermées, ligne « serveur » au journal d'activité. À la connexion suivante (mot de passe), le QR code d'activation s'affiche. Avec Vercel (pas de serveur) : lancez la même commande sur votre ordinateur, dans le dossier du projet (elle lit `.env.local`).
 
+La session de l'admin dure **12 heures** au plus (sans prolongation), sans option payante de Supabase : la base vérifie l'heure de connexion à chaque action. Le serveur doit donc être à l'heure (NTP, réglé par défaut sur Ubuntu : `timedatectl` doit afficher « System clock synchronized: yes »).
+
 Le script ne touche qu'aux comptes de l'équipe (table `admins`) et n'est jamais appelable depuis le site. Rien de sensible ne reste ouvert avec un téléphone perdu : sans le mot de passe ET le code, aucune donnée de l'admin n'est lisible.
 
 ### 10. Surveiller

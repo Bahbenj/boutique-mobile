@@ -12,7 +12,7 @@ const isDev = process.env.NODE_ENV === "development";
  * rendrait chaque page dynamique (plus de prérendu partiel, site plus lent).
  * Les scripts en ligne de Next.js restent donc permis ('unsafe-inline'), mais
  * seuls ces domaines peuvent fournir scripts, images, connexions et cadres :
- *   Supabase (API, photos, session), Meta Pixel (si activé), Google Maps (plan
+ *   Supabase (photos), Meta Pixel (si activé), Google Maps (plan
  *   intégré), Unsplash (visuels provisoires). Ajouter ici tout nouveau service.
  */
 const supabaseOrigin = supabase ? supabase.origin : "https://*.supabase.co";
@@ -23,7 +23,8 @@ const csp = [
   `img-src 'self' data: blob: ${supabaseOrigin} https://images.unsplash.com https://www.facebook.com`,
   `media-src 'self' blob: ${supabaseOrigin}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace(/^http/, "ws")} https://connect.facebook.net https://www.facebook.com${isDev ? " ws:" : ""}`,
+  // Le navigateur ne parle plus jamais directement à Supabase (session HttpOnly, photos envoyées par le serveur)
+  `connect-src 'self' https://connect.facebook.net https://www.facebook.com${isDev ? " ws:" : ""}`,
   "frame-src https://www.google.com https://maps.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -46,6 +47,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Photos envoyées par le serveur (lib/upload-action.ts) : compressées à ~300 Ko, 3 Mo au plus
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   // Serveur privé : identifiant de version (commit git, posé par deploy/mise-a-jour.sh). Un
   // visiteur resté sur l'ancienne version recharge proprement la page au lieu d'une erreur.
   // Vercel gère cela tout seul (variable absente = réglage de Vercel).

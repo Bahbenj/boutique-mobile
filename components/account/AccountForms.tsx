@@ -15,7 +15,7 @@ const initial: AuthState = {};
 function Submit({ children, pendingLabel, className, danger }: { children: React.ReactNode; pendingLabel: string; className?: string; danger?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className={danger ? `bg-danger text-canvas hover:brightness-110 ${className ?? ""}` : className}>
+    <Button type="submit" variant={danger ? "danger" : "primary"} disabled={pending} className={className}>
       {pending && <IconSpinner size={16} />}
       {pending ? pendingLabel : children}
     </Button>

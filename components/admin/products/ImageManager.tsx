@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { MAX_IMAGES } from "@/lib/admin/schema";
 import { uploadImage } from "@/lib/admin/upload";
-import { createClient } from "@/lib/supabase/browser";
+import { discardUploadedPhoto } from "@/lib/upload-action";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { IconClose, IconImage, IconPlus, IconSpinner } from "@/components/ui/icons";
@@ -70,7 +70,7 @@ export function ImageManager({
     setImages((imgs) => imgs.filter((u) => u !== url));
     // Envoyée pendant cette édition et jamais enregistrée : supprimée tout de suite
     if (!initial.includes(url) && url.includes(PUBLIC_MARK)) {
-      createClient().storage.from("catalog").remove([decodeURIComponent(url.split(PUBLIC_MARK)[1])]);
+      void discardUploadedPhoto(url);
     }
   };
 
@@ -253,7 +253,7 @@ export function ImageManager({
             Garder
           </Button>
           <Button
-            className="bg-danger text-canvas hover:brightness-110"
+            variant="danger"
             onClick={() => {
               if (toRemove) remove(toRemove);
               setToRemove(null);

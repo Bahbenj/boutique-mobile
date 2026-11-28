@@ -13,7 +13,8 @@ import { createServiceClient } from "@/lib/supabase/service";
  * Équipe : le propriétaire crée l'accès d'un employé (Gérant ou Vendeur) avec
  * un mot de passe provisoire à lui transmettre, change son rôle ou le retire.
  * Chaque action revérifie le propriétaire (requireOwner) ; la base aussi
- * (owner_add_member, owner_set_role, owner_remove_member : is_owner()).
+ * (owner_add_member, owner_set_role, owner_remove_member : is_owner()). Donner un
+ * accès ou changer un rôle exige un nouveau code à 6 chiffres (staff_recent_mfa).
  */
 
 const roleSchema = z.enum(["manager", "seller"]);
@@ -36,12 +37,15 @@ function tempPassword() {
   return [chars.slice(0, 4), chars.slice(4, 8), chars.slice(8)].map((g) => g.join("")).join("-");
 }
 
-export async function addTeamMember(input: { email: string; role: string }): Promise<ActionResult<{ password: string | null }>> {
+export async function addTeamMember(input: { email: string; role: string; code: string }): Promise<ActionResult<{ password: string | null }>> {
   await requireOwner();
   const parsed = z.object({ email: z.email("Adresse e-mail invalide.").max(200), role: roleSchema }).safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Champs invalides.", fields: { email: parsed.error.issues[0]?.message ?? "" } };
   const email = parsed.data.email.trim().toLowerCase();
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, error: "Clé SUPABASE_SERVICE_ROLE_KEY absente : impossible de créer un compte." };
+  // Donner un accès : nouveau code du propriétaire exigé (owner_add_member le revérifie)
+  const check = await verifyCode(String(input.code ?? ""));
+  if (!check.ok) return { ok: false, error: check.error };
 
   // 1. Compte de connexion (déjà existant : on garde son mot de passe)
   let password: string | null = tempPassword();
@@ -56,18 +60,18 @@ export async function addTeamMember(input: { email: string; role: string }): Pro
   }
 
   // 2. Rôle, avec la session du propriétaire (vérifié en base)
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("owner_add_member", { p_email: email, p_role: parsed.data.role });
+  const { error } = await check.supabase.rpc("owner_add_member", { p_email: email, p_role: parsed.data.role });
   if (error) return { ok: false, error: friendly(error.message) };
   refresh();
   return { ok: true, data: { password } };
 }
 
-export async function setTeamRole(userId: string, role: string): Promise<ActionResult> {
+export async function setTeamRole(userId: string, role: string, code: string): Promise<ActionResult> {
   await requireOwner();
   if (!UUID.safeParse(userId).success || !roleSchema.safeParse(role).success) return { ok: false, error: "Rôle invalide." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("owner_set_role", { p_user: userId, p_role: role });
+  const check = await verifyCode(code);
+  if (!check.ok) return { ok: false, error: check.error };
+  const { error } = await check.supabase.rpc("owner_set_role", { p_user: userId, p_role: role });
   if (error) return { ok: false, error: friendly(error.message) };
   refresh();
   return { ok: true };

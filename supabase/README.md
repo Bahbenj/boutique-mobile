@@ -251,6 +251,7 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
    union all select 'carnet d''adresses', to_regclass('public.customer_addresses') is not null
    union all select 'limite de commandes', exists (select 1 from pg_trigger where tgname = 'orders_rate_guard')
    union all select 'double authentification de l''admin', to_regprocedure('public.staff_gate()') is not null
+   union all select 'session admin de 12 heures', to_regprocedure('public.staff_session_hours()') is not null
    union all select 'comptes clients (admin)', to_regprocedure('public.admin_customer_accounts_list(text, text, boolean, boolean, boolean, text, integer, integer)') is not null
    union all select '11 produits ou plus', (select count(*) from public.products) >= 11;
    ```
@@ -380,6 +381,16 @@ Connecté avec le compte client de l'étape 5 b (une commande exige désormais u
 20 ap. **Paramètres → Équipe** : chaque membre affiche « Double authentification activée (N appareils) » ou « à activer ». Un nouveau vendeur se connecte : l'écran **Protégez votre accès** (QR code) s'impose avant tout. **Réinitialiser** (sur un vendeur qui a activé) demande votre code : il est déconnecté et refait l'activation à sa prochaine connexion.
 20 aq. Secours depuis le serveur : `node scripts/reinitialiser-double-auth.mjs vendeur@…` (retapez l'e-mail) → « réinitialisée » ; **Journal d'activité** : « serveur a réinitialisé la double authentification de… ».
 20 ar. **Journal d'activité** : chaque connexion réussie (« a ouvert une session (code à 6 chiffres) »), appareils ajoutés ou retirés, réinitialisations.
+
+### F duodecies. Session admin de 12 heures
+
+20 as. **Mon compte → Session** : « Connecté depuis » et « Fin de la session » (12 heures après le mot de passe). Aucune activité ne prolonge cette heure.
+20 at. Pour tester sans attendre 12 heures, dans **SQL Editor** (remplacez l'e-mail) : `update auth.sessions set created_at = now() - interval '11 hours 50 minutes' where user_id = (select id from auth.users where email = 'vous@exemple.com');` Rechargez l'admin : bandeau « Votre session se termine à HH:MM ». Ouvrez un produit, modifiez son nom sans enregistrer, attendez l'heure affichée : retour à la connexion avec « Votre session de 12 heures est terminée… ». Reconnectez-vous (mot de passe + code), rouvrez le produit : « Restaurer le brouillon » remet votre saisie.
+20 au. Même requête avec `'12 hours 5 minutes'`, puis touchez n'importe quel bouton de l'admin : retour immédiat à la connexion, rien n'est enregistré (la base refuse aussi les appels directs).
+20 av. **Déconnecter tous mes appareils** (connecté sur deux navigateurs) : le second perd l'accès à sa prochaine action (« Session fermée sur tous vos appareils »). **Me déconnecter** ne ferme que l'appareil utilisé.
+20 aw. Actions très sensibles : **Supprimer définitivement** un compte client, **Exporter (CSV)** les comptes, changer un **rôle** ou **créer un accès** dans Équipe, **Réinitialiser** une double authentification, retirer un appareil : chacune demande un **nouveau code** ; un code faux est refusé (et compte dans les 5 essais).
+20 ax. Côté client : une session client reste ouverte comme avant (pas de limite de 12 heures, pas de code).
+20 ay. Cookies (outils du navigateur → Application → Cookies) : les cookies `sb-…` sont **HttpOnly**, **Secure** (en ligne) et **SameSite Lax** ; dans la console, `document.cookie` ne les montre pas. L'envoi de photos (produit, catégorie, avis client) fonctionne comme avant.
 
 ### F septies. Aide et journal
 

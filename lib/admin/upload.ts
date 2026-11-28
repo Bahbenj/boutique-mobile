@@ -1,10 +1,10 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/browser";
+import { uploadPhoto } from "@/lib/upload-action";
 
 /**
- * Photos : compression dans le navigateur (≤ 1600 px, WebP ~82 %) puis envoi
- * direct vers Supabase Storage avec la session admin (politique RLS du bucket).
+ * Photos : compression dans le navigateur (≤ 1600 px, WebP ~82 %) puis envoi par
+ * le serveur vers Supabase Storage, avec la session de la personne (RLS du bucket).
  * Une photo de 4 Mo prise au téléphone pèse ensuite ~150 à 300 Ko.
  */
 
@@ -42,23 +42,20 @@ export async function compressImage(file: File): Promise<Blob> {
 /**
  * Compresse puis envoie ; renvoie l'URL publique. `folder` : products | categories
  * (admin), ou reviews/<id du client> (photos d'avis : seul ce client peut y écrire).
+ * L'envoi passe par le serveur (uploadPhoto) : la session n'est jamais lisible
+ * par le navigateur (cookies HttpOnly).
  */
 export async function uploadImage(file: File, folder: "products" | "categories" | `reviews/${string}`): Promise<string> {
   const blob = await compressImage(file);
-  const ext = blob.type === "image/webp" ? "webp" : "jpg";
-  const path = `${folder}/${crypto.randomUUID()}.${ext}`;
-  const supabase = createClient();
-  const { error } = await supabase.storage.from("catalog").upload(path, blob, {
-    contentType: blob.type,
-    cacheControl: "31536000",
-    upsert: false,
-  });
-  if (error) {
-    if (/row-level security|unauthorized|403/i.test(error.message)) {
-      throw new Error(folder.startsWith("reviews/") ? "Envoi refusé : 20 photos par jour au plus. Réessayez demain, ou reconnectez-vous." : "Accès refusé : reconnectez-vous.");
-    }
-    if (/fetch|network/i.test(error.message)) throw new Error("Connexion impossible. Vérifiez le réseau et réessayez.");
-    throw new Error(error.message);
+  const form = new FormData();
+  form.set("file", new File([blob], blob.type === "image/webp" ? "photo.webp" : "photo.jpg", { type: blob.type }));
+  form.set("folder", folder);
+  let res: Awaited<ReturnType<typeof uploadPhoto>>;
+  try {
+    res = await uploadPhoto(form);
+  } catch {
+    throw new Error("Connexion impossible. Vérifiez le réseau et réessayez.");
   }
-  return supabase.storage.from("catalog").getPublicUrl(path).data.publicUrl;
+  if (!res.ok) throw new Error(res.error);
+  return res.url;
 }

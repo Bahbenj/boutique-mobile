@@ -54,7 +54,7 @@ export function AccountFilters() {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {(Object.entries(accountFilterOptions) as [AccountFilterKey, (typeof accountFilterOptions)[AccountFilterKey]][]).map(([key, f]) => (
           <select key={key} aria-label={f.label} value={params.get(key) ?? ""} onChange={(e) => update({ [key]: e.target.value || null })} style={chevron} className={select}>
-            <option value="">{f.label} : tous</option>
+            <option value="">{f.all}</option>
             {Object.entries(f.options).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -62,7 +62,7 @@ export function AccountFilters() {
             ))}
           </select>
         ))}
-        <select aria-label="Trier" value={params.get("tri") ?? "recent"} onChange={(e) => update({ tri: e.target.value === "recent" ? null : e.target.value })} style={chevron} className={select}>
+        <select aria-label="Trier par" value={params.get("tri") ?? "recent"} onChange={(e) => update({ tri: e.target.value === "recent" ? null : e.target.value })} style={chevron} className={select}>
           {Object.entries(accountSorts).map(([value, label]) => (
             <option key={value} value={value}>
               {label}

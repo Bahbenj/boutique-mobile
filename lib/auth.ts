@@ -12,6 +12,8 @@ export type Staff = {
   role: StaffRole;
   /** Heure d'ouverture de la session (après le mot de passe), ISO. */
   sessionStartedAt: string | null;
+  /** Fin de la session (ouverture + 12 heures, sans prolongation), ISO. */
+  sessionExpiresAt: string | null;
 };
 /** Compatibilité : un « admin » est un membre de l'équipe (voir requireAdmin pour le rôle). */
 export type Admin = Staff;
@@ -23,7 +25,7 @@ export const roleLabels: Record<StaffRole, string> = { owner: "Propriétaire", m
  *  - member : compte présent dans public.admins ;
  *  - aal : « aal1 » après le mot de passe, « aal2 » après le code à 6 chiffres ;
  *  - factors : appareils d'authentification activés (0 = activation à faire) ;
- *  - ok : session complète (aal2, session ouverte, pas de blocage) : seule
+ *  - ok : session complète (aal2, session ouverte depuis moins de 12 heures, pas de blocage) : seule
  *    condition d'accès, vérifiée aussi par la base dans chaque règle (is_staff…).
  * null : pas connecté, ou base sans la migration 28 (accès refusé, jamais ouvert).
  */
@@ -33,6 +35,7 @@ export type StaffGate = {
   aal?: "aal1" | "aal2";
   factors?: number;
   session_started_at?: string | null;
+  session_expires_at?: string | null;
   session_valid?: boolean;
   locked_until?: string | null;
   ok?: boolean;
@@ -64,7 +67,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
   if (!gate?.member || !gate.ok || !userId) return null;
   const role = gate.role;
   if (role !== "owner" && role !== "manager" && role !== "seller") return null;
-  return { id: userId, email, role, sessionStartedAt: gate.session_started_at ?? null };
+  return { id: userId, email, role, sessionStartedAt: gate.session_started_at ?? null, sessionExpiresAt: gate.session_expires_at ?? null };
 });
 
 /** Propriétaire ou gérant (accès complet), sinon null. */

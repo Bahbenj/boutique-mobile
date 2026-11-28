@@ -10,8 +10,9 @@ import { supabaseCookieOptions } from "@/lib/supabase/env";
  *    authentification : mot de passe (/admin/login), puis code à 6 chiffres
  *    (/admin/login/code) ou activation à la première connexion
  *    (/admin/login/activation). Sans code, aucune autre page. Un compte client
- *    n'y entre jamais. Pages, Server Actions ET base revérifient (lib/auth.ts,
- *    is_staff en base : aal2).
+ *    n'y entre jamais. Session limitée à 12 heures depuis la connexion, sans
+ *    prolongation (déconnexion puis retour ici). Pages, Server Actions ET base
+ *    revérifient (lib/auth.ts, is_staff en base : aal2 et 12 heures).
  *  - /commande et l'espace /compte : client connecté, sinon page de connexion
  *    avec retour automatique (panier gardé dans le navigateur).
  *  - pages de connexion / inscription : déjà connecté → Mon compte.
@@ -64,13 +65,16 @@ export async function proxy(request: NextRequest) {
       console.error("[supabase] proxy : staff_gate indisponible", { code: gateError.code, message: gateError.message });
       return pathname === "/admin/login" ? noindex(response) : redirectTo("/admin/login?erreur=base");
     }
-    const g = gate as { member: boolean; aal?: string; factors?: number; session_valid?: boolean; ok?: boolean };
+    const g = gate as { member: boolean; aal?: string; factors?: number; session_started_at?: string | null; session_valid?: boolean; ok?: boolean };
     if (!g.member) return pathname === "/admin/login" ? noindex(response) : redirectTo(`/admin/login${next}`);
 
-    // Session fermée ailleurs (« déconnecter tous mes appareils ») : retour au mot de passe
+    // Session de plus de 12 heures (sans prolongation), ou fermée ailleurs (« déconnecter
+    // tous mes appareils ») : déconnexion, puis mot de passe et code de nouveau
     if (g.session_valid === false) {
       await supabase.auth.signOut({ scope: "local" });
-      return redirectTo("/admin/login?deconnecte=1");
+      if (!g.session_started_at) return redirectTo("/admin/login?deconnecte=1");
+      // Depuis l'écran de connexion (minuterie de la page), garder ?fin=1&next=… tels quels
+      return redirectTo(isLogin ? `/admin/login${search || "?fin=1"}` : `/admin/login?fin=1${next ? `&${next.slice(1)}` : ""}`);
     }
     // Mot de passe fait, code pas encore : un seul écran possible
     if (g.aal !== "aal2") {

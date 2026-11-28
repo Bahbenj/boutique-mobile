@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "blue" | "dark" | "light" | "outline" | "ghost" | "whatsapp";
+type Variant = "primary" | "blue" | "dark" | "light" | "outline" | "ghost" | "whatsapp" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
@@ -21,6 +21,8 @@ const variants: Record<Variant, string> = {
   outline: "border border-current/25 text-current hover:bg-current/8",
   ghost: "text-current hover:bg-fg/8",
   whatsapp: "bg-whatsapp text-[#0b3d1f] hover:brightness-95",
+  /** Action destructive (suppression) : lavande de la charte, jamais de rouge. */
+  danger: "bg-danger text-canvas hover:brightness-110",
 };
 
 const sizes: Record<Size, string> = {

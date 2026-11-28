@@ -7,16 +7,17 @@ import { Button } from "@/components/ui/Button";
 import { IconCopy, IconSpinner } from "@/components/ui/icons";
 import { CodeInput } from "./CodeInput";
 
-type Started = { factorId: string; qr: string; secret: string; name: string };
+export type EnrollStarted = { factorId: string; qr: string; secret: string; name: string };
 
 /**
  * Activation d'un appareil : QR code à scanner (ou clé à saisir à la main), puis
  * premier code pour confirmer. `first` : première connexion (ouvre l'admin
  * ensuite) ; sinon appareil supplémentaire depuis Mon compte (`onDone`).
+ * `initial` : activation déjà commencée (aperçu), sinon commencée à l'affichage.
  */
-export function EnrollForm({ first, deviceName, onDone }: { first?: boolean; deviceName?: string; onDone?: () => void }) {
+export function EnrollForm({ first, deviceName, onDone, initial }: { first?: boolean; deviceName?: string; onDone?: () => void; initial?: EnrollStarted }) {
   const next = useSearchParams().get("next") ?? "";
-  const [started, setStarted] = useState<Started | null>(null);
+  const [started, setStarted] = useState<EnrollStarted | null>(initial ?? null);
   const [error, setError] = useState<string>();
   const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -31,7 +32,7 @@ export function EnrollForm({ first, deviceName, onDone }: { first?: boolean; dev
     });
 
   useEffect(() => {
-    if (once.current) return;
+    if (once.current || initial) return;
     once.current = true;
     begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule activation par affichage

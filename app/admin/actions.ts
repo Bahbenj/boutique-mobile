@@ -124,3 +124,14 @@ export async function signOut() {
   }
   redirect("/admin/login");
 }
+
+/** Déconnecter tous mes appareils : toutes mes sessions sont fermées (refus immédiat en base), puis connexion. */
+export async function signOutEverywhere() {
+  if (isSupabaseConfigured) {
+    const supabase = await createClient();
+    await supabase.rpc("staff_log_security", { p_event: "signout_all" });
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) logSupabaseError("déconnexion de tous les appareils", error);
+  }
+  redirect("/admin/login?deconnecte=1");
+}

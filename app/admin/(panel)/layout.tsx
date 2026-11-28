@@ -4,6 +4,7 @@ import { getStaff, requireStaff } from "@/lib/auth";
 import { AccountMenu } from "@/components/admin/AccountMenu";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminPageSkeleton } from "@/components/admin/AdminPage";
+import { SessionTimer } from "@/components/admin/SessionTimer";
 import { Toaster } from "@/components/layout/Toaster";
 
 /**
@@ -50,6 +51,14 @@ async function RoleNav({ account }: { account: React.ReactNode }) {
 }
 
 async function AdminGate({ children }: { children: React.ReactNode }) {
-  await requireStaff();
-  return children;
+  const staff = await requireStaff();
+  return (
+    <>
+      {/* Session de 12 heures : rappel 15 minutes avant, brouillon local, retour à la connexion */}
+      <div className="mx-auto w-full max-w-6xl">
+        <SessionTimer expiresAt={staff.sessionExpiresAt} />
+      </div>
+      {children}
+    </>
+  );
 }

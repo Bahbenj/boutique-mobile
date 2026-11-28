@@ -40,7 +40,8 @@
 
 ## Côté technique (une fois, au lancement)
 
-- Supabase : coller `supabase/all-in-one.sql` (migration 26 : limites de commandes et de photos), puis les réglages de `supabase/README.md`, section 6 bis (SMTP, Google, URL).
+- Supabase : coller `supabase/all-in-one.sql` (migrations 26 à 29 : limites, comptes clients dans l'admin, double authentification, session de 12 heures), puis les réglages de `supabase/README.md`, section 6 bis (SMTP, Google, URL, **Multi-Factor TOTP activé**).
+- Chaque membre de l'équipe : première connexion = activation de la double authentification (Google Authenticator), puis **un second appareil** dans Mon compte.
 - Variables : `NEXT_PUBLIC_ALLOW_INDEXING=1`, sans `NEXT_PUBLIC_DEMO_BANNER` (`DEPLOIEMENT.md`, section D).
 - Sauvegardes hebdomadaires et premier essai de restauration (`deploy/sauvegarde/LISEZMOI.md`).
 - Annuler puis effacer les commandes de test (README Supabase, section 7 H).

@@ -52,7 +52,7 @@ export function StepUpDialog({
           <Button type="button" variant="light" className="ring-1 ring-line" onClick={close}>
             Annuler
           </Button>
-          <Button type="submit" disabled={pending || !canConfirm} className={danger ? "bg-danger text-canvas hover:brightness-110" : undefined}>
+          <Button type="submit" variant={danger ? "danger" : "primary"} disabled={pending || !canConfirm}>
             {pending && <IconSpinner size={16} />}
             {confirmLabel}
           </Button>
