@@ -10,6 +10,7 @@ import type { AppliedCode } from "@/lib/promo-shared";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 /**
  * Enregistre une commande. Le navigateur n'envoie que des identifiants et des
@@ -49,6 +50,8 @@ const orderSchema = z.object({
   payment: z.enum(paymentMethodIds),
   /** Champ piège invisible : rempli uniquement par les robots. */
   website: z.string().max(0).optional(),
+  /** Jeton Cloudflare Turnstile (si activé), vérifié côté serveur avant tout enregistrement. */
+  turnstile: z.string().max(2048).optional(),
   /** Enregistrer zone, quartier et adresse (et nom / téléphone s'ils manquent) dans le profil. */
   save_address: z.boolean().optional(),
   /** Ajouter l'adresse saisie au carnet du client (10 au plus). */
@@ -87,7 +90,7 @@ const messages: Record<string, string> = {
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const parsed = orderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Certaines informations de la commande sont invalides." };
-  const { customer, items, delivery, payment, website, save_address, save_to_book, address_label } = parsed.data;
+  const { customer, items, delivery, payment, website, turnstile, save_address, save_to_book, address_label } = parsed.data;
   if (website) return { ok: false, error: "Commande refusée." };
 
   const phone = normalizeMlPhone(customer.phone);
@@ -103,6 +106,11 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims?.sub) return { ok: false, needsLogin: true, error: "Connectez-vous pour valider votre commande : votre panier est gardé." };
+
+  // Anti-robot (Cloudflare Turnstile, si configuré). Cloudflare injoignable : envoi WhatsApp
+  // seul, sans rien enregistrer ni réserver de stock (la vente n'est pas perdue).
+  const human = await verifyTurnstile(turnstile, "order");
+  if (!human.ok) return human.unreachable ? { ok: false, fallback: true, error: human.error } : { ok: false, error: human.error };
 
   // Code promo : d'abord la vérification limitée en essais (anti-devinette), puis place_order revérifie tout
   if (customer.promo_code) {

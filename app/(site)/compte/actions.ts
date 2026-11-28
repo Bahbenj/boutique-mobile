@@ -9,6 +9,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { logSupabaseError, maskEmail } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { TURNSTILE_FIELD, verifyTurnstile } from "@/lib/turnstile";
 
 /**
  * Comptes clients : connexion (Google, mot de passe, lien magique), inscription,
@@ -16,6 +17,7 @@ import { createServiceClient } from "@/lib/supabase/service";
  * l'admin : aucune de ces actions ne touche à la table admins.
  * Limites anti-robots par visiteur et par heure (en base, empreinte de l'IP) :
  * 10 connexions ratées, 5 inscriptions, 5 e-mails (lien, oubli, renvoi).
+ * Cloudflare Turnstile (si ses clés sont posées) : connexion, lien par e-mail, inscription.
  */
 
 export type AuthState = {
@@ -85,6 +87,8 @@ export async function signInWithPassword(_prev: AuthState, formData: FormData): 
   const email = String(formData.get("email") ?? "").trim();
   const parsed = z.object({ email: emailSchema, password: z.string().min(1, "Mot de passe requis.").max(200) }).safeParse({ email, password: formData.get("password") });
   if (!parsed.success) return { error: parsed.error.issues[0].message, email };
+  const human = await verifyTurnstile(formData.get(TURNSTILE_FIELD), "login");
+  if (!human.ok) return { error: human.error, email };
   if (!(await allowed("login"))) return { error: TOO_MANY, email };
 
   const supabase = await createClient();
@@ -115,6 +119,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const phone = normalizeMlPhone(String(raw.phone));
   if (!phone) fields.phone = phoneError;
   if (Object.keys(fields).length || !parsed.success || !phone) return { error: "Vérifiez les champs signalés.", fields, email };
+  const human = await verifyTurnstile(formData.get(TURNSTILE_FIELD), "signup");
+  if (!human.ok) return { error: human.error, email };
   if (!(await allowed("signup"))) return { error: TOO_MANY, email };
   await hit("signup");
 
@@ -146,6 +152,8 @@ export async function sendMagicLink(_prev: AuthState, formData: FormData): Promi
   const email = String(formData.get("email") ?? "").trim();
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { error: parsed.error.issues[0].message, email };
+  const human = await verifyTurnstile(formData.get(TURNSTILE_FIELD), "magic-link");
+  if (!human.ok) return { error: human.error, email };
   if (!(await allowed("email"))) return { error: TOO_MANY, email };
   await hit("email");
   const supabase = await createClient();

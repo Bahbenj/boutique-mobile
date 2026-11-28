@@ -7,6 +7,7 @@ import { formatMlPhoneIntl, normalizeMlPhone, phoneError, phoneHint, phonePlaceh
 import { Button } from "@/components/ui/Button";
 import { Field, TextareaField } from "@/components/ui/Field";
 import { IconCheck, IconSpinner, IconWhatsApp } from "@/components/ui/icons";
+import { Turnstile } from "@/components/ui/Turnstile";
 import { useWhatsappLink } from "@/components/layout/StoreInfoProvider";
 
 type Fields = "name" | "phone" | "device" | "issue";
@@ -25,6 +26,7 @@ export function RepairQuoteForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [sent, setSent] = useState<{ link: string; number: string | null } | null>(null);
 
   useEffect(() => {
@@ -54,11 +56,12 @@ export function RepairQuoteForm() {
     setPending(true);
     let result: RepairRequestResult;
     try {
-      result = await submitRepairRequest({ ...values, website: get("website") || undefined, startedAt: startedAt.current });
+      result = await submitRepairRequest({ ...values, website: get("website") || undefined, startedAt: startedAt.current, turnstile: get("cf-turnstile-response") || undefined });
     } catch {
       result = { ok: false, fallback: true, error: "Connexion impossible." };
     }
     setPending(false);
+    setAttempt((n) => n + 1); // jeton anti-robot consommé : un nouveau est demandé
 
     if (!result.ok && !result.fallback) {
       setErrors(result.fields ?? {});
@@ -138,6 +141,7 @@ export function RepairQuoteForm() {
           {errors.issue && <p className="mt-1.5 text-xs font-medium text-danger">{errors.issue}</p>}
         </div>
       </div>
+      <Turnstile action="repair" resetKey={attempt} className="mt-4 min-h-[65px]" />
       {formError && (
         <p role="alert" className="mt-4 rounded-2xl bg-danger-soft p-3 text-sm font-medium text-danger">
           {formError}

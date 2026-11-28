@@ -7,6 +7,7 @@ import { safeAdminPath, type StaffGate } from "@/lib/auth";
 import { isSupabaseConfigured, publicConfigProblem } from "@/lib/supabase/env";
 import { classifyAuthError, logSupabaseError, maskEmail } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
+import { TURNSTILE_FIELD, verifyTurnstile } from "@/lib/turnstile";
 
 /**
  * kind distingue pour l'interface :
@@ -15,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
  *  - config      : problème côté serveur (clé, URL, base non initialisée).
  */
 export type LoginState = {
-  kind?: "credentials" | "forbidden" | "config" | "network" | "rate_limit" | "unconfirmed" | "locked";
+  kind?: "credentials" | "forbidden" | "config" | "network" | "rate_limit" | "unconfirmed" | "locked" | "robot";
   error?: string;
   hint?: string;
   email?: string;
@@ -40,11 +41,14 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     return { kind: "config", error: "Supabase n'est pas configuré.", hint: "Renseignez .env.local (voir .env.example) puis redémarrez le serveur." };
   }
 
-  const parsed = loginSchema.safeParse(Object.fromEntries(formData));
+  const parsed = loginSchema.safeParse({ email: formData.get("email") ?? "", password: formData.get("password") ?? "", next: formData.get("next") ?? undefined });
   const email = String(formData.get("email") ?? "");
   if (!parsed.success) return { kind: "credentials", error: parsed.error.issues[0].message, email };
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { kind: "config", error: NO_SERVICE_KEY, email };
+  // Anti-robot (Cloudflare Turnstile, si configuré) avant tout essai de mot de passe
+  const human = await verifyTurnstile(formData.get(TURNSTILE_FIELD), "admin-login");
+  if (!human.ok) return { kind: "robot", error: human.error, email };
   const locked = await passwordLocked(parsed.data.email);
   if (locked) return { kind: "locked", error: lockedMessage(locked), email };
 

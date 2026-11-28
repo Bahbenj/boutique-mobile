@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { IconCheck, IconMail, IconSpinner } from "@/components/ui/icons";
+import { Turnstile } from "@/components/ui/Turnstile";
 
 const initial: AuthState = {};
 
@@ -159,6 +160,7 @@ function PasswordLogin({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <Field label="E-mail" name="email" type="email" autoComplete="email" inputMode="email" defaultValue={state.email} required />
       <PasswordField label="Mot de passe" autoComplete="current-password" />
+      <Turnstile action="login" resetKey={state} />
       {state.error && (
         <div>
           <Alert>{state.error}</Alert>
@@ -187,6 +189,7 @@ function MagicLinkForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <p className="text-sm text-muted">Pas de mot de passe à retenir : nous vous envoyons un lien de connexion. S&apos;il n&apos;y a pas encore de compte, il est créé.</p>
       <Field label="E-mail" name="email" type="email" autoComplete="email" inputMode="email" defaultValue={state.email} required />
+      <Turnstile action="magic-link" resetKey={state} />
       {state.error && <Alert>{state.error}</Alert>}
       <Submit pendingLabel="Envoi…">
         <IconMail size={18} />
@@ -216,6 +219,7 @@ export function SignupForm({ next }: { next: string }) {
       <Field label="Téléphone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder={phonePlaceholder} hint={phoneHint} required error={f.phone} />
       <PasswordField label="Mot de passe (8 caractères au moins)" autoComplete="new-password" error={f.password} />
       <CgvCheckbox error={f.cgv} />
+      <Turnstile action="signup" resetKey={state} />
       {state.error && <Alert>{state.error}</Alert>}
       <Submit pendingLabel="Création…">Créer mon compte</Submit>
     </form>

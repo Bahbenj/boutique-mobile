@@ -19,6 +19,7 @@ import { cn, formatPrice } from "@/lib/utils";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Field, SelectField, TextareaField } from "@/components/ui/Field";
 import { IconCash, IconCheck, IconSpinner, IconWhatsApp } from "@/components/ui/icons";
+import { Turnstile } from "@/components/ui/Turnstile";
 import { useWhatsappLink } from "@/components/layout/StoreInfoProvider";
 import { LocateButton } from "@/components/account/AddressBook";
 import { MAX_ADDRESSES, type SavedAddress } from "@/lib/customer-addresses";
@@ -80,6 +81,7 @@ export function CheckoutForm({
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState<{ link: string; number: string | null; total: number } | null>(null);
   const [pending, setPending] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const checkoutTracked = useRef(false);
 
@@ -188,6 +190,7 @@ export function CheckoutForm({
         delivery: mode,
         payment,
         website: get("website") || undefined,
+        turnstile: get("cf-turnstile-response") || undefined,
         save_address: addressId === "new" && saveAddress,
         save_to_book: Boolean(profile) && addressId === "new" && mode === "home" && saveAddress && usable.length < MAX_ADDRESSES,
         address_label: addressLabel || undefined,
@@ -196,6 +199,7 @@ export function CheckoutForm({
       result = { ok: false, fallback: true, error: "Connexion impossible." };
     }
     setPending(false);
+    setAttempt((n) => n + 1); // jeton anti-robot consommé : un nouveau est demandé
 
     // Session absente ou expirée : connexion puis retour ici, panier intact (navigateur)
     if (!result.ok && result.needsLogin) {
@@ -492,6 +496,7 @@ export function CheckoutForm({
             </div>
           </dl>
           <PromoCodeField subtotal={subtotal} className="mt-4" />
+          <Turnstile action="order" resetKey={attempt} className="mt-5 min-h-[65px]" />
           {serverError && (
             <p id="checkout-error" tabIndex={-1} role="alert" className="mt-5 rounded-2xl bg-danger-soft p-3 text-sm font-medium text-danger outline-none">
               {serverError}

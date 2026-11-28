@@ -6,6 +6,8 @@ const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT
 // Démo : en-tête « noindex » sur toutes les pages tant que le lancement n'est pas décidé
 const allowIndexing = process.env.NEXT_PUBLIC_ALLOW_INDEXING === "1";
 const isDev = process.env.NODE_ENV === "development";
+// Cloudflare Turnstile (anti-robot) : son script et son cadre, seulement si la clé du site est posée
+const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ? " https://challenges.cloudflare.com" : "";
 
 /**
  * Politique de sécurité du contenu (CSP). Sans nonce, volontairement : un nonce
@@ -13,19 +15,20 @@ const isDev = process.env.NODE_ENV === "development";
  * Les scripts en ligne de Next.js restent donc permis ('unsafe-inline'), mais
  * seuls ces domaines peuvent fournir scripts, images, connexions et cadres :
  *   Supabase (photos), Meta Pixel (si activé), Google Maps (plan
- *   intégré), Unsplash (visuels provisoires). Ajouter ici tout nouveau service.
+ *   intégré), Unsplash (visuels provisoires), Cloudflare Turnstile (anti-robot,
+ *   si activé). Ajouter ici tout nouveau service.
  */
 const supabaseOrigin = supabase ? supabase.origin : "https://*.supabase.co";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://connect.facebook.net`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://connect.facebook.net${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin} https://images.unsplash.com https://www.facebook.com`,
   `media-src 'self' blob: ${supabaseOrigin}`,
   "font-src 'self' data:",
   // Le navigateur ne parle plus jamais directement à Supabase (session HttpOnly, photos envoyées par le serveur)
   `connect-src 'self' https://connect.facebook.net https://www.facebook.com${isDev ? " ws:" : ""}`,
-  "frame-src https://www.google.com https://maps.google.com",
+  `frame-src https://www.google.com https://maps.google.com${turnstile}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

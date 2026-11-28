@@ -6,10 +6,11 @@ import { requestKey } from "@/lib/request-key";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 /**
  * Enregistre une demande de devis de réparation (formulaire de /reparation),
- * avant l'ouverture du message WhatsApp. Anti-spam en trois couches :
+ * avant l'ouverture du message WhatsApp. Anti-spam en trois couches (plus Cloudflare Turnstile si ses clés sont posées) :
  *   1. champ piège invisible (rempli seulement par les robots) ;
  *   2. délai minimal entre l'affichage du formulaire et l'envoi ;
  *   3. en base : 3 demandes par heure au plus pour un même numéro,
@@ -27,6 +28,7 @@ const requestSchema = z.object({
   issue: z.string().trim().min(3, "Décrivez la panne en quelques mots.").max(1000, "1 000 caractères maximum."),
   website: z.string().max(500).optional(), // champ piège : contrôlé plus bas (réponse neutre)
   startedAt: z.number().int(),
+  turnstile: z.string().max(2048).optional(),
 });
 
 export type RepairRequestInput = z.input<typeof requestSchema>;
@@ -50,7 +52,7 @@ export async function submitRepairRequest(input: RepairRequestInput): Promise<Re
     for (const issue of parsed.error.issues) fields[String(issue.path[0])] ??= issue.message;
     return { ok: false, error: "Certains champs sont à corriger.", fields };
   }
-  const { name, device, issue, website, startedAt } = parsed.data;
+  const { name, device, issue, website, startedAt, turnstile } = parsed.data;
 
   // Robots : réponse neutre, rien n'est enregistré
   const age = Date.now() - startedAt;
@@ -62,6 +64,10 @@ export async function submitRepairRequest(input: RepairRequestInput): Promise<Re
   if (!isSupabaseConfigured || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { ok: false, fallback: true, error: "Demande transmise par WhatsApp uniquement." };
   }
+
+  // Anti-robot (si configuré). Cloudflare injoignable : WhatsApp seul, rien n'est enregistré
+  const human = await verifyTurnstile(turnstile, "repair");
+  if (!human.ok) return human.unreachable ? { ok: false, fallback: true, error: human.error } : { ok: false, error: human.error };
 
   try {
     const service = createServiceClient();

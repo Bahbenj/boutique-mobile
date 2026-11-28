@@ -6,6 +6,7 @@ import { signIn, type LoginState } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { Turnstile } from "@/components/ui/Turnstile";
 
 const titles: Record<NonNullable<LoginState["kind"]>, string> = {
   credentials: "Identifiants incorrects",
@@ -15,6 +16,7 @@ const titles: Record<NonNullable<LoginState["kind"]>, string> = {
   rate_limit: "Trop de tentatives",
   unconfirmed: "Compte non confirmé",
   locked: "Accès bloqué",
+  robot: "Vérification anti-robot",
 };
 
 /** Formulaire de connexion admin (Server Action + état d'erreur détaillé). */
@@ -46,6 +48,7 @@ export function LoginForm() {
         required
         aria-invalid={state.kind === "credentials" || undefined}
       />
+      <Turnstile action="admin-login" resetKey={state} />
       {state.error && state.kind && (
         <div
           role="alert"

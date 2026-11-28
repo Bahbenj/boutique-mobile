@@ -24,6 +24,10 @@ Dans les deux cas, la base de données reste chez **Supabase** (rien à installe
 | `NEXT_PUBLIC_ALLOW_INDEXING` | `1` **au lancement seulement** (absente : Google n'indexe pas) | — |
 | `NEXT_PUBLIC_DEMO_BANNER` | `1` pour une démo, sinon absente | — |
 | `NEXT_PUBLIC_META_PIXEL_ID` | facultatif | Meta Events Manager |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | clé du site Turnstile (anti-robot), conseillé au lancement | Cloudflare → Turnstile → le widget → *Site Key* |
+| `TURNSTILE_SECRET_KEY` | clé secrète Turnstile (**secrète**, cochez *Sensitive* sur Vercel) | même page, *Secret Key* |
+
+**Turnstile** (case « Je ne suis pas un robot » sur l'inscription, la connexion client et admin, le lien par e-mail, la commande et la demande de réparation) : compte Cloudflare gratuit → **Turnstile → Add widget** → nom « Mobile Empire », domaines : le vôtre (`mobile-empire.ml`, sans `www` : couvre aussi les sous-domaines) et `localhost` pour les essais, mode **Managed**. Les deux clés sont nécessaires ; si l'une manque, Turnstile est désactivé (aucune case, aucune vérification). Le site n'a pas besoin d'être chez Cloudflare (DNS ou hébergement) pour l'utiliser.
 
 Les variables `NEXT_PUBLIC_…` sont intégrées **au moment de la construction** : après un changement, il faut reconstruire (Vercel : *Redeploy* ; serveur : `deploy/mise-a-jour.sh`).
 
