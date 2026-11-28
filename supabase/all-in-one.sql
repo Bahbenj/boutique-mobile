@@ -1,6 +1,6 @@
 -- =============================================================================
 -- TOUT-EN-UN · généré par scripts/build-all-in-one.mjs : ne pas modifier à la main.
--- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, seed.sql.
+-- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, seed.sql.
 --
 -- À coller en une seule fois dans Supabase → SQL Editor → Run.
 -- • Une seule transaction : en cas d'erreur, rien n'est appliqué.
@@ -5510,6 +5510,62 @@ $$;
 
 revoke all on function public.place_order_once(uuid, jsonb, jsonb, text, text) from public, anon, authenticated, service_role;
 grant execute on function public.place_order_once(uuid, jsonb, jsonb, text, text) to authenticated;
+
+
+-- #############################################################################
+-- # migrations/20261128003100_maintenance.sql
+-- #############################################################################
+-- =============================================================================
+-- 31 · Mode maintenance (boutique fermée temporairement)
+-- =============================================================================
+-- Rejouable. Réglage « maintenance » (Admin → Paramètres → Maintenance) :
+--   { "enabled": true|false, "message": "Retour lundi à 8 h" }
+-- Écrit par le propriétaire ou le gérant (règles existantes de settings : is_admin),
+-- inscrit au journal d'activité comme les autres réglages.
+-- Activé : AUCUNE commande ne peut être créée, par aucun chemin (site, appel
+-- direct de place_order ou de place_order_once avec une session client) : le
+-- déclencheur refuse l'insertion (store_closed) et tout est annulé, stock compris.
+-- Le site reste consultable, l'admin reste accessible, les demandes de réparation
+-- restent ouvertes (devis sur WhatsApp).
+
+insert into public.settings (key, value)
+values ('maintenance', '{ "enabled": false, "message": "" }'::jsonb)
+on conflict (key) do nothing;
+
+-- Boutique ouverte ? (réglage absent ou illisible : ouverte, comme avant la migration)
+create or replace function public.store_open()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select not coalesce((select s.value -> 'enabled' = 'true'::jsonb from public.settings s where s.key = 'maintenance'), false);
+$$;
+
+revoke all on function public.store_open() from public;
+grant execute on function public.store_open() to anon, authenticated, service_role;
+
+create or replace function public.orders_maintenance_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.store_open() then
+    raise exception 'store_closed' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.orders_maintenance_guard() from public, anon, authenticated;
+
+drop trigger if exists orders_maintenance_guard on public.orders;
+create trigger orders_maintenance_guard
+  before insert on public.orders
+  for each row execute function public.orders_maintenance_guard();
 
 
 -- #############################################################################

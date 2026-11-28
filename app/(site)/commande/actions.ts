@@ -10,6 +10,8 @@ import type { AppliedCode } from "@/lib/promo-shared";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { MAINTENANCE_TITLE } from "@/lib/store-info";
+import { getStoreSettings } from "@/lib/storefront";
 import { verifyTurnstile } from "@/lib/turnstile";
 
 /**
@@ -91,6 +93,7 @@ const messages: Record<string, string> = {
   promo_code_min_order: "Le montant minimum pour ce code promo n'est pas atteint.",
   account_suspended: "Ce compte est suspendu. Pour en savoir plus, écrivez-nous sur WhatsApp.",
   too_many_orders: "Vous avez passé plusieurs commandes en peu de temps. Pour une commande de plus, réessayez dans une heure ou écrivez-nous sur WhatsApp.",
+  store_closed: `${MAINTENANCE_TITLE} : les commandes en ligne sont suspendues. Votre panier est gardé, réessayez plus tard ou écrivez-nous sur WhatsApp.`,
   email_not_confirmed: "Confirmez d'abord votre adresse e-mail : ouvrez le lien reçu par e-mail, puis validez à nouveau.",
 };
 
@@ -113,6 +116,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims?.sub) return { ok: false, needsLogin: true, error: "Connectez-vous pour valider votre commande : votre panier est gardé." };
+
+  // Mode maintenance : refus immédiat (la base refuse aussi : déclencheur orders_maintenance_guard)
+  if ((await getStoreSettings()).maintenance) return { ok: false, error: messages.store_closed };
 
   // Anti-robot (Cloudflare Turnstile, si configuré). Cloudflare injoignable : envoi WhatsApp
   // seul, sans rien enregistrer ni réserver de stock (la vente n'est pas perdue).

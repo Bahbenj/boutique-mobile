@@ -4,7 +4,8 @@ import { t } from "@/i18n";
 import { getCustomer } from "@/lib/customer";
 import { listMyAddresses } from "@/lib/customer-orders";
 import { formatMlPhone } from "@/lib/phone";
-import { getCheckoutSettings } from "@/lib/storefront";
+import { MAINTENANCE_TITLE } from "@/lib/store-info";
+import { getCheckoutSettings, getStoreSettings } from "@/lib/storefront";
 import { Container } from "@/components/ui/Container";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
  */
 export default async function CheckoutPage() {
   // Zones, frais et paiements réglés dans /admin/parametres (en cache, invalidé à l'enregistrement)
-  const settings = await getCheckoutSettings();
+  const [settings, { maintenance }] = await Promise.all([getCheckoutSettings(), getStoreSettings()]);
   return (
     <Container className="pt-28 pb-20 sm:pt-36 sm:pb-28">
       <h1 className="text-[clamp(2.75rem,10vw,5rem)] leading-[0.92] font-extrabold tracking-[-0.045em]">
@@ -29,9 +30,18 @@ export default async function CheckoutPage() {
       <p className="mt-4 mb-10 max-w-xl text-muted sm:text-lg">{t.checkout.lead}</p>
       {/* Squelette, pas un formulaire : un formulaire de repli serait remplacé à l'arrivée du profil,
           en effaçant ce que le client a déjà tapé (connexion lente). */}
-      <Suspense fallback={<div className="skeleton h-96 rounded-card" aria-hidden="true" />}>
-        <CheckoutWithProfile settings={settings} />
-      </Suspense>
+      {maintenance ? (
+        // Mode maintenance : pas de formulaire (la base refuserait la commande de toute façon)
+        <div role="status" className="mx-auto max-w-lg rounded-card bg-surface p-8 text-center shadow-soft">
+          <h2 className="text-2xl font-extrabold">{MAINTENANCE_TITLE}</h2>
+          <p className="mt-2 text-muted">{maintenance.message || t.checkout.closedText}</p>
+          {maintenance.message && <p className="mt-2 text-sm text-muted">{t.checkout.closedText}</p>}
+        </div>
+      ) : (
+        <Suspense fallback={<div className="skeleton h-96 rounded-card" aria-hidden="true" />}>
+          <CheckoutWithProfile settings={settings} />
+        </Suspense>
+      )}
     </Container>
   );
 }

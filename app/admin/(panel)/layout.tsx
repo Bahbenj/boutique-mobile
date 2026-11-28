@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
+import Link from "next/link";
 import { getStaff, requireStaff } from "@/lib/auth";
+import { MAINTENANCE_TITLE } from "@/lib/store-info";
+import { getStoreSettings } from "@/lib/storefront";
 import { AccountMenu } from "@/components/admin/AccountMenu";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminPageSkeleton } from "@/components/admin/AdminPage";
@@ -51,12 +54,23 @@ async function RoleNav({ account }: { account: React.ReactNode }) {
 }
 
 async function AdminGate({ children }: { children: React.ReactNode }) {
-  const staff = await requireStaff();
+  const [staff, { maintenance }] = await Promise.all([requireStaff(), getStoreSettings()]);
   return (
     <>
       {/* Session de 12 heures : rappel 15 minutes avant, brouillon local, retour à la connexion */}
       <div className="mx-auto w-full max-w-6xl">
         <SessionTimer expiresAt={staff.sessionExpiresAt} />
+        {/* Mode maintenance : rappel permanent, pour ne pas oublier de rouvrir */}
+        {maintenance && (
+          <p role="status" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft px-4 py-3 text-sm ring-1 ring-accent/30">
+            <span className="font-semibold">{MAINTENANCE_TITLE} : les commandes du site sont bloquées.</span>
+            {staff.role !== "seller" && (
+              <Link href="/admin/parametres#maintenance" className="min-h-11 content-center font-semibold text-accent underline-offset-4 hover:underline">
+                Rouvrir la boutique
+              </Link>
+            )}
+          </p>
+        )}
       </div>
       {children}
     </>

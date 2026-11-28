@@ -4,12 +4,12 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatMlPhone } from "@/lib/phone";
 import { mergeStoreInfo } from "@/lib/store-info";
-import type { AnnouncementInput, DbReview, DeliveryInput, PaymentInput, StoreInput, ZoneInput } from "./settings-schema";
+import type { AnnouncementInput, DbReview, DeliveryInput, MaintenanceInput, PaymentInput, StoreInput, ZoneInput } from "./settings-schema";
 
 /** Lectures des paramètres et des avis pour l'admin (session admin, RLS). */
 
 export type AdminSettings =
-  | { ok: true; delivery: DeliveryInput; payment: PaymentInput; store: StoreInput; announcement: AnnouncementInput }
+  | { ok: true; delivery: DeliveryInput; payment: PaymentInput; store: StoreInput; announcement: AnnouncementInput; maintenance: MaintenanceInput }
   | { ok: false; error: string };
 
 export async function getAdminSettings(): Promise<AdminSettings> {
@@ -17,7 +17,7 @@ export async function getAdminSettings(): Promise<AdminSettings> {
   const supabase = await createClient();
   const [zonesRes, settingsRes] = await Promise.all([
     supabase.from("delivery_zones").select("id, name, zone_group, fee, delay, is_active").order("position"),
-    supabase.from("settings").select("key, value").in("key", ["delivery", "payment", "store", "announcement"]),
+    supabase.from("settings").select("key, value").in("key", ["delivery", "payment", "store", "announcement", "maintenance"]),
   ]);
   const error = zonesRes.error ?? settingsRes.error;
   if (error) return { ok: false, error: error.message };
@@ -50,6 +50,7 @@ export async function getAdminSettings(): Promise<AdminSettings> {
   const info = mergeStoreInfo(byKey.get("store"));
   const local = (p: string) => formatMlPhone(p.replace(/\D/g, "").replace(/^(00)?223(?=\d{8}$)/, ""));
   const ann = (byKey.get("announcement") ?? {}) as Partial<AnnouncementInput>;
+  const maint = (byKey.get("maintenance") ?? {}) as Partial<MaintenanceInput>;
 
   return {
     ok: true,
@@ -72,6 +73,7 @@ export async function getAdminSettings(): Promise<AdminSettings> {
       instagram: info.social.instagram,
     },
     announcement: { enabled: ann.enabled === true, text: typeof ann.text === "string" ? ann.text : "", link: typeof ann.link === "string" ? ann.link : "" },
+    maintenance: { enabled: maint.enabled === true, message: typeof maint.message === "string" ? maint.message : "" },
     delivery: {
       free_from: "free_from" in delivery ? (delivery.free_from ?? null) : siteConfig.delivery.freeFrom,
       pickup: { enabled: true, ...siteConfig.delivery.pickup, ...delivery.pickup },

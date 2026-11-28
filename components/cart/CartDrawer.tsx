@@ -11,6 +11,7 @@ import { useDialog } from "@/lib/use-dialog";
 import { useMounted } from "@/lib/use-mounted";
 import { useUI } from "@/lib/ui-store";
 import { codeDiscount } from "@/lib/promo-shared";
+import { MAINTENANCE_TITLE, type Maintenance } from "@/lib/store-info";
 import { formatPrice } from "@/lib/utils";
 import { buttonClasses } from "@/components/ui/Button";
 import { IconArrowRight, IconBag, IconCheck, IconClose, IconTruck } from "@/components/ui/icons";
@@ -22,7 +23,7 @@ import { QtyStepper } from "./QtyStepper";
  * `freeFrom` : seuil de livraison offerte réglé dans l'admin (null = jamais) ;
  * `onlyCod` : seul le paiement à la livraison est proposé.
  */
-export function CartDrawer({ freeFrom, onlyCod }: { freeFrom: number | null; onlyCod: boolean }) {
+export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: number | null; onlyCod: boolean; closed?: Maintenance | null }) {
   const open = useUI((s) => s.cartOpen);
   const close = useUI((s) => s.closeCart);
   const toast = useUI((s) => s.toast);
@@ -183,14 +184,18 @@ export function CartDrawer({ freeFrom, onlyCod }: { freeFrom: number | null; onl
                     <span className="text-2xl font-extrabold tracking-tight tabular-nums">{formatPrice(subtotal - discount)}</span>
                   </p>
                   <p className="mt-1 text-sm text-muted">{onlyCod ? t.cart.codNote : t.cart.payNote}</p>
-                  <Link
-                    href="/commande"
-                    onClick={close}
-                    className={buttonClasses("primary", "lg", "mt-4 w-full")}
-                  >
-                    {t.cart.checkout}
-                    <IconArrowRight size={18} className="rtl:rotate-180" />
-                  </Link>
+                  {closed ? (
+                    // Mode maintenance : panier gardé, commande impossible pour le moment
+                    <p role="status" className="mt-4 rounded-2xl bg-accent-soft p-3 text-sm ring-1 ring-accent/30">
+                      <span className="block font-semibold">{MAINTENANCE_TITLE}</span>
+                      <span className="mt-0.5 block text-muted">{closed.message || t.checkout.closedText}</span>
+                    </p>
+                  ) : (
+                    <Link href="/commande" onClick={close} className={buttonClasses("primary", "lg", "mt-4 w-full")}>
+                      {t.cart.checkout}
+                      <IconArrowRight size={18} className="rtl:rotate-180" />
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={close}

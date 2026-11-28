@@ -1,18 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveAnnouncement, saveDelivery, savePayments, saveStore } from "@/app/admin/(panel)/parametres/actions";
+import { saveAnnouncement, saveDelivery, saveMaintenance, savePayments, saveStore } from "@/app/admin/(panel)/parametres/actions";
 import { fieldErrors, parseAmount, slugify } from "@/lib/admin/schema";
 import {
   announcementSchema,
   deliverySchema,
+  maintenanceSchema,
   paymentSchema,
   storeSchema,
   type AnnouncementInput,
   type DeliveryInput,
+  type MaintenanceInput,
   type PaymentInput,
   type StoreInput,
 } from "@/lib/admin/settings-schema";
+import { MAINTENANCE_TITLE } from "@/lib/store-info";
 import { useUI } from "@/lib/ui-store";
 import { cn, formatAmount } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -455,6 +458,67 @@ export function StoreSettingsForm({ initial }: { initial: StoreInput }) {
 }
 
 // --- Bandeau d'annonce -------------------------------------------------------------------
+
+/** Mode maintenance : boutique fermée temporairement (commandes refusées par la base). */
+export function MaintenanceForm({ initial }: { initial: MaintenanceInput }) {
+  const toast = useUI((s) => s.showToast);
+  const [d, setD] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pending, startTransition] = useTransition();
+  const dirty = d.enabled !== saved.enabled || d.message !== saved.message;
+
+  const save = (next: MaintenanceInput, undo?: MaintenanceInput) => {
+    const check = maintenanceSchema.safeParse(next);
+    if (!check.success) return setErrors(fieldErrors(check.error));
+    startTransition(async () => {
+      const res = await saveMaintenance(next);
+      if (!res.ok) {
+        setErrors(res.fields ?? {});
+        toast({ title: "Pas enregistré", text: res.error, tone: "error" });
+        return;
+      }
+      setErrors({});
+      setD(next);
+      setSaved(next);
+      toast({
+        title: next.enabled ? "Boutique fermée : commandes bloquées" : "Boutique rouverte : commandes acceptées",
+        text: next.enabled ? "Le site reste visible avec le message. L'administration reste accessible." : undefined,
+        action: undo ? { label: "Annuler", onClick: () => save(undo) } : undefined,
+      });
+    });
+  };
+
+  return (
+    <FormSection
+      title="Maintenance"
+      description="Fermez la boutique en ligne le temps d'un inventaire, d'une fête ou d'un problème : le site reste visible avec un message, toute nouvelle commande est refusée. Les demandes de réparation et l'administration restent ouvertes."
+    >
+      <Switch checked={d.enabled} onChange={(enabled) => setD((p) => ({ ...p, enabled }))} label={d.enabled ? "Boutique fermée (commandes bloquées)" : "Boutique ouverte"} showLabel />
+      <div className="mt-4">
+        <Field
+          label="Précision (facultatif)"
+          value={d.message}
+          onChange={(e) => setD((p) => ({ ...p, message: e.target.value }))}
+          error={errors.message}
+          maxLength={160}
+          placeholder="Ex. Retour lundi à 8 h. Les réparations continuent."
+          hint={`${d.message.length} / 160 · affichée sous « ${MAINTENANCE_TITLE} »`}
+        />
+      </div>
+      {d.enabled && (
+        <div className="mt-4">
+          <p className="mb-1.5 text-xs font-semibold text-muted">Aperçu</p>
+          <p className="rounded-2xl bg-accent px-4 py-2 text-center text-sm font-semibold text-on-accent">
+            {MAINTENANCE_TITLE}
+            {d.message.trim() && ` · ${d.message.trim()}`}
+          </p>
+        </div>
+      )}
+      <SaveBar pending={pending} dirty={dirty} onSave={() => save(d, dirty && d.enabled !== saved.enabled ? saved : undefined)} />
+    </FormSection>
+  );
+}
 
 export function AnnouncementForm({ initial }: { initial: AnnouncementInput }) {
   const toast = useUI((s) => s.showToast);

@@ -136,6 +136,7 @@ export const fr = {
     free: "Offerte",
     submit: "Valider la commande",
     submitting: "Enregistrement…",
+    closedText: "Les commandes en ligne sont suspendues pour le moment. Votre panier est gardé : revenez bientôt, ou écrivez-nous sur WhatsApp.",
     networkRetry: "La connexion a été interrompue. Appuyez à nouveau sur « Valider la commande » : si elle était déjà enregistrée, elle ne sera pas passée deux fois.",
     placedTitle: (n: string) => `Commande ${n} enregistrée`,
     placedText: (total: string) => `Total : ${total}. Envoyez-nous le récapitulatif sur WhatsApp : un conseiller vous rappelle pour confirmer la livraison.`,

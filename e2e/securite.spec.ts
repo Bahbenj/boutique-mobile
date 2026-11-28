@@ -10,7 +10,8 @@ import { totp } from "./totp";
  *   admin sans code refusé par l'interface ET par l'API, 5 codes faux → blocage),
  *   comptes clients (réservés au propriétaire et au gérant, fiche journalisée,
  *   export avec un nouveau code, suspension), session de 12 heures (rappel,
- *   brouillon, refus au-delà), déconnexion de tous les appareils, cookies HttpOnly.
+ *   brouillon, refus au-delà), déconnexion de tous les appareils, cookies HttpOnly,
+ *   mode maintenance (commandes refusées par le site et par la base).
  * Comptes e2e-…@example.com, effacés à la fin (global-teardown).
  */
 
@@ -279,6 +280,63 @@ test("équipe : réinitialisation de la double authentification d'un vendeur (co
   await expect(v).toHaveURL(/\/admin\/login\/activation/);
   await a.context().close();
   await v.context().close();
+});
+
+test("mode maintenance : boutique fermée, commandes refusées (site et API), admin accessible, réouverture", async ({ browser }) => {
+  const { data: before } = await sb.from("settings").select("value").eq("key", "maintenance").single();
+  const { data: product } = await sb.from("products").select("id").eq("is_active", true).gt("stock", 0).limit(1).single();
+  const a = await newPage(browser);
+  const site = await newPage(browser, true);
+  try {
+    await adminSignIn(a, owner);
+    await a.goto("/admin/parametres#maintenance");
+    await a.getByRole("switch", { name: "Boutique ouverte" }).click();
+    await a.getByLabel("Précision (facultatif)").fill(`Inventaire E2E ${RUN}`);
+    await a.locator("#maintenance").getByRole("button", { name: "Enregistrer" }).click();
+    await expect(a.getByRole("status").filter({ hasText: "Boutique fermée : commandes bloquées" }).first()).toBeVisible();
+    // L'admin reste accessible, avec un rappel
+    await a.goto("/admin/commandes");
+    await expect(a.getByText("Boutique fermée temporairement : les commandes du site sont bloquées.")).toBeVisible();
+
+    // Site : bandeau, page Commande sans formulaire
+    await site.goto("/");
+    await expect(site.getByText(`Boutique fermée temporairement · Inventaire E2E ${RUN}`)).toBeVisible();
+    const login = site.locator("form").filter({ has: site.getByRole("button", { name: "Se connecter" }) });
+    await site.goto("/compte/connexion?next=/commande");
+    await login.getByLabel("E-mail").fill(client.email);
+    await login.getByLabel("Mot de passe", { exact: true }).fill(E2E.password);
+    await login.getByRole("button", { name: "Se connecter" }).click();
+    await expect(site).toHaveURL(/\/commande$/);
+    await expect(site.getByRole("heading", { name: "Boutique fermée temporairement" })).toBeVisible();
+    await expect(site.getByRole("button", { name: "Valider la commande" })).toHaveCount(0);
+
+    // API directe avec la session du client : refusée par la base, rien de créé
+    const c = await api(client);
+    const customer = { name: "Cliente Sécurité", phone: E2E.customerPhone, city: "Bamako", address: "" };
+    const items = [{ product_id: product!.id, qty: 1 }];
+    const r1 = await c.rpc("place_order", { p_customer: customer, p_items: items, p_delivery: "pickup", p_payment: "cod" });
+    expect(r1.error?.message).toMatch(/store_closed/);
+    const r2 = await c.rpc("place_order_once", { p_key: crypto.randomUUID(), p_customer: customer, p_items: items, p_delivery: "pickup", p_payment: "cod" });
+    expect(r2.error?.message).toMatch(/store_closed/);
+    const { count } = await sb.from("orders").select("id", { count: "exact", head: true }).eq("user_id", client.id);
+    expect(count).toBe(0);
+    // Un client ne peut pas rouvrir la boutique (RLS : aucune ligne modifiée)
+    await c.from("settings").update({ value: { enabled: false, message: "" } }).eq("key", "maintenance");
+    expect((await sb.from("settings").select("value").eq("key", "maintenance").single()).data!.value).toMatchObject({ enabled: true });
+
+    // Réouverture
+    await a.goto("/admin/parametres#maintenance");
+    await a.getByRole("switch", { name: "Boutique fermée (commandes bloquées)" }).click();
+    await a.locator("#maintenance").getByRole("button", { name: "Enregistrer" }).click();
+    await expect(a.getByRole("status").filter({ hasText: "Boutique rouverte : commandes acceptées" }).first()).toBeVisible();
+    await site.goto("/");
+    await expect(site.getByText("Boutique fermée temporairement")).toHaveCount(0);
+  } finally {
+    // Jamais laisser la boutique fermée par un test
+    await sb.from("settings").update({ value: before?.value ?? { enabled: false, message: "" } }).eq("key", "maintenance");
+    await a.context().close();
+    await site.context().close();
+  }
 });
 
 test("aucune erreur JavaScript pendant les parcours de sécurité", async () => {

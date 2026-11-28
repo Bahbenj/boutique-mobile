@@ -5,10 +5,12 @@ import { fieldErrors, type ActionResult } from "@/lib/admin/schema";
 import {
   announcementSchema,
   deliverySchema,
+  maintenanceSchema,
   paymentSchema,
   storeSchema,
   type AnnouncementInput,
   type DeliveryInput,
+  type MaintenanceInput,
   type PaymentInput,
   type StoreInput,
 } from "@/lib/admin/settings-schema";
@@ -89,6 +91,24 @@ export async function saveStore(input: StoreInput): Promise<ActionResult> {
   if (error) {
     logSupabaseError("infos boutique", error);
     return { ok: false, error: "Les infos n'ont pas été enregistrées. Réessayez." };
+  }
+  done();
+  return { ok: true };
+}
+
+/**
+ * Mode maintenance : boutique fermée temporairement. Les commandes sont refusées par la
+ * base (déclencheur orders_maintenance_guard, migration 31) ; le site affiche le message.
+ */
+export async function saveMaintenance(input: MaintenanceInput): Promise<ActionResult> {
+  await requireAdmin();
+  const parsed = maintenanceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Certains champs sont à corriger.", fields: fieldErrors(parsed.error) };
+  const supabase = await createClient();
+  const { error } = await saveSetting(supabase, "maintenance", parsed.data);
+  if (error) {
+    logSupabaseError("mode maintenance", error);
+    return { ok: false, error: "Le mode maintenance n'a pas été enregistré. Réessayez." };
   }
   done();
   return { ok: true };

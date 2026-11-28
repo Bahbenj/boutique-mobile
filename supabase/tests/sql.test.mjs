@@ -1343,3 +1343,54 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("migration 30 rejouable : OK");
   console.log("TESTS ANTI-DOUBLON : OK");
 }
+
+// =============================================================================
+// Migration 31 : mode maintenance (commandes fermées côté base)
+// =============================================================================
+{
+  const U = "00000000-0000-0000-0000-0000000031c1";
+  await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'maintenance@test', now())", [U]);
+  const pid = (await db.query("insert into public.products (name, slug, price, stock, images, is_active) values ('Produit fermé', 'produit-ferme', 3000, 5, '{/photos/x.webp}', true) returning id")).rows[0].id;
+  const customer = JSON.stringify({ name: "Client Fermé", phone: "66112255", zone_id: "bamako-commune-1", city: "Kalaban", address: "Rue 3" });
+  const direct = () => as("authenticated", U, `select * from public.place_order('${customer}'::jsonb, '[{"product_id":"${pid}","qty":1}]'::jsonb, 'pickup', 'cod')`);
+  const once = (k) => as("authenticated", U, `select * from public.place_order_once('${k}', '${customer}'::jsonb, '[{"product_id":"${pid}","qty":1}]'::jsonb, 'pickup', 'cod')`);
+  const stock = async () => (await db.query("select stock from public.products where id = $1", [pid])).rows[0].stock;
+  const setMaintenance = (who, email, enabled) =>
+    asJwt(who, email, `update public.settings set value = '{"enabled": ${enabled}, "message": "Retour lundi"}'::jsonb where key = 'maintenance'`);
+
+  assert.equal((await as("anon", "", "select public.store_open() as ok")).rows[0].ok, true, "ouverte par défaut");
+  // Seuls le propriétaire et le gérant (avec code) changent le réglage ; un client ou un vendeur, non
+  await as("authenticated", U, `update public.settings set value = '{"enabled": true}'::jsonb where key = 'maintenance'`);
+  await asJwt(SELLER, "vendeur27@test", `update public.settings set value = '{"enabled": true}'::jsonb where key = 'maintenance'`);
+  assert.equal((await as("anon", "", "select public.store_open() as ok")).rows[0].ok, true, "client et vendeur sans effet (RLS)");
+  await setMaintenance(MANAGER, "gerant27@test", true);
+  assert.equal((await as("anon", "", "select public.store_open() as ok")).rows[0].ok, false);
+  const log = (await db.query("select actor_email, entity from public.activity_log order by id desc limit 1")).rows[0];
+  assert.deepEqual([log.actor_email, log.entity], ["gerant27@test", "réglage"], "inscrit au journal");
+
+  // Aucune commande, par aucun chemin ; stock intact
+  await assert.rejects(direct(), /store_closed/);
+  await assert.rejects(once("11111111-3131-4031-8031-000000000001"), /store_closed/);
+  // Même la clé de service (insertion brute) : le déclencheur passe avant tout autre contrôle
+  await assert.rejects(db.query("insert into public.orders (number) values ('X-1')"), /store_closed/);
+  assert.equal(await stock(), 5, "stock intact");
+  assert.equal(await count(`select count(*) as n from public.orders where user_id = '${U}'`), 0);
+  // Les demandes de réparation restent ouvertes
+  assert.ok((await db.query(`select * from public.create_repair_request('{"name":"Client Fermé","phone":"66112255","device":"Tecno","issue":"écran cassé"}'::jsonb)`)).rows.length);
+
+  // Réouverture : la même clé commande normalement
+  await setMaintenance(MANAGER, "gerant27@test", false);
+  assert.equal((await once("11111111-3131-4031-8031-000000000001")).rows[0].replayed, false);
+  assert.equal(await stock(), 4);
+  // Réglage illisible : boutique ouverte (jamais fermée par erreur)
+  await db.query(`update public.settings set value = '{"enabled": "oui"}'::jsonb where key = 'maintenance'`);
+  assert.equal((await as("anon", "", "select public.store_open() as ok")).rows[0].ok, true);
+  await db.query(`update public.settings set value = '{"enabled": false, "message": ""}'::jsonb where key = 'maintenance'`);
+  await assert.rejects(as("authenticated", U, "select public.orders_maintenance_guard()"), /permission denied|trigger functions/);
+  console.log("maintenance : réglage par propriétaire / gérant seulement (journalisé), aucune commande par aucun chemin, stock intact, réparations ouvertes, réouverture, réglage illisible = ouverte : OK");
+
+  await load();
+  assert.equal((await as("anon", "", "select public.store_open() as ok")).rows[0].ok, true, "rejouable sans écraser le réglage");
+  console.log("migration 31 rejouable : OK");
+  console.log("TESTS MAINTENANCE : OK");
+}

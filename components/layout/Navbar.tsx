@@ -12,13 +12,13 @@ import { CartBadge, useCartLabel } from "@/components/cart/CartBadge";
 import { IconBag, IconClose, IconMenu, IconUser } from "@/components/ui/icons";
 import { Logo } from "./Logo";
 import { navLinks } from "./nav-links";
-import type { Announcement } from "@/lib/store-info";
+import { MAINTENANCE_TITLE, type Announcement, type Maintenance } from "@/lib/store-info";
 
 /**
  * Navbar pilule flottante, fixe, fond clair translucide flouté. Au-dessus, le
  * bandeau d'annonce réglé dans l'admin (Paramètres → Bandeau), sur une ligne.
  */
-export function Navbar({ announcement = null, demo = false }: { announcement?: Announcement | null; demo?: boolean }) {
+export function Navbar({ announcement = null, maintenance = null, demo = false }: { announcement?: Announcement | null; maintenance?: Maintenance | null; demo?: boolean }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
@@ -42,7 +42,17 @@ export function Navbar({ announcement = null, demo = false }: { announcement?: A
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:pt-4">
-      {announcement && <AnnouncementBar {...announcement} />}
+      {/* Boutique fermée : ce message remplace le bandeau d'annonce */}
+      {maintenance ? (
+        <p role="status" className="pointer-events-auto mx-auto mb-1.5 flex h-7 max-w-5xl items-center justify-center truncate rounded-full bg-accent px-4 text-center text-xs font-semibold text-on-accent shadow-soft sm:text-sm">
+          <span className="truncate">
+            {MAINTENANCE_TITLE}
+            {maintenance.message && ` · ${maintenance.message}`}
+          </span>
+        </p>
+      ) : (
+        announcement && <AnnouncementBar {...announcement} />
+      )}
       <nav
         aria-label="Navigation principale"
         className={cn(

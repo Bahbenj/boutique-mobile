@@ -14,7 +14,7 @@ import { demoBanner } from "@/lib/site-mode";
 /** Habillage du site public (l'admin a le sien, voir app/admin). */
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   // Seuil de livraison offerte et paiements réglés dans l'admin (en cache, repli : config/site.ts)
-  const [{ freeFrom, payments }, { store, announcement }] = await Promise.all([getCheckoutSettings(), getStoreSettings()]);
+  const [{ freeFrom, payments }, { store, announcement, maintenance }] = await Promise.all([getCheckoutSettings(), getStoreSettings()]);
   return (
     <StoreInfoProvider value={store}>
       <a
@@ -23,14 +23,14 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       >
         Aller au contenu
       </a>
-      <Navbar announcement={announcement} demo={demoBanner} />
+      <Navbar announcement={announcement} maintenance={maintenance} demo={demoBanner} />
       <main id="contenu" className="flex-1">
         {children}
       </main>
       <Footer />
       <WhatsAppFab />
       <MobileActionBar />
-      <CartDrawer freeFrom={freeFrom} onlyCod={isOnlyCod(payments)} />
+      <CartDrawer freeFrom={freeFrom} onlyCod={isOnlyCod(payments)} closed={maintenance} />
       <Toaster />
       <MetaPixel />
       {pixelEnabled && (

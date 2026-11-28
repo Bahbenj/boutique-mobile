@@ -70,7 +70,7 @@ const articles: Record<string, string> = {
   "compte client": "le compte de",
   "comptes clients": "les comptes clients",
 };
-const settingsKeys: Record<string, string> = { store: "Boutique", announcement: "Bandeau", delivery: "Livraison", payment: "Paiement", stock: "Stock" };
+const settingsKeys: Record<string, string> = { store: "Boutique", announcement: "Bandeau", maintenance: "Maintenance", delivery: "Livraison", payment: "Paiement", stock: "Stock" };
 const money = new Set(["price", "promo_price", "quote_amount", "min_order", "fee"]);
 const roles: Record<string, string> = { owner: "Propriétaire", manager: "Gérant", seller: "Vendeur" };
 const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Africa/Bamako" });

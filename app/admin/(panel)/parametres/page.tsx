@@ -3,7 +3,7 @@ import { getAdminSettings } from "@/lib/admin/settings";
 import { listTeam } from "@/lib/admin/team";
 import { requireAdmin } from "@/lib/auth";
 import { AdminPage } from "@/components/admin/AdminPage";
-import { AnnouncementForm, DeliverySettingsForm, PaymentSettingsForm, StoreSettingsForm } from "@/components/admin/settings/SettingsForms";
+import { AnnouncementForm, DeliverySettingsForm, MaintenanceForm, PaymentSettingsForm, StoreSettingsForm } from "@/components/admin/settings/SettingsForms";
 import { TeamManager } from "@/components/admin/settings/TeamManager";
 
 export const metadata: Metadata = { title: "Paramètres" };
@@ -26,6 +26,7 @@ export default async function AdminSettingsPage() {
   const team = staff.role === "owner" ? await listTeam() : null;
   const sections = [
     ["boutique", "Boutique"],
+    ["maintenance", "Maintenance"],
     ["bandeau", "Bandeau"],
     ["livraison", "Livraison"],
     ["paiement", "Paiement"],
@@ -48,6 +49,9 @@ export default async function AdminSettingsPage() {
       <div className="space-y-6 [&>div]:scroll-mt-20">
         <div id="boutique">
           <StoreSettingsForm initial={settings.store} />
+        </div>
+        <div id="maintenance">
+          <MaintenanceForm initial={settings.maintenance} />
         </div>
         <div id="bandeau">
           <AnnouncementForm initial={settings.announcement} />

@@ -26,6 +26,10 @@ export type StoreInfo = {
 
 export type Announcement = { text: string; link: string };
 
+/** Mode maintenance actif (Admin → Paramètres → Maintenance) : boutique fermée, commandes refusées. */
+export type Maintenance = { message: string };
+export const MAINTENANCE_TITLE = "Boutique fermée temporairement";
+
 export const fallbackStoreInfo = (): StoreInfo => ({
   whatsapp: siteConfig.whatsapp,
   phone: siteConfig.phone,

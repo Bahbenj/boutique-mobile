@@ -170,3 +170,12 @@ export const announcementSchema = z
   .refine((d) => !d.enabled || d.text.length > 0, { path: ["text"], message: "Écrivez le message à afficher." });
 
 export type AnnouncementInput = z.input<typeof announcementSchema>;
+
+// --- Mode maintenance (clé « maintenance ») -------------------------------------------
+
+export const maintenanceSchema = z.object({
+  enabled: z.boolean(),
+  message: z.string().trim().max(160, "160 caractères maximum."),
+});
+
+export type MaintenanceInput = z.input<typeof maintenanceSchema>;
