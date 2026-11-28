@@ -48,7 +48,7 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
         ))}
       </ul>
 
-      <div className="hidden overflow-hidden rounded-card bg-surface shadow-soft lg:block">
+      <div className="hidden overflow-x-auto rounded-card bg-surface shadow-soft lg:block">
         <table className="w-full text-sm">
           <caption className="sr-only">Comptes clients</caption>
           <thead className="border-b border-line text-start text-xs text-muted">
@@ -56,8 +56,8 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
               <th scope="col" className="px-4 py-3 text-start font-semibold">Client</th>
               <th scope="col" className="px-3 py-3 text-start font-semibold">Téléphone</th>
               <th scope="col" className="px-3 py-3 text-start font-semibold">Compte</th>
-              <th scope="col" className="px-3 py-3 text-start font-semibold">Inscrit le</th>
-              <th scope="col" className="px-3 py-3 text-start font-semibold">Connexion</th>
+              <th scope="col" className="hidden px-3 py-3 text-start font-semibold xl:table-cell">Inscrit le</th>
+              <th scope="col" className="hidden px-3 py-3 text-start font-semibold xl:table-cell">Connexion</th>
               <th scope="col" className="px-3 py-3 text-end font-semibold">Commandes</th>
               <th scope="col" className="px-4 py-3 text-end font-semibold">Dépensé</th>
             </tr>
@@ -65,8 +65,9 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
           <tbody className="divide-y divide-line">
             {rows.map((a) => (
               <tr key={a.userId} className={cn("hover:bg-raised/60", a.suspended && "opacity-80")}>
-                <td className="max-w-72 px-4 py-3">
-                  <Link href={`/admin/comptes-clients/${a.userId}`} className="block font-semibold hover:underline">
+                <td className="px-4 py-3">
+                  {/* Largeur bornée sur le lien : max-width est ignoré sur une cellule de tableau */}
+                  <Link href={`/admin/comptes-clients/${a.userId}`} className="block max-w-44 font-semibold hover:underline xl:max-w-56">
                     <span className="block truncate">{a.fullName || "Nom non renseigné"}</span>
                     <span className="block truncate font-normal text-muted">{a.email}</span>
                   </Link>
@@ -75,8 +76,8 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
                 <td className="px-3 py-3">
                   <Pills a={a} />
                 </td>
-                <td className="px-3 py-3 whitespace-nowrap">{accountDate.format(new Date(a.createdAt))}</td>
-                <td className="px-3 py-3 whitespace-nowrap">{a.lastSignIn ? accountDate.format(new Date(a.lastSignIn)) : dash}</td>
+                <td className="hidden px-3 py-3 whitespace-nowrap xl:table-cell">{accountDate.format(new Date(a.createdAt))}</td>
+                <td className="hidden px-3 py-3 whitespace-nowrap xl:table-cell">{a.lastSignIn ? accountDate.format(new Date(a.lastSignIn)) : dash}</td>
                 <td className="px-3 py-3 text-end tabular-nums">{a.ordersCount}</td>
                 <td className="px-4 py-3 text-end font-semibold whitespace-nowrap tabular-nums">{formatPrice(a.totalSpent)}</td>
               </tr>
