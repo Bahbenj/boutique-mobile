@@ -4489,17 +4489,25 @@ revoke all on function public.log_staff_event(text, text, text, text, jsonb) fro
 
 -- Code à 6 chiffres saisi il y a moins de p_seconds (actions très sensibles).
 -- Version d'attente : la migration 28 (double authentification) la remplace.
-create or replace function public.staff_recent_mfa(p_seconds integer default 300)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
+-- Créée seulement si elle n'existe pas : rejouer ce fichier seul sur une base
+-- déjà à jour ne doit jamais remettre cette version qui accepte tout.
+do $do$
 begin
-  return true;
+  if to_regprocedure('public.staff_recent_mfa(integer)') is null then
+    create function public.staff_recent_mfa(p_seconds integer default 300)
+    returns boolean
+    language plpgsql
+    stable
+    security definer
+    set search_path = ''
+    as $fn$
+    begin
+      return true;
+    end;
+    $fn$;
+  end if;
 end;
-$$;
+$do$;
 
 revoke all on function public.staff_recent_mfa(integer) from public, anon;
 grant execute on function public.staff_recent_mfa(integer) to authenticated;
@@ -4995,15 +5003,23 @@ begin
 end;
 $$;
 
--- Durée maximale d'une session de l'équipe (migration 29) ; ici, sans limite
-create or replace function public.staff_session_fresh(p_started timestamptz)
-returns boolean
-language sql
-stable
-set search_path = ''
-as $$
-  select p_started is not null;
-$$;
+-- Durée maximale d'une session de l'équipe : fixée par la migration 29 (12 heures).
+-- Ici, version d'attente créée seulement si elle n'existe pas : rejouer ce fichier
+-- seul sur une base à jour ne doit jamais retirer la limite de 12 heures.
+do $do$
+begin
+  if to_regprocedure('public.staff_session_fresh(timestamptz)') is null then
+    create function public.staff_session_fresh(p_started timestamptz)
+    returns boolean
+    language sql
+    stable
+    set search_path = ''
+    as $fn$
+      select p_started is not null;
+    $fn$;
+  end if;
+end;
+$do$;
 
 create or replace function public.staff_session_ok()
 returns boolean
@@ -5090,34 +5106,41 @@ revoke all on function public.staff_recent_mfa(integer) from public, anon;
 grant execute on function public.staff_recent_mfa(integer) to authenticated;
 
 -- État de SA session (proxy, écrans de connexion). Aucun droit : seulement des faits sur soi.
-create or replace function public.staff_gate()
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_role text;
-  v_started timestamptz;
+-- Créée seulement si elle n'existe pas : la migration 29 la remplace (heure de fin).
+do $do$
 begin
-  select role into v_role from public.admins where user_id = auth.uid();
-  if v_role is null then
-    return jsonb_build_object('member', false);
+  if to_regprocedure('public.staff_gate()') is null then
+    create function public.staff_gate()
+    returns jsonb
+    language plpgsql
+    stable
+    security definer
+    set search_path = ''
+    as $fn$
+    declare
+      v_role text;
+      v_started timestamptz;
+    begin
+      select role into v_role from public.admins where user_id = auth.uid();
+      if v_role is null then
+        return jsonb_build_object('member', false);
+      end if;
+      v_started := public.staff_session_started_at();
+      return jsonb_build_object(
+        'member', true,
+        'role', v_role,
+        'aal', coalesce(auth.jwt() ->> 'aal', 'aal1'),
+        'factors', (select count(*) from auth.mfa_factors f where f.user_id = auth.uid() and f.status::text = 'verified'),
+        'session_started_at', v_started,
+        'session_valid', public.staff_session_fresh(v_started),
+        'locked_until', public.staff_auth_locked_until('code', auth.uid()::text),
+        'ok', public.staff_session_ok()
+      );
+    end;
+    $fn$;
   end if;
-  v_started := public.staff_session_started_at();
-  return jsonb_build_object(
-    'member', true,
-    'role', v_role,
-    'aal', coalesce(auth.jwt() ->> 'aal', 'aal1'),
-    'factors', (select count(*) from auth.mfa_factors f where f.user_id = auth.uid() and f.status::text = 'verified'),
-    'session_started_at', v_started,
-    'session_valid', public.staff_session_fresh(v_started),
-    'locked_until', public.staff_auth_locked_until('code', auth.uid()::text),
-    'ok', public.staff_session_ok()
-  );
 end;
-$$;
+$do$;
 
 revoke all on function public.staff_gate() from public, anon, authenticated;
 grant execute on function public.staff_gate() to authenticated;

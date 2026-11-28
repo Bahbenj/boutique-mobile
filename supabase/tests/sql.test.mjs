@@ -1274,6 +1274,17 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("rôles : ajout d'un membre et changement de rôle exigent un code de moins de 5 minutes : OK");
 
   await load();
-  console.log("migration 29 rejouable : OK");
+  // Rejouer SEULES les migrations 27 puis 28 (fichiers isolés) sur une base à jour :
+  // leurs versions d'attente ne doivent remplacer ni le code récent ni la limite de 12 h.
+  for (const f of ["20261128002700_admin_customer_accounts.sql", "20261128002800_staff_mfa.sql"]) {
+    await db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), "utf8"));
+  }
+  assert.equal((await asJwt(OWNER, "proprio27@test", "select public.staff_recent_mfa() as ok", old)).rows[0].ok, false, "code ancien toujours refusé");
+  await age(MANAGER, "12 hours 1 minute");
+  assert.equal((await asJwt(MANAGER, "gerant27@test", "select public.is_admin() as ok")).rows[0].ok, false, "12 h toujours appliquées");
+  assert.ok((await asJwt(MANAGER, "gerant27@test", "select public.staff_gate() as g")).rows[0].g.session_expires_at, "heure de fin toujours fournie");
+  await db.query("delete from auth.sessions where user_id = $1", [MANAGER]);
+  await db.query("insert into auth.sessions (id, user_id) values ($1, $1)", [MANAGER]);
+  console.log("migration 29 rejouable ; migrations 27 et 28 rejouées seules : code récent et 12 heures conservés : OK");
   console.log("TESTS SESSION 12 HEURES : OK");
 }

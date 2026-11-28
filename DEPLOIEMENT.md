@@ -11,7 +11,7 @@ Dans les deux cas, la base de données reste chez **Supabase** (rien à installe
 
 ## 0. Avant de commencer (dans les deux cas)
 
-1. **Supabase prêt** : `supabase/all-in-one.sql` collé dans **SQL Editor → Run** (jusqu'à la migration 26 comprise), compte propriétaire créé. Voir `supabase/README.md`, sections 2 et 3.
+1. **Supabase prêt** : `supabase/all-in-one.sql` **entier** collé dans **SQL Editor → Run** (toutes les migrations, jusqu'à la dernière), compte propriétaire créé, et **Authentication → Multi-Factor → TOTP sur Enabled** (sans lui, plus personne n'entre dans l'admin : le code à 6 chiffres y est obligatoire). Voir `supabase/README.md`, sections 2, 3 et 6 bis (point 13 bis). À la première connexion à `/admin`, le propriétaire scanne le QR code puis ajoute un second appareil dans **Mon compte**.
 2. **Nom de domaine** acheté (ex. `mobile-empire.ml`), avec accès à sa zone DNS.
 3. **Les valeurs des variables** sous la main :
 
@@ -209,7 +209,7 @@ curl -s https://www.<domaine>/robots.txt
 - `HTTP/2 200` et les en-têtes de sécurité (CSP, HSTS, X-Frame-Options).
 - Démo : `X-Robots-Tag: noindex` et `Disallow: /`. Lancement (`NEXT_PUBLIC_ALLOW_INDEXING=1`) : plus de `X-Robots-Tag`, `robots.txt` avec `Allow: /`.
 - Sur un téléphone : accueil, une fiche produit, connexion, une commande test (puis annulez-la dans l'admin), une demande de réparation.
-- Depuis un ordinateur, avec la base de recette : `npm run build && npm run test:e2e` (17 parcours, données de test effacées à la fin).
+- Depuis un ordinateur, avec la base de recette : `npm run build && npm run test:e2e` (30 parcours : `e2e/parcours.spec.ts` et `e2e/securite.spec.ts`, données de test effacées à la fin).
 
 ## D. Le jour du lancement
 

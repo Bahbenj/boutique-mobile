@@ -95,17 +95,25 @@ revoke all on function public.log_staff_event(text, text, text, text, jsonb) fro
 
 -- Code à 6 chiffres saisi il y a moins de p_seconds (actions très sensibles).
 -- Version d'attente : la migration 28 (double authentification) la remplace.
-create or replace function public.staff_recent_mfa(p_seconds integer default 300)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
+-- Créée seulement si elle n'existe pas : rejouer ce fichier seul sur une base
+-- déjà à jour ne doit jamais remettre cette version qui accepte tout.
+do $do$
 begin
-  return true;
+  if to_regprocedure('public.staff_recent_mfa(integer)') is null then
+    create function public.staff_recent_mfa(p_seconds integer default 300)
+    returns boolean
+    language plpgsql
+    stable
+    security definer
+    set search_path = ''
+    as $fn$
+    begin
+      return true;
+    end;
+    $fn$;
+  end if;
 end;
-$$;
+$do$;
 
 revoke all on function public.staff_recent_mfa(integer) from public, anon;
 grant execute on function public.staff_recent_mfa(integer) to authenticated;
