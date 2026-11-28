@@ -5,7 +5,9 @@ import type { Product } from "@/data/products";
 import { t } from "@/i18n";
 import { stockState } from "@/lib/product-helpers";
 import { priceFor, useAddToCart } from "@/lib/use-add-to-cart";
-import { cn } from "@/lib/utils";
+import { siteConfig } from "@/config/site";
+import { siteUrl } from "@/lib/site-mode";
+import { cn, formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { IconBag, IconWhatsApp } from "@/components/ui/icons";
 import { QtyStepper } from "@/components/cart/QtyStepper";
@@ -113,14 +115,24 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         {soldOut ? t.product.outOfStock : stock === "low" ? t.product.lowStockHint(p.stock) : t.product.inStock}
       </p>
 
+      {/* Message pré-rempli : produit et options choisis, prix affiché, quantité, lien de la fiche */}
       <Button
-        href={waLink(t.product.whatsappAbout([p.name, color, storage].filter(Boolean).join(" · ")))}
-        variant="outline"
+        href={waLink(
+          t.product.whatsappProduct({
+            shop: siteConfig.name,
+            name: [p.name, color, storage].filter(Boolean).join(" · "),
+            price: formatPrice(price),
+            qty,
+            url: `${siteUrl}/produit/${p.slug}`,
+            soldOut,
+          }),
+        )}
+        variant="whatsapp"
         size="md"
-        className="mt-6 w-full"
+        className="mt-6 w-full max-sm:whitespace-normal"
       >
         <IconWhatsApp size={18} />
-        {t.product.askWhatsapp}
+        {soldOut ? t.product.askWhatsappSoldOut : t.product.askWhatsapp}
       </Button>
     </div>
   );

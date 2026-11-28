@@ -95,6 +95,14 @@ test("site : le produit est en ligne (boutique, catégorie, fiche)", async () =>
   await c.goto(`/produit/${productSlug}`);
   await expect(c.getByRole("heading", { level: 1, name: PRODUCT })).toBeVisible();
   await expect(c.getByText(/5\s000/).first()).toBeVisible();
+  // Bouton WhatsApp : message pré-rempli avec le produit, le prix, la quantité et le lien de la fiche
+  const wa = c.getByRole("link", { name: "Commander ou poser une question sur WhatsApp" });
+  await c.getByRole("button", { name: /Augmenter/ }).first().click();
+  const text = new URL((await wa.getAttribute("href"))!).searchParams.get("text") ?? "";
+  expect(text).toContain(`• ${PRODUCT}`);
+  expect(text).toMatch(/Prix affiché : 5\s000/);
+  expect(text).toContain("Quantité : 2");
+  expect(text).toContain(`/produit/${productSlug}`);
 });
 
 test("inscription : contrôles du formulaire", async () => {

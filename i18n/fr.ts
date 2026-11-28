@@ -80,8 +80,18 @@ export const fr = {
     unavailable: "Indisponible",
     lowStockHint: (n: number) => `Plus que ${n} en stock`,
     inStock: "En stock, expédié sous 24 h",
-    askWhatsapp: "Une question sur ce produit ?",
-    whatsappAbout: (name: string) => `Bonjour, j'ai une question sur : ${name}.`,
+    askWhatsapp: "Commander ou poser une question sur WhatsApp",
+    askWhatsappSoldOut: "Être prévenu du retour sur WhatsApp",
+    /** Message pré-rempli du bouton WhatsApp de la fiche (espaces insécables avant « ? » et « : »). */
+    whatsappProduct: (o: { shop: string; name: string; price: string; qty: number; url: string; soldOut: boolean }) =>
+      [
+        `Bonjour ${o.shop}, ${o.soldOut ? "ce produit m'intéresse" : "je souhaite commander ce produit"}\u00a0:`,
+        `• ${o.name}`,
+        `• Prix affiché\u00a0: ${o.price}`,
+        ...(o.soldOut ? [] : [`• Quantité\u00a0: ${o.qty}`]),
+        o.url,
+        o.soldOut ? "Il est indiqué en rupture de stock\u00a0: pouvez-vous me prévenir de son retour\u00a0?" : "Est-il disponible\u00a0?",
+      ].join("\n"),
     specs: "Caractéristiques",
     warranty: (m: number) => `Garantie ${m} mois`,
     back: "Boutique",
