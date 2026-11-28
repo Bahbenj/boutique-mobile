@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { freshCode } from "./totp";
+import { createHash } from "node:crypto";
+import { totp } from "./totp";
 
 /**
  * Données de test : tout ce que créent les parcours porte une marque reconnaissable,
@@ -46,7 +47,7 @@ export async function createUser(sb: SupabaseClient, kind: string, opts: { role?
   return { id: data.user.id, email };
 }
 
-export type TestUser = { id: string; email: string; secret?: string; lastCode?: string };
+export type TestUser = { id: string; email: string; secret?: string };
 
 /**
  * Connexion à l'admin : mot de passe, puis activation de la double
@@ -63,14 +64,17 @@ export async function adminSignIn(page: Page, user: TestUser, next?: string) {
     const shown = await page.getByTestId("mfa-secret").textContent();
     user.secret = (shown ?? "").replace(/\s/g, "");
     expect(user.secret).toMatch(/^[A-Z2-7]{16,}$/);
-    await page.getByLabel("Code à 6 chiffres").fill((user.lastCode = await freshCode(user.secret, user.lastCode)));
+    await page.getByLabel("Code à 6 chiffres").fill(totp(user.secret));
     await page.getByRole("button", { name: "Activer et continuer" }).click();
   } else {
-    await page.getByLabel("Code à 6 chiffres").fill((user.lastCode = await freshCode(user.secret!, user.lastCode)));
+    await page.getByLabel("Code à 6 chiffres").fill(totp(user.secret!));
     await page.getByRole("button", { name: "Valider" }).click();
   }
   await page.waitForURL((url) => url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/login"));
 }
+
+/** Empreinte d'un e-mail pour la limite du mot de passe admin (même calcul que lib/admin/mfa.ts). */
+export const passwordKey = (email: string) => createHash("sha256").update(`admin-login:${email.trim().toLowerCase()}`).digest("hex");
 
 const storagePath = (url: string) => decodeURIComponent(url.split("/storage/v1/object/public/catalog/")[1] ?? "");
 
@@ -120,6 +124,13 @@ export async function cleanup(sb: SupabaseClient) {
     const paths = cats.map((c) => c.image as string | null).filter((u): u is string => Boolean(u?.includes("/storage/v1/object/public/catalog/"))).map(storagePath);
     if (paths.length) await sb.storage.from("catalog").remove(paths);
     count("catégorie(s)", (await sb.from("categories").delete({ count: "exact" }).in("id", cats.map((c) => c.id))).count);
+  }
+
+  // Compteurs de tentatives (codes, mots de passe) des comptes de test
+  if (users.length) {
+    const keys = [...ids, ...users.map((u) => passwordKey(u.email))];
+    await sb.from("staff_auth_attempts").delete().in("client", keys);
+    await sb.from("staff_auth_locks").delete().in("client", keys);
   }
 
   // Journal d'activité des comptes de test, puis les comptes (profils et adresses en cascade)

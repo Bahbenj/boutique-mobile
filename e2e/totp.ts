@@ -16,12 +16,3 @@ export function totp(secret: string, at = Date.now()) {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
-/** Un code différent du précédent : attend la fenêtre de 30 s suivante si besoin. */
-export async function freshCode(secret: string, previous?: string) {
-  let code = totp(secret);
-  while (code === previous) {
-    await new Promise((r) => setTimeout(r, 1000));
-    code = totp(secret);
-  }
-  return code;
-}

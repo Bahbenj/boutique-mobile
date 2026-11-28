@@ -28,6 +28,13 @@ export function SessionTimer({ expiresAt }: { expiresAt: string | null }) {
   useEffect(() => {
     if (!end) return;
     const expire = () => {
+      // Une seule fois par session : si l'horloge du téléphone avance sur celle du serveur,
+      // le serveur (seul juge) laisse entrer, et la page ne doit pas boucler
+      const flag = `admin-session-ended:${end}`;
+      try {
+        if (sessionStorage.getItem(flag)) return;
+        sessionStorage.setItem(flag, "1");
+      } catch {}
       saveSessionDraft();
       const next = location.pathname + location.search;
       // Le proxy constate la fin de session, déconnecte et affiche la connexion
