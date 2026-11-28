@@ -3,20 +3,11 @@
 // Audit des droits : RLS, GRANT table / colonne, fonctions exécutables, security definer.
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
+import { supabaseMock } from "./supabase-mock.mjs";
 
 const sql = readFileSync(process.argv[2], "utf8");
 const db = new PGlite();
-await db.exec(`
-  create role anon; create role authenticated; create role service_role;
-  create schema auth;
-  create table auth.users (id uuid primary key default gen_random_uuid(), email text, last_sign_in_at timestamptz, email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb, raw_app_meta_data jsonb);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-  grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
-  create schema storage;
-  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, created_at timestamptz default now());
-  alter table storage.objects enable row level security;
-`);
+await db.exec(supabaseMock);
 await db.exec(sql);
 const q = async (s) => (await db.query(s)).rows;
 

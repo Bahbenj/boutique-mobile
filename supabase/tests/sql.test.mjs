@@ -4,6 +4,7 @@
 // schémas Supabase simulés, puis vérifie place_order (prix, stock, livraison offerte).
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
+import { supabaseMock } from "./supabase-mock.mjs";
 import assert from "node:assert/strict";
 
 const sql = readFileSync(process.argv[2], "utf8");
@@ -16,18 +17,7 @@ const load = async () => {
   if (!rateGuard) await db.exec("alter table public.orders disable trigger orders_rate_guard");
 };
 
-await db.exec(`
-  create role anon; create role authenticated; create role service_role;
-  create schema auth;
-  create table auth.users (id uuid primary key default gen_random_uuid(), email text, last_sign_in_at timestamptz, email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb, raw_app_meta_data jsonb);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-  grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
-  create schema storage;
-  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, created_at timestamptz default now());
-  grant usage on schema storage to authenticated; grant select, insert, delete on storage.objects to authenticated;
-  alter table storage.objects enable row level security;
-`);
+await db.exec(supabaseMock);
 
 const t0 = Date.now();
 await load();
@@ -987,4 +977,138 @@ console.log("TESTS ÉTAPE 2 CATÉGORIES : OK");
   assert.equal(await count("select count(*) as n from pg_trigger where tgname = 'orders_rate_guard'"), 1);
   console.log("migration 26 rejouable : OK");
   console.log("TESTS RENFORCEMENT : OK");
+}
+
+// =============================================================================
+// Migration 27 : comptes clients dans l'admin
+// =============================================================================
+const asJwt = async (uid, email, q, settings = {}) => {
+  const extra = Object.entries(settings).map(([k, v]) => `select set_config('${k}', '${v}', false);`).join(" ");
+  await db.exec(`set role authenticated; select set_config('test.uid', '${uid}', false); select set_config('request.jwt.claims', '${JSON.stringify({ role: "authenticated", email, sub: uid })}', false); ${extra}`);
+  try {
+    return await db.query(q);
+  } finally {
+    const reset = Object.keys(settings).map((k) => `select set_config('${k}', '', false);`).join(" ");
+    await db.exec(`reset role; select set_config('test.uid', '${BASE}', false); select set_config('request.jwt.claims', '', false); ${reset}`);
+  }
+};
+const OWNER = "00000000-0000-0000-0000-0000000027a1";
+const MANAGER = "00000000-0000-0000-0000-0000000027a2";
+const SELLER = "00000000-0000-0000-0000-0000000027a3";
+{
+  const C1 = "00000000-0000-0000-0000-0000000027c1";
+  const C2 = "00000000-0000-0000-0000-0000000027c2";
+  const C3 = "00000000-0000-0000-0000-0000000027c3";
+  await db.query(
+    `insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, created_at) values
+      ($1, 'proprio27@test', now(), '{}', '{}', now()), ($2, 'gerant27@test', now(), '{}', '{}', now()), ($3, 'vendeur27@test', now(), '{}', '{}', now()),
+      ($4, 'awa27@test', now(), '{"full_name":"Awa Traoré","phone":"66270001"}', '{"provider":"email"}', now()),
+      ($5, 'moussa27@test', now(), '{"full_name":"Moussa Keïta"}', '{"provider":"google"}', now() - interval '40 days'),
+      ($6, 'sans-confirmation27@test', null, '{"full_name":"Zoé Coulibaly","phone":"66270003"}', '{"provider":"email"}', now() - interval '2 days')`,
+    [OWNER, MANAGER, SELLER, C1, C2, C3],
+  );
+  await db.query("insert into public.admins (user_id, role) values ($1, 'owner'), ($2, 'manager'), ($3, 'seller')", [OWNER, MANAGER, SELLER]);
+  const prod = (await db.query("insert into public.products (name, slug, price, stock, images, is_active) values ('Produit comptes', 'produit-comptes-27', 5000, 50, '{/photos/x.webp}', true) returning id")).rows[0].id;
+  const cust = JSON.stringify({ name: "Awa Traoré", phone: "66270001", zone_id: "bamako-commune-1", city: "Kalaban", address: "Rue 27" });
+  const buy = (uid) => asJwt(uid, "client@test", `select * from public.place_order('${cust}'::jsonb, '[{"product_id":"${prod}","qty":1}]'::jsonb, 'pickup', 'cod')`);
+  const o1 = (await buy(C1)).rows[0];
+  await db.query("update public.orders set status = 'livree' where id = $1", [o1.order_id]);
+  await asJwt(C1, "awa27@test", "insert into public.customer_addresses (recipient_name, phone, zone_id, address) values ('Awa', '66270001', 'bamako-commune-1', 'Rue 27, porte 3')");
+  await db.query("insert into public.repair_requests (customer_name, phone, device, issue) values ('Awa', '66270001', 'Tecno Spark', 'Écran cassé')");
+
+  const LIST = "public.admin_customer_accounts_list";
+  // Personne d'autre que le propriétaire et le gérant
+  for (const f of [`${LIST}()`, `public.admin_customer_account_detail('${C1}')`, "public.admin_customer_accounts_export()", `public.admin_set_customer_suspended('${C1}', true)`, `public.owner_delete_customer('${C1}')`, "public.admin_new_accounts_stats()"]) {
+    await assert.rejects(as("anon", "", `select * from ${f}`), /permission denied/, `anon : ${f}`);
+    await assert.rejects(asJwt(C2, "moussa27@test", `select * from ${f}`), /forbidden/, `client : ${f}`);
+    await assert.rejects(asJwt(SELLER, "vendeur27@test", `select * from ${f}`), /forbidden/, `vendeur : ${f}`);
+  }
+  await assert.rejects(as("anon", "", "select * from public.profiles"), /permission denied/);
+  await assert.rejects(as("authenticated", C2, "select * from public.customer_accounts_query()"), /permission denied/);
+  assert.equal((await asJwt(C2, "moussa27@test", "select count(*)::int n from public.profiles")).rows[0].n, 1, "un client ne lit que son profil");
+  console.log("comptes clients : visiteur (permission denied), client et vendeur (forbidden) refusés partout ; requête interne fermée : OK");
+
+  // Liste : équipe exclue, filtres, tri, pagination
+  const list = async (args = "") => (await asJwt(MANAGER, "gerant27@test", `select * from ${LIST}(${args})`)).rows;
+  const ours = (rows) => rows.map((r) => r.user_id).filter((id) => [C1, C2, C3].includes(id));
+  const all = await list("p_limit => 100");
+  assert.equal(ours(all).length, 3);
+  assert.ok(!all.some((r) => [OWNER, MANAGER, SELLER].includes(r.user_id)), "l'équipe n'apparaît jamais");
+  const awa = all.find((r) => r.user_id === C1);
+  assert.deepEqual([awa.full_name, awa.phone, awa.provider, awa.email_confirmed, Number(awa.orders_count), Number(awa.total_spent), awa.suspended], ["Awa Traoré", "66270001", "email", true, 1, 5000, false]);
+  assert.deepEqual(ours(await list("p_provider => 'google', p_limit => 100")), [C2]);
+  assert.deepEqual(ours(await list("p_confirmed => false, p_limit => 100")), [C3]);
+  assert.ok(ours(await list("p_has_orders => true, p_limit => 100")).includes(C1));
+  assert.ok(!ours(await list("p_has_orders => false, p_limit => 100")).includes(C1));
+  assert.deepEqual((await list("p_q => 'keïta'")).map((r) => r.user_id), [C2]);
+  assert.deepEqual((await list("p_q => '+223 66 27 00 03'")).map((r) => r.user_id), [C3]);
+  const page1 = await list("p_limit => 2, p_offset => 0, p_sort => 'nom'");
+  const page2 = await list("p_limit => 2, p_offset => 2, p_sort => 'nom'");
+  assert.equal(page1.length, 2);
+  assert.equal(Number(page1[0].total_count), all.length, "total de toutes les pages");
+  assert.ok(!page2.some((r) => page1.some((x) => x.user_id === r.user_id)), "pages sans doublon");
+  assert.ok((await list("p_limit => 5000")).length <= 100, "100 lignes au plus par page");
+  console.log("liste : équipe exclue, filtres (méthode, confirmé, commandes), recherche nom / téléphone, tri, pages et total : OK");
+
+  // Fiche : tout ce qui est lié, et consultation journalisée
+  const before = await count("select count(*) as n from public.activity_log where action = 'consultation'");
+  const d = (await asJwt(MANAGER, "gerant27@test", `select public.admin_customer_account_detail('${C1}') as d`)).rows[0].d;
+  assert.equal(d.account.email, "awa27@test");
+  assert.equal(d.addresses.length, 1);
+  assert.equal(d.orders.length, 1);
+  assert.equal(d.repairs.length, 1, "réparation retrouvée par le numéro");
+  const log = (await db.query("select actor_email, entity, entity_id, label from public.activity_log where action = 'consultation' order by id desc limit 1")).rows[0];
+  assert.equal(await count("select count(*) as n from public.activity_log where action = 'consultation'"), before + 1);
+  assert.deepEqual([log.actor_email, log.entity, log.entity_id, log.label], ["gerant27@test", "compte client", C1, "Awa Traoré"]);
+  await assert.rejects(asJwt(MANAGER, "gerant27@test", `select public.admin_customer_account_detail('${SELLER}')`), /not_found/);
+  console.log("fiche : adresses, commandes, réparations liées ; « consultation » au journal ; l'équipe ne s'y consulte pas : OK");
+
+  // Export : journalisé avec le nombre de comptes
+  const exp = (await asJwt(MANAGER, "gerant27@test", "select * from public.admin_customer_accounts_export(p_has_orders => true)")).rows;
+  assert.ok(exp.some((r) => r.user_id === C1));
+  const el = (await db.query("select label, changes from public.activity_log where action = 'export' order by id desc limit 1")).rows[0];
+  assert.equal(el.label, `${exp.length} compte${exp.length > 1 ? "s" : ""}`);
+  assert.equal(el.changes["avec commande"], true);
+  console.log("export : filtres respectés, journalisé avec le nombre de comptes : OK");
+
+  // Suspension : connexion refusée, sessions fermées, plus de commande ni d'adresse
+  assert.equal(await count(`select count(*) as n from auth.sessions where user_id = '${C1}'`), 1);
+  await asJwt(MANAGER, "gerant27@test", `select public.admin_set_customer_suspended('${C1}', true, '<b>Fraude</b> signalée')`);
+  const s1 = (await db.query("select p.suspended_at, p.suspended_reason, p.suspended_by, u.banned_until from public.profiles p join auth.users u on u.id = p.id where p.id = $1", [C1])).rows[0];
+  assert.ok(s1.suspended_at && s1.banned_until);
+  assert.deepEqual([s1.suspended_reason, s1.suspended_by], ["Fraude signalée", "gerant27@test"]);
+  assert.equal(await count(`select count(*) as n from auth.sessions where user_id = '${C1}'`), 0, "sessions fermées");
+  await assert.rejects(buy(C1), /account_suspended/);
+  await assert.rejects(asJwt(C1, "awa27@test", "insert into public.customer_addresses (recipient_name, phone, zone_id, address) values ('Awa', '66270001', 'bamako-commune-1', 'Autre rue')"), /account_suspended/);
+  assert.deepEqual(ours(await list("p_suspended => true, p_limit => 100")), [C1]);
+  await assert.rejects(asJwt(MANAGER, "gerant27@test", `select public.admin_set_customer_suspended('${SELLER}', true)`), /not_a_customer/);
+  await asJwt(MANAGER, "gerant27@test", `select public.admin_set_customer_suspended('${C1}', false)`);
+  assert.equal((await db.query("select banned_until from auth.users where id = $1", [C1])).rows[0].banned_until, null);
+  await buy(C1); // réactivé : peut de nouveau commander
+  const acts = (await db.query("select action from public.activity_log where entity = 'compte client' and entity_id = $1 order by id", [C1])).rows.map((r) => r.action);
+  assert.deepEqual(acts.slice(-2), ["suspension", "réactivation"]);
+  console.log("suspension : connexion bannie, sessions fermées, commande et adresse refusées, équipe protégée ; réactivation ; journalisées : OK");
+
+  // Suppression définitive : propriétaire seul, jamais pendant une commande en cours
+  await assert.rejects(asJwt(MANAGER, "gerant27@test", `select public.owner_delete_customer('${C2}')`), /forbidden/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", `select public.owner_delete_customer('${C1}')`), /order_in_progress/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", `select public.owner_delete_customer('${MANAGER}')`), /not_a_customer/);
+  await db.query("update public.orders set status = 'livree' where user_id = $1", [C1]);
+  await asJwt(OWNER, "proprio27@test", `select public.owner_delete_customer('${C1}')`);
+  assert.equal(await count(`select count(*) as n from auth.users where id = '${C1}'`), 0);
+  assert.equal(await count(`select count(*) as n from public.customer_addresses where user_id = '${C1}'`), 0);
+  assert.equal(await count(`select count(*) as n from public.orders where id = '${o1.order_id}' and user_id is null`), 1, "commande gardée, détachée");
+  const dl = (await db.query("select actor_email, label from public.activity_log where action = 'suppression' and entity = 'compte client' order by id desc limit 1")).rows[0];
+  assert.deepEqual([dl.actor_email, dl.label], ["proprio27@test", "A*** (a***@test)"]);
+  console.log("suppression : propriétaire seul, refusée si commande en cours, commandes gardées détachées, journal sans données personnelles : OK");
+
+  // Tableau de bord : nouveaux comptes
+  const ns = (await asJwt(MANAGER, "gerant27@test", "select * from public.admin_new_accounts_stats()")).rows[0];
+  assert.ok(Number(ns.today) >= 1 && Number(ns.month) >= Number(ns.week) && Number(ns.week) >= Number(ns.today));
+  console.log(`tableau de bord : nouveaux comptes aujourd'hui ${ns.today}, semaine ${ns.week}, mois ${ns.month} : OK`);
+
+  await load();
+  assert.equal(await count("select count(*) as n from pg_trigger where tgname = 'orders_suspended_guard'"), 1);
+  console.log("migration 27 rejouable : OK");
+  console.log("TESTS COMPTES CLIENTS : OK");
 }

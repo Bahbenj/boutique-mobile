@@ -3,6 +3,7 @@ import { requireAdmin, requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getLowStockThreshold } from "./stock";
 import type { DbRepair } from "./repairs-shared";
+import { getNewAccountsStats } from "./accounts";
 import { orderStatuses, periodStart, type DbOrder, type OrderHistoryEntry, type OrderStatus, type Period, type Sort } from "./orders-shared";
 
 /** Lectures des commandes pour l'admin (session admin, soumises à la RLS). */
@@ -108,6 +109,8 @@ export type DashboardData = {
   lowStock: { items: { id: string; name: string; stock: number; images: string[] }[]; count: number };
   /** Avis produits à valider (0 sans la migration 24). */
   pendingReviews: number;
+  /** Nouveaux comptes clients (null sans la migration 27). */
+  newAccounts: { today: number; week: number; month: number; total: number } | null;
 };
 
 export async function getDashboard(): Promise<DashboardData | { error: { message: string } }> {
@@ -127,7 +130,7 @@ export async function getDashboard(): Promise<DashboardData | { error: { message
       .limit(8),
     supabase.from("repair_requests").select("*").order("created_at", { ascending: false }).limit(5),
   ]);
-  const reviews = await supabase.rpc("admin_pending_reviews_count");
+  const [reviews, newAccounts] = await Promise.all([supabase.rpc("admin_pending_reviews_count"), getNewAccountsStats()]);
   const error = stats.error ?? latest.error ?? lowStock.error ?? repairs.error;
   if (error) return { error };
 
@@ -152,6 +155,7 @@ export async function getDashboard(): Promise<DashboardData | { error: { message
     latest: (latest.data ?? []).map(toOrder),
     lowStock: { items: (lowStock.data ?? []) as { id: string; name: string; stock: number; images: string[] }[], count: lowStock.count ?? 0 },
     pendingReviews: reviews.error ? 0 : Number(reviews.data ?? 0),
+    newAccounts,
     latestRepairs: (repairs.data ?? []).map((r) => ({ ...r, quote_amount: r.quote_amount == null ? null : Number(r.quote_amount) }) as DbRepair),
   };
 }

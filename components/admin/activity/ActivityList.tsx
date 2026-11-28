@@ -67,6 +67,8 @@ const articles: Record<string, string> = {
   commande: "la commande",
   réparation: "la réparation",
   "membre de l'équipe": "l'accès de",
+  "compte client": "le compte de",
+  "comptes clients": "les comptes clients",
 };
 const settingsKeys: Record<string, string> = { store: "Boutique", announcement: "Bandeau", delivery: "Livraison", payment: "Paiement", stock: "Stock" };
 const money = new Set(["price", "promo_price", "quote_amount", "min_order", "fee"]);
@@ -91,7 +93,27 @@ function show(field: string, v: unknown, entity: string): string {
 function describe(e: ActivityEntry) {
   const label = e.entity === "réglage" ? (settingsKeys[e.label ?? ""] ?? e.label) : e.label;
   const what = `${articles[e.entity] ?? e.entity}${label ? ` « ${label} »` : ""}`;
-  if (e.action !== "modification") return { title: `${e.action === "ajout" ? "a ajouté" : "a supprimé"} ${what}`, details: [] as string[] };
+  const extra = Object.entries(e.changes ?? {})
+    .filter(([, v]) => !Array.isArray(v))
+    .map(([k, v]) => `${k} : ${(v as unknown) === true ? "oui" : (v as unknown) === false ? "non" : String(v)}`);
+  switch (e.action) {
+    case "ajout":
+      return { title: `a ajouté ${what}`, details: [] as string[] };
+    case "suppression":
+      return { title: `a supprimé ${what}`, details: [] as string[] };
+    case "consultation":
+      return { title: `a consulté ${what}`, details: [] as string[] };
+    case "export":
+      return { title: `a exporté ${articles[e.entity] ?? e.entity}${label ? ` (${label})` : ""}`, details: extra };
+    case "suspension":
+      return { title: `a suspendu ${what}`, details: extra };
+    case "réactivation":
+      return { title: `a réactivé ${what}`, details: [] as string[] };
+    case "connexion":
+      return { title: "a ouvert une session (code à 6 chiffres)", details: [] as string[] };
+    case "sécurité":
+      return { title: label ?? "sécurité du compte", details: extra };
+  }
   const details = Object.entries(e.changes ?? {})
     .filter(([k]) => fields[k] || changedOnly[k])
     .map(([k, [a, b]]) => {
@@ -108,6 +130,7 @@ function href(e: ActivityEntry) {
   if (e.entity === "produit") return `/admin/produits/${e.entity_id}`;
   if (e.entity === "commande") return `/admin/commandes/${e.entity_id}`;
   if (e.entity === "réparation") return `/admin/reparations/${e.entity_id}`;
+  if (e.entity === "compte client") return `/admin/comptes-clients/${e.entity_id}`;
   return null;
 }
 

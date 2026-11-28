@@ -1,3 +1,4 @@
+import { toCsv } from "@/lib/admin/csv";
 import { exportOrders } from "@/lib/admin/orders";
 import {
   deliveryLabel,
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
     o.note ?? "",
   ]);
 
-  const csv = "﻿" + [header, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n");
+  const csv = toCsv([header, ...rows]);
   const stamp = new Date().toISOString().slice(0, 10);
   return new Response(csv, {
     headers: {
@@ -64,13 +65,3 @@ export async function GET(request: Request) {
   });
 }
 
-/**
- * Cellule CSV : guillemets échappés, et neutralisation des formules
- * (une valeur saisie par un client commençant par = + - @ ne doit jamais
- * s'exécuter à l'ouverture dans Excel).
- */
-function csvCell(value: string | number) {
-  if (typeof value === "number") return String(value).replace(".", ",");
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[";\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}

@@ -5,7 +5,7 @@ import "server-only";
  * l'interface et l'écrit dans le terminal SANS mot de passe ni clé.
  */
 
-export type AuthFailure = "credentials" | "unconfirmed" | "config" | "network" | "rate_limit" | "unknown";
+export type AuthFailure = "credentials" | "unconfirmed" | "banned" | "config" | "network" | "rate_limit" | "unknown";
 
 type SupabaseLikeError = {
   name?: string;
@@ -21,6 +21,7 @@ export function classifyAuthError(error: SupabaseLikeError): AuthFailure {
   const code = error.code ?? "";
   if (code === "invalid_credentials" || msg.includes("invalid login credentials")) return "credentials";
   if (code === "email_not_confirmed") return "unconfirmed";
+  if (code === "user_banned") return "banned";
   if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit" || error.status === 429) return "rate_limit";
   if (msg.includes("invalid api key") || msg.includes("no api key") || code === "no_authorization" || code === "bad_jwt") return "config";
   if (error.name === "AuthRetryableFetchError" || msg.includes("fetch failed") || msg.includes("enotfound") || error.status === 0) return "network";

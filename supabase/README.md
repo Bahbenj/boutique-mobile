@@ -247,6 +247,7 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
    union all select 'avis produits', to_regclass('public.product_reviews') is not null
    union all select 'carnet d''adresses', to_regclass('public.customer_addresses') is not null
    union all select 'limite de commandes', exists (select 1 from pg_trigger where tgname = 'orders_rate_guard')
+   union all select 'comptes clients (admin)', to_regprocedure('public.admin_customer_accounts_list(text, text, boolean, boolean, boolean, text, integer, integer)') is not null
    union all select '11 produits ou plus', (select count(*) from public.products) >= 11;
    ```
 3. Vérifiez votre compte admin (votre e-mail doit apparaître) :
@@ -325,7 +326,7 @@ Connecté avec le compte client de l'étape 5 b (une commande exige désormais u
 
 ### F quinquies. Clients
 
-20 m. **Admin → Plus → Clients** : votre numéro de test apparaît avec ses commandes (hors annulées), le total dépensé et ses demandes de réparation. Tapez les 4 derniers chiffres de votre numéro dans la recherche : seul votre client reste. Touchez « N commandes » : la liste des commandes s'ouvre filtrée sur ce numéro. Le bouton **WhatsApp** ouvre une conversation « Bonjour … ».
+20 m. **Admin → Plus → Clients (numéros)** : votre numéro de test apparaît avec ses commandes (hors annulées), le total dépensé et ses demandes de réparation. Tapez les 4 derniers chiffres de votre numéro dans la recherche : seul votre client reste. Touchez « N commandes » : la liste des commandes s'ouvre filtrée sur ce numéro. Le bouton **WhatsApp** ouvre une conversation « Bonjour … ».
 
 ### F sexies. Paramètres et équipe
 
@@ -336,7 +337,13 @@ Connecté avec le compte client de l'étape 5 b (une commande exige désormais u
 
 ### F octies. Comptes clients dans l'admin
 
-20 u. **Admin → Plus → Clients**, onglet **Comptes** : le compte de l'étape 5 b apparaît (nom, e-mail, téléphone, « E-mail » ou « Google », nombre de commandes et total). Vos comptes d'équipe n'y figurent jamais. L'onglet **Tous les numéros** garde la recherche par téléphone.
+20 u. **Admin → Plus → Comptes clients** (propriétaire et gérant ; un vendeur ne voit pas cette entrée et `/admin/comptes-clients` le renvoie aux commandes) : le compte de l'étape 5 b apparaît avec nom, e-mail, téléphone, « E-mail » ou « Google », « Confirmé », date d'inscription, dernière connexion, commandes et total. Vos comptes d'équipe n'y figurent jamais. À 360 px : des cartes ; sur ordinateur : un tableau.
+20 u2. Recherche (une partie du nom, de l'e-mail ou les 4 derniers chiffres du téléphone), filtres **Inscription**, **E-mail**, **Statut**, **Commandes** et tri : la liste et le total suivent ; au-delà de 25 comptes, **Suivants →**. **Exporter (CSV)** télécharge un fichier lisible dans Excel avec les mêmes filtres.
+20 u3. Ouvrez la fiche : informations, adresses enregistrées, commandes, réparations (y compris celles demandées avec le même numéro avant l'inscription), avis, boutons **WhatsApp** et **Appeler**.
+20 u4. **Suspendre le compte** (motif « Test ») → confirmez : bandeau « Compte suspendu » ; côté client, la connexion affiche « Ce compte est suspendu… » et une commande en cours de saisie est refusée. **Réactiver le compte** : le client se reconnecte normalement.
+20 u5. Propriétaire seulement : **Supprimer définitivement** est refusé tant qu'une commande du client est en cours ; ensuite, tapez SUPPRIMER : retour à la liste, le compte a disparu, ses commandes restent sans compte rattaché.
+20 u6. **Plus → Journal d'activité** : « a consulté le compte de … », « a exporté les comptes clients (N comptes) », « a suspendu… », « a réactivé… », « a supprimé le compte de « A*** (a***@…) » ».
+20 u7. **Tableau de bord** : ligne « Nouveaux comptes clients : aujourd'hui · cette semaine · ce mois-ci ».
 20 v. Ouvrez une commande passée avec ce compte : la fiche affiche **Compte client** avec son e-mail.
 20 w. Côté client, **Mon compte** : la commande est listée ; touchez-la : articles, total et **Suivi** (Reçue → Confirmée…) sans aucun e-mail de l'équipe. Une demande de réparation envoyée connecté apparaît dans **Mes réparations**, sans les notes internes.
 20 x. **Mon compte → Supprimer mon compte** avec une commande en cours : refusé. Après livraison (ou annulation) : tapez SUPPRIMER → retour à l'accueil, connexion impossible avec ce compte ; dans l'admin, la commande existe toujours, sans compte rattaché.
@@ -382,9 +389,13 @@ Connecté avec le compte client de l'étape 5 b (une commande exige désormais u
     curl.exe -s "<URL>/rest/v1/product_reviews?select=user_id" -H "apikey: <CLE_PUBLIQUE>"
     curl.exe -s -X POST "<URL>/rest/v1/product_reviews" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{\"product_id\":\"00000000-0000-0000-0000-000000000000\",\"rating\":5,\"body\":\"Avis anonyme de test\"}"
     curl.exe -s -X POST "<URL>/rest/v1/rpc/place_order" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{\"p_customer\":{},\"p_items\":[],\"p_delivery\":\"pickup\",\"p_payment\":\"cod\"}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/admin_customer_accounts_list" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/admin_customer_account_detail" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{\"p_user\":\"00000000-0000-0000-0000-000000000000\"}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/admin_customer_accounts_export" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/customer_accounts_query" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{}"
     curl.exe -s -X POST "<URL>/rest/v1/rpc/create_repair_request" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{\"p_request\":{\"name\":\"Test\",\"phone\":\"76000000\",\"device\":\"X1\",\"issue\":\"test\"}}"
     ```
-    Attendu pour les douze : une erreur « permission denied » (code 42501), **jamais** de données.
+    Attendu pour les seize : une erreur « permission denied » (code 42501), **jamais** de données. (Les quatre lignes `admin_customer_*` / `customer_accounts_query` : aucune donnée de comptes clients n'est lisible avec la clé publique.)
     En-têtes de sécurité du site (une fois en ligne) :
     ```powershell
     curl.exe -sI "<DOMAINE>/" | findstr /i "content-security strict-transport x-frame referrer permissions"

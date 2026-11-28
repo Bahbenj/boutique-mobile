@@ -67,14 +67,6 @@ const toAccount = (r: Record<string, unknown>): CustomerAccount => ({
   lastOrderAt: (r.last_order_at as string | null) ?? null,
 });
 
-export async function listCustomerAccounts(q: string | undefined) {
-  await requireAdmin();
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_customer_accounts", { p_q: q ?? null });
-  if (error) return { accounts: [] as CustomerAccount[], ready: false };
-  return { accounts: ((data ?? []) as Record<string, unknown>[]).map(toAccount), ready: true };
-}
-
 /** Compte rattaché à une commande (propriétaire et gérant ; null pour un vendeur ou sans compte). */
 export async function getCustomerAccount(userId: string | null | undefined) {
   if (!userId) return null;

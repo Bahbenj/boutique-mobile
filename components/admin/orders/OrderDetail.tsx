@@ -144,7 +144,7 @@ export function OrderDetail({ order, history, account = null }: { order: DbOrder
                 <div className="sm:col-span-2">
                   <dt className="text-xs font-semibold text-muted">Compte client</dt>
                   <dd>
-                    <a href={`/admin/clients?q=${encodeURIComponent(account.email)}`} className="font-semibold break-all text-accent hover:underline">
+                    <a href={`/admin/comptes-clients/${account.userId}`} className="font-semibold break-all text-accent hover:underline">
                       {account.email}
                     </a>
                   </dd>

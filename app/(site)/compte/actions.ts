@@ -52,6 +52,7 @@ async function callback(next: string) {
 function authMessage(code: string | undefined, message: string) {
   const c = `${code ?? ""} ${message}`.toLowerCase();
   if (c.includes("invalid_credentials") || c.includes("invalid login")) return "E-mail ou mot de passe incorrect.";
+  if (c.includes("user_banned") || c.includes("banned")) return "Ce compte est suspendu. Pour en savoir plus, écrivez-nous sur WhatsApp.";
   if (c.includes("email_not_confirmed") || c.includes("not confirmed")) return "Confirmez d'abord votre adresse e-mail avec le lien reçu.";
   if (c.includes("weak_password") || c.includes("pwned")) return "Mot de passe trop simple : mélangez lettres et chiffres.";
   if (c.includes("same_password")) return "Choisissez un mot de passe différent de l'actuel.";

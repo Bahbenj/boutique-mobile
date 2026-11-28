@@ -31,6 +31,7 @@ const reviewSchema = z.object({
 const clean = (s: string) => s.replace(/<[^>]*>/g, "").trim();
 
 const messages: Record<string, string> = {
+  account_suspended: "Ce compte est suspendu. Pour en savoir plus, écrivez-nous sur WhatsApp.",
   too_many_reviews: "Vous avez déjà publié plusieurs avis cette heure-ci. Réessayez un peu plus tard.",
   invalid_photo: "Une photo n'a pas été acceptée. Retirez-la et réessayez.",
   review_too_short: "Écrivez au moins 10 caractères.",

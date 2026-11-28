@@ -6,7 +6,7 @@ export type ActivityEntry = {
   id: number;
   created_at: string;
   actor_email: string | null;
-  action: "ajout" | "modification" | "suppression";
+  action: "ajout" | "modification" | "suppression" | "consultation" | "export" | "suspension" | "réactivation" | "sécurité" | "connexion";
   entity: string;
   entity_id: string | null;
   label: string | null;

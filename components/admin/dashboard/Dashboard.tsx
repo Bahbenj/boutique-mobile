@@ -107,6 +107,20 @@ export function Dashboard({ email, data }: { email: string; data: DashboardData 
         </p>
       </section>
 
+      {data.newAccounts && (
+        <Link
+          href="/admin/comptes-clients"
+          className="mt-3 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 rounded-card bg-surface px-4 py-3 text-sm shadow-soft transition-shadow hover:shadow-lift"
+        >
+          <span className="font-semibold">Nouveaux comptes clients</span>
+          <span className="text-muted tabular-nums">
+            aujourd&apos;hui <b className="text-fg">{data.newAccounts.today}</b> · cette semaine <b className="text-fg">{data.newAccounts.week}</b> · ce mois-ci{" "}
+            <b className="text-fg">{data.newAccounts.month}</b>
+          </span>
+          <span className="ms-auto text-muted tabular-nums">{data.newAccounts.total} au total →</span>
+        </Link>
+      )}
+
       {/* 3. Dernières commandes et demandes */}
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
         <Panel id="latest-title" title="Dernières commandes" href="/admin/commandes">

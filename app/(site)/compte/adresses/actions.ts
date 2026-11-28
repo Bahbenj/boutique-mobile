@@ -29,6 +29,7 @@ export async function saveAddress(input: AddressInput): Promise<AddressResult> {
   const query = id ? supabase.from("customer_addresses").update(data).eq("id", id) : supabase.from("customer_addresses").insert(data);
   const { data: row, error } = await query.select(COLUMNS).maybeSingle();
   if (error || !row) {
+    if (error?.message.includes("account_suspended")) return { ok: false, error: "Ce compte est suspendu. Pour en savoir plus, écrivez-nous sur WhatsApp." };
     if (error?.message.includes("too_many_addresses")) return { ok: false, error: "10 adresses au plus : supprimez-en une pour en ajouter une autre." };
     if (error) logSupabaseError("carnet d'adresses", error);
     return { ok: false, error: "L'adresse n'a pas été enregistrée. Réessayez." };
