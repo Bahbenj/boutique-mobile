@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { E2E, createUser, runId, service } from "./fixtures";
+import { E2E, adminSignIn, createUser, runId, service, type TestUser } from "./fixtures";
 
 /**
  * Parcours complet, dans l'ordre d'une vraie journée :
@@ -20,7 +20,7 @@ const CATEGORY = `E2E Catégorie ${RUN}`;
 const PRODUCT = `E2E Écouteurs test ${RUN}`;
 const PHOTO = "public/photos/ecouteurs-conduction-yesido-640.webp";
 
-let admin: { id: string; email: string };
+let admin: TestUser;
 let customer: { id: string; email: string };
 let adminCtx: BrowserContext;
 let customerCtx: BrowserContext;
@@ -58,11 +58,8 @@ test.afterAll(async () => {
 
 const toast = (page: Page, text: string | RegExp) => expect(page.getByRole("status").filter({ hasText: text }).first()).toBeVisible();
 
-test("admin : connexion", async () => {
-  await a.goto("/admin/login");
-  await a.getByLabel("E-mail").fill(admin.email);
-  await a.getByLabel("Mot de passe", { exact: true }).fill(E2E.password);
-  await a.getByRole("button", { name: "Se connecter" }).click();
+test("admin : connexion avec activation de la double authentification", async () => {
+  await adminSignIn(a, admin);
   await expect(a).toHaveURL(/\/admin\/?$/);
   await expect(a.getByRole("heading", { level: 1 })).toBeVisible();
 });
@@ -245,7 +242,7 @@ test("admin : code promo créé", async () => {
 });
 
 test("admin : chaque page s'ouvre sans erreur", async () => {
-  const pages = ["/admin", "/admin/commandes", "/admin/produits", "/admin/categories", "/admin/promotions", "/admin/stock", "/admin/reparations", "/admin/clients", "/admin/avis", "/admin/parametres", "/admin/journal", "/admin/aide", "/admin/compte"];
+  const pages = ["/admin", "/admin/commandes", "/admin/produits", "/admin/categories", "/admin/promotions", "/admin/stock", "/admin/reparations", "/admin/clients", "/admin/comptes-clients", "/admin/avis", "/admin/parametres", "/admin/journal", "/admin/aide", "/admin/compte"];
   for (const p of pages) {
     const res = await a.goto(p);
     expect(res?.status(), p).toBeLessThan(400);
@@ -267,12 +264,9 @@ test("vendeur : commandes, réparations et stock seulement", async ({ browser })
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const v = await ctx.newPage();
   watchErrors(v, errors);
-  await v.goto("/admin/login");
-  await v.getByLabel("E-mail").fill(seller.email);
-  await v.getByLabel("Mot de passe", { exact: true }).fill(E2E.password);
-  await v.getByRole("button", { name: "Se connecter" }).click();
+  await adminSignIn(v, seller);
   await expect(v).toHaveURL(/\/admin\/commandes/);
-  for (const p of ["/admin/produits", "/admin/parametres", "/admin/journal"]) {
+  for (const p of ["/admin/produits", "/admin/parametres", "/admin/journal", "/admin/comptes-clients"]) {
     await v.goto(p);
     await expect(v, p).toHaveURL(/\/admin\/commandes/);
   }

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/admin/schema";
+import { verifyCode } from "@/lib/admin/mfa";
 import { requireOwner, requireStaff } from "@/lib/auth";
 import { logSupabaseError, maskEmail } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,7 @@ const messages: Record<string, string> = {
   is_owner: "Ce compte est propriétaire : il se gère dans Supabase.",
   user_not_found: "Compte introuvable.",
   not_found: "Ce membre n'existe plus ou est propriétaire.",
+  step_up_required: "Confirmez avec un nouveau code à 6 chiffres.",
   invalid_role: "Rôle invalide.",
 };
 const friendly = (message: string) => messages[Object.keys(messages).find((k) => message.includes(k)) ?? ""] ?? "Le changement n'a pas été enregistré. Réessayez.";
@@ -77,6 +79,23 @@ export async function removeTeamMember(userId: string): Promise<ActionResult> {
   if (!UUID.safeParse(userId).success) return { ok: false, error: "Membre introuvable." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("owner_remove_member", { p_user: userId });
+  if (error) return { ok: false, error: friendly(error.message) };
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Téléphone perdu : efface les appareils de double authentification d'un gérant
+ * ou d'un vendeur et ferme ses sessions ; il réactivera la double
+ * authentification à sa prochaine connexion. Nouveau code du propriétaire exigé,
+ * inscrit au journal (owner_reset_member_mfa).
+ */
+export async function resetMemberMfa(userId: string, code: string): Promise<ActionResult> {
+  await requireOwner();
+  if (!UUID.safeParse(userId).success) return { ok: false, error: "Membre introuvable." };
+  const check = await verifyCode(code);
+  if (!check.ok) return { ok: false, error: check.error };
+  const { error } = await check.supabase.rpc("owner_reset_member_mfa", { p_user: userId });
   if (error) return { ok: false, error: friendly(error.message) };
   refresh();
   return { ok: true };

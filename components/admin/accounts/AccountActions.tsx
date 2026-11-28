@@ -7,10 +7,12 @@ import { useUI } from "@/lib/ui-store";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/admin/ui";
+import { StepUpDialog } from "@/components/admin/auth/StepUpDialog";
 
 /**
  * Suspendre / réactiver (propriétaire et gérant) et supprimer définitivement
- * (propriétaire seul), chacun après confirmation. La base journalise tout.
+ * (propriétaire seul, avec un nouveau code à 6 chiffres), chacun après
+ * confirmation. La base journalise tout.
  */
 export function AccountActions({ userId, name, suspended, canDelete }: { userId: string; name: string; suspended: boolean; canDelete: boolean }) {
   const router = useRouter();
@@ -36,17 +38,14 @@ export function AccountActions({ userId, name, suspended, canDelete }: { userId:
       });
     });
 
-  const remove = () =>
-    startTransition(async () => {
-      const res = await deleteAccount({ userId });
-      if (!res.ok) {
-        toast({ title: "Suppression refusée", text: res.error, tone: "error" });
-        return;
-      }
-      setDialog(null);
-      toast({ title: "Compte supprimé", text: "Ses commandes restent dans la liste des commandes, sans compte rattaché." });
-      router.replace("/admin/comptes-clients");
-    });
+  const remove = async (code: string) => {
+    if (confirmText.trim().toUpperCase() !== "SUPPRIMER") return "Tapez SUPPRIMER pour confirmer.";
+    const res = await deleteAccount({ userId, code });
+    if (!res.ok) return res.error;
+    toast({ title: "Compte supprimé", text: "Ses commandes restent dans la liste des commandes, sans compte rattaché." });
+    router.replace("/admin/comptes-clients");
+    return null;
+  };
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -81,12 +80,13 @@ export function AccountActions({ userId, name, suspended, canDelete }: { userId:
         <Field label="Motif (facultatif, visible par l'équipe)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} className="mt-4" />
       </ConfirmDialog>
 
-      <ConfirmDialog
+      <StepUpDialog
         open={dialog === "delete"}
         title="Supprimer définitivement ?"
         confirmLabel="Supprimer le compte"
-        pending={pending}
-        onConfirm={() => (confirmText.trim().toUpperCase() === "SUPPRIMER" ? remove() : toast({ title: "Confirmation", text: "Tapez SUPPRIMER pour confirmer.", tone: "error" }))}
+        danger
+        canConfirm={confirmText.trim().toUpperCase() === "SUPPRIMER"}
+        onConfirm={remove}
         onClose={() => setDialog(null)}
       >
         <p>
@@ -94,7 +94,7 @@ export function AccountActions({ userId, name, suspended, canDelete }: { userId:
           sans compte rattaché. Cette action est irréversible.
         </p>
         <Field label="Tapez SUPPRIMER pour confirmer" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" className="mt-4" />
-      </ConfirmDialog>
+      </StepUpDialog>
     </div>
   );
 }

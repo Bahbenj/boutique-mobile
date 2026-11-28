@@ -222,7 +222,7 @@ set search_path = ''
 as $$
 begin
   if not public.is_admin() then
-    raise exception 'forbidden' using errcode = '42501';
+    raise exception 'permission denied: forbidden' using errcode = '42501';
   end if;
   return query select * from public.customer_accounts_query(p_q, p_provider, p_confirmed, p_suspended, p_has_orders, p_sort, least(coalesce(p_limit, 25), 100), p_offset);
 end;
@@ -262,7 +262,7 @@ declare
   v_count bigint;
 begin
   if not public.is_admin() then
-    raise exception 'forbidden' using errcode = '42501';
+    raise exception 'permission denied: forbidden' using errcode = '42501';
   end if;
   if not public.staff_recent_mfa(300) then
     raise exception 'step_up_required' using errcode = '42501';
@@ -291,7 +291,7 @@ declare
   v_label text;
 begin
   if not public.is_admin() then
-    raise exception 'forbidden' using errcode = '42501';
+    raise exception 'permission denied: forbidden' using errcode = '42501';
   end if;
   if exists (select 1 from public.admins where user_id = p_user) then
     raise exception 'not_found'; -- l'équipe ne se consulte pas ici
@@ -364,7 +364,7 @@ declare
   v_actor text := coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email', '');
 begin
   if not public.is_admin() then
-    raise exception 'forbidden' using errcode = '42501';
+    raise exception 'permission denied: forbidden' using errcode = '42501';
   end if;
   if p_user = auth.uid() or exists (select 1 from public.admins where user_id = p_user) then
     raise exception 'not_a_customer';
@@ -411,7 +411,7 @@ declare
   v_email text;
 begin
   if not public.is_owner() then
-    raise exception 'forbidden' using errcode = '42501';
+    raise exception 'permission denied: forbidden' using errcode = '42501';
   end if;
   if not public.staff_recent_mfa(300) then
     raise exception 'step_up_required' using errcode = '42501';
@@ -455,7 +455,7 @@ declare
   v_today date := (now() at time zone 'Africa/Bamako')::date;
 begin
   if not public.is_admin() then
-    raise exception 'forbidden' using errcode = '42501';
+    raise exception 'permission denied: forbidden' using errcode = '42501';
   end if;
   return query
     select count(*) filter (where (u.created_at at time zone 'Africa/Bamako')::date = v_today),

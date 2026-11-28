@@ -166,6 +166,23 @@ bash /srv/mobile-empire/repo/deploy/retour-arriere.sh <dossier>       # version 
 
 Un retour arrière ne touche pas la base : une migration SQL déjà appliquée reste en place. Les migrations ajoutent sans rien retirer, mais une version du site bien plus ancienne qu'une migration peut mal fonctionner avec elle (ex. avant la migration 23, le site commandait sans compte client) : revenez seulement à la version immédiatement précédente.
 
+### 9 bis. Réinitialiser la double authentification (téléphone perdu)
+
+L'administration demande un code à 6 chiffres à chaque connexion. Téléphone perdu ou changé :
+
+1. **Le membre a un second appareil** (Mon compte → Double authentification) : il s'en sert, puis retire l'ancien.
+2. **Gérant ou vendeur sans second appareil** : le propriétaire, dans **Paramètres → Équipe → Réinitialiser** (son propre code est demandé). Vérifiez d'abord que c'est bien la personne qui le demande (appel, en personne).
+3. **Propriétaire sans second appareil**, ou personne d'autre pour le faire : une personne de confiance lance, **sur le serveur** (ou sur l'ordinateur qui a `.env.local` avec la clé secrète) :
+
+   ```bash
+   cd /srv/mobile-empire/repo
+   node scripts/reinitialiser-double-auth.mjs proprietaire@exemple.com
+   ```
+
+   Retapez l'e-mail pour confirmer. Appareils effacés, sessions fermées, ligne « serveur » au journal d'activité. À la connexion suivante (mot de passe), le QR code d'activation s'affiche. Avec Vercel (pas de serveur) : lancez la même commande sur votre ordinateur, dans le dossier du projet (elle lit `.env.local`).
+
+Le script ne touche qu'aux comptes de l'équipe (table `admins`) et n'est jamais appelable depuis le site. Rien de sensible ne reste ouvert avec un téléphone perdu : sans le mot de passe ET le code, aucune donnée de l'admin n'est lisible.
+
 ### 10. Surveiller
 
 ```bash

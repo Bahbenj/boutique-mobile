@@ -1,4 +1,6 @@
+import { expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { freshCode } from "./totp";
 
 /**
  * Données de test : tout ce que créent les parcours porte une marque reconnaissable,
@@ -42,6 +44,32 @@ export async function createUser(sb: SupabaseClient, kind: string, opts: { role?
     if (e2) throw new Error(`Accès équipe impossible : ${e2.message}`);
   }
   return { id: data.user.id, email };
+}
+
+export type TestUser = { id: string; email: string; secret?: string; lastCode?: string };
+
+/**
+ * Connexion à l'admin : mot de passe, puis activation de la double
+ * authentification (première fois : la clé affichée est gardée dans user.secret)
+ * ou code à 6 chiffres, calculé comme le ferait l'application du téléphone.
+ */
+export async function adminSignIn(page: Page, user: TestUser, next?: string) {
+  await page.goto(next ? `/admin/login?next=${encodeURIComponent(next)}` : "/admin/login");
+  await page.getByLabel("E-mail").fill(user.email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(E2E.password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.waitForURL(/\/admin\/login\/(code|activation)/);
+  if (page.url().includes("/activation")) {
+    const shown = await page.getByTestId("mfa-secret").textContent();
+    user.secret = (shown ?? "").replace(/\s/g, "");
+    expect(user.secret).toMatch(/^[A-Z2-7]{16,}$/);
+    await page.getByLabel("Code à 6 chiffres").fill((user.lastCode = await freshCode(user.secret, user.lastCode)));
+    await page.getByRole("button", { name: "Activer et continuer" }).click();
+  } else {
+    await page.getByLabel("Code à 6 chiffres").fill((user.lastCode = await freshCode(user.secret!, user.lastCode)));
+    await page.getByRole("button", { name: "Valider" }).click();
+  }
+  await page.waitForURL((url) => url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/login"));
 }
 
 const storagePath = (url: string) => decodeURIComponent(url.split("/storage/v1/object/public/catalog/")[1] ?? "");

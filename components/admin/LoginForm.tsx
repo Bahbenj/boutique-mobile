@@ -14,6 +14,7 @@ const titles: Record<NonNullable<LoginState["kind"]>, string> = {
   network: "Erreur de connexion",
   rate_limit: "Trop de tentatives",
   unconfirmed: "Compte non confirmé",
+  locked: "Accès bloqué",
 };
 
 /** Formulaire de connexion admin (Server Action + état d'erreur détaillé). */

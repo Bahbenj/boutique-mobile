@@ -6,9 +6,12 @@ import { supabaseCookieOptions } from "@/lib/supabase/env";
 /**
  * Première barrière, avant chaque page concernée (Next.js 16 : remplace middleware.ts).
  * Rafraîchit la session Supabase, puis :
- *  - /admin : membres de l'équipe seulement (table public.admins, via is_staff).
- *    Un compte client connecté n'y entre jamais. Pages et Server Actions
- *    revérifient elles-mêmes (lib/auth.ts).
+ *  - /admin : membres de l'équipe seulement (table public.admins), avec la double
+ *    authentification : mot de passe (/admin/login), puis code à 6 chiffres
+ *    (/admin/login/code) ou activation à la première connexion
+ *    (/admin/login/activation). Sans code, aucune autre page. Un compte client
+ *    n'y entre jamais. Pages, Server Actions ET base revérifient (lib/auth.ts,
+ *    is_staff en base : aal2).
  *  - /commande et l'espace /compte : client connecté, sinon page de connexion
  *    avec retour automatique (panier gardé dans le navigateur).
  *  - pages de connexion / inscription : déjà connecté → Mon compte.
@@ -18,7 +21,7 @@ const PUBLIC_ACCOUNT_PAGES = /^\/compte\/(connexion|inscription|mot-de-passe-oub
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isLogin = pathname === "/admin/login";
+  const isLogin = pathname === "/admin/login" || pathname.startsWith("/admin/login/");
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -50,20 +53,33 @@ export async function proxy(request: NextRequest) {
     return isAdmin ? noindex(res) : res;
   };
 
-  // --- Administration : l'équipe seulement --------------------------------------------------
+  // --- Administration : l'équipe seulement, avec la double authentification -------------------
   if (isAdmin) {
-    let isStaff = false;
-    if (signedIn) {
-      // is_staff (migration 20) ; repli sur is_admin pour une base plus ancienne
-      const staff = await supabase.rpc("is_staff");
-      const ok = staff.error ? (await supabase.rpc("is_admin")).data : staff.data;
-      isStaff = ok === true;
+    const next = safeNext(pathname + search);
+    if (!signedIn) return isLogin && pathname === "/admin/login" ? noindex(response) : redirectTo(`/admin/login${next}`);
+
+    const { data: gate, error: gateError } = await supabase.rpc("staff_gate");
+    if (gateError) {
+      // Base sans la migration 28 : l'admin reste fermé
+      console.error("[supabase] proxy : staff_gate indisponible", { code: gateError.code, message: gateError.message });
+      return pathname === "/admin/login" ? noindex(response) : redirectTo("/admin/login?erreur=base");
     }
-    if (!isStaff && !isLogin) {
-      const next = pathname === "/admin" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
-      return redirectTo(`/admin/login${next}`);
+    const g = gate as { member: boolean; aal?: string; factors?: number; session_valid?: boolean; ok?: boolean };
+    if (!g.member) return pathname === "/admin/login" ? noindex(response) : redirectTo(`/admin/login${next}`);
+
+    // Session fermée ailleurs (« déconnecter tous mes appareils ») : retour au mot de passe
+    if (g.session_valid === false) {
+      await supabase.auth.signOut({ scope: "local" });
+      return redirectTo("/admin/login?deconnecte=1");
     }
-    if (isStaff && isLogin) return redirectTo("/admin");
+    // Mot de passe fait, code pas encore : un seul écran possible
+    if (g.aal !== "aal2") {
+      const step = Number(g.factors ?? 0) > 0 ? "/admin/login/code" : "/admin/login/activation";
+      if (pathname === step) return noindex(response);
+      const keep = request.nextUrl.searchParams.get("next");
+      return redirectTo(`${step}${isLogin ? (keep ? `?next=${encodeURIComponent(keep)}` : "") : next}`);
+    }
+    if (isLogin) return redirectTo(safeAdminTarget(request.nextUrl.searchParams.get("next")));
     return noindex(response);
   }
 
@@ -80,6 +96,16 @@ export async function proxy(request: NextRequest) {
   }
   response.headers.set("Cache-Control", "private, no-store");
   return response;
+}
+
+/** « ?next=/admin/commandes » pour revenir à la page demandée après la connexion. */
+function safeNext(path: string) {
+  return path === "/admin" || path.startsWith("/admin/login") ? "" : `?next=${encodeURIComponent(path)}`;
+}
+
+/** Même règle que safeAdminPath (lib/auth.ts, serveur seulement). */
+function safeAdminTarget(next: string | null) {
+  return next && /^\/admin(\/[\w\-/]*)?$/.test(next) && !next.startsWith("/admin/login") ? next : "/admin";
 }
 
 /** L'admin ne doit jamais être indexé. */

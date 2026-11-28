@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addTeamMember, removeTeamMember, setTeamRole } from "@/app/admin/(panel)/parametres/team-actions";
+import { addTeamMember, removeTeamMember, resetMemberMfa, setTeamRole } from "@/app/admin/(panel)/parametres/team-actions";
 import type { TeamMember } from "@/lib/admin/team";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { IconCopy, IconWhatsApp } from "@/components/ui/icons";
 import { ConfirmDialog, FormSection } from "../ui";
+import { StepUpDialog } from "../auth/StepUpDialog";
 
 const roles = {
   manager: { label: "Gérant", help: "Tout gérer, sauf l'équipe." },
@@ -26,6 +27,7 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ email: string; password: string | null; role: Role } | null>(null);
   const [toRemove, setToRemove] = useState<TeamMember | null>(null);
+  const [toReset, setToReset] = useState<TeamMember | null>(null);
   const [pending, start] = useTransition();
 
   const add = () =>
@@ -49,7 +51,7 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
 
   const loginUrl = typeof window === "undefined" ? "/admin/login" : `${window.location.origin}/admin/login`;
   const shareText = created
-    ? `Bonjour, voici ton accès à l'administration Mobile Empire (${roles[created.role].label}).\nAdresse : ${loginUrl}\nE-mail : ${created.email}\nMot de passe provisoire : ${created.password}\nChange-le dans « Mon compte » après ta première connexion.`
+    ? `Bonjour, voici ton accès à l'administration Mobile Empire (${roles[created.role].label}).\nAdresse : ${loginUrl}\nE-mail : ${created.email}\nMot de passe provisoire : ${created.password}\nÀ ta première connexion, installe Google Authenticator (ou Microsoft Authenticator) : l'administration te demandera de scanner un QR code, puis un code à 6 chiffres à chaque connexion. Change ensuite ton mot de passe dans « Mon compte ».`
     : "";
 
   return (
@@ -63,6 +65,25 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
                 {m.isMe && <span className="text-muted"> (vous)</span>}
               </p>
               <p className="text-xs text-muted">{m.lastSignIn ? `Dernière connexion le ${day.format(new Date(m.lastSignIn))}` : "Jamais connecté"}</p>
+              {m.mfaDevices !== null && (
+                <p className="text-xs">
+                  {m.mfaDevices > 0 ? (
+                    <span className="text-success">
+                      Double authentification activée ({m.mfaDevices} appareil{m.mfaDevices > 1 ? "s" : ""})
+                    </span>
+                  ) : (
+                    <span className="text-muted">Double authentification : à activer à la prochaine connexion</span>
+                  )}
+                  {!m.isMe && m.role !== "owner" && m.mfaDevices > 0 && (
+                    <>
+                      {" · "}
+                      <button type="button" onClick={() => setToReset(m)} className="min-h-11 font-semibold text-accent hover:underline sm:min-h-0">
+                        Réinitialiser
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
             </div>
             {m.role === "owner" ? (
               <span className="rounded-full bg-gold px-3 py-1 text-xs font-bold text-on-gold">Propriétaire</span>
@@ -159,6 +180,26 @@ export function TeamManager({ members }: { members: TeamMember[] }) {
           )}
         </div>
       )}
+
+      <StepUpDialog
+        open={toReset !== null}
+        title="Réinitialiser la double authentification ?"
+        confirmLabel="Réinitialiser"
+        onClose={() => setToReset(null)}
+        onConfirm={async (code) => {
+          if (!toReset) return null;
+          const res = await resetMemberMfa(toReset.userId, code);
+          if (!res.ok) return res.error;
+          toast({ title: "Double authentification réinitialisée", text: `${toReset.email} est déconnecté et l'activera à sa prochaine connexion.` });
+          return null;
+        }}
+      >
+        <p>
+          À faire si <strong className="text-fg">{toReset?.email}</strong> a perdu ou changé de téléphone. Ses appareils sont effacés et toutes
+          ses sessions fermées ; à sa prochaine connexion (mot de passe), il scannera un nouveau QR code. Vérifiez d&apos;abord que c&apos;est bien
+          lui qui le demande (appel, en personne). Inscrit au journal d&apos;activité.
+        </p>
+      </StepUpDialog>
 
       <ConfirmDialog
         open={toRemove !== null}

@@ -100,7 +100,8 @@ Ce compte est **propriétaire** (rôle par défaut d'une ligne ajoutée ainsi). 
 
 Le résultat doit indiquer « 1 row ». Pour retirer l'accès : `delete from public.admins where user_id = (select id from auth.users where email = '…');`
 
-4. Conseillé : **Authentication** → **Sign In / Providers** → désactivez **Allow new users to sign up**. Personne ne pourra alors créer de compte de lui-même.
+4. **Laissez l'inscription ouverte** (Authentication → Sign In / Providers → **Allow new users to sign up** : activé) : les clients créent leur compte sur le site. L'administration ne dépend jamais d'un simple compte : il faut une ligne dans `public.admins` **et** la double authentification.
+5. **Première connexion à `/admin`** : après le mot de passe, l'écran « Protégez votre accès » affiche un QR code. Installez **Google Authenticator** (ou Microsoft Authenticator, 2FAS) sur votre téléphone, scannez, tapez le code à 6 chiffres. Ensuite, chaque connexion demande ce code. Ajoutez tout de suite un **second appareil** (Mon compte → Double authentification) : sans lui, un téléphone perdu vous bloque (procédure de secours : `DEPLOIEMENT.md`, « Réinitialiser la double authentification »).
 
 ## 4. Coller les clés
 
@@ -172,6 +173,8 @@ Sans réglage, Supabase n'envoie les e-mails (confirmation, lien de connexion, m
       `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Choisir un nouveau mot de passe</a>`
     Ces liens fonctionnent même si le client ouvre l'e-mail sur un autre appareil que celui de l'inscription.
 13. **Attack Protection** (facultatif) : CAPTCHA (Cloudflare Turnstile) si des robots créent des comptes malgré les limites du site (5 inscriptions et 10 connexions ratées par heure et par appareil).
+13 bis. **Multi-Factor** (Authentication → Multi-Factor, ou Sign In / Providers → Multi-Factor selon la version du tableau de bord) : **TOTP (App Authenticator)** sur **Enabled** (c'est le réglage par défaut, gratuit ; ne le désactivez jamais : l'admin deviendrait inaccessible). Laissez **Phone** désactivé (payant, inutile). « Maximum number of MFA factors per user » : 10 (défaut).
+13 ter. **Rate Limits** : laissez « Token verifications » à sa valeur par défaut (ou plus bas) ; le site limite en plus à 5 codes faux par membre (blocage 15 minutes) et à 5 mots de passe faux par e-mail sur l'admin.
 
 ### d. Le site
 
@@ -247,6 +250,7 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
    union all select 'avis produits', to_regclass('public.product_reviews') is not null
    union all select 'carnet d''adresses', to_regclass('public.customer_addresses') is not null
    union all select 'limite de commandes', exists (select 1 from pg_trigger where tgname = 'orders_rate_guard')
+   union all select 'double authentification de l''admin', to_regprocedure('public.staff_gate()') is not null
    union all select 'comptes clients (admin)', to_regprocedure('public.admin_customer_accounts_list(text, text, boolean, boolean, boolean, text, integer, integer)') is not null
    union all select '11 produits ou plus', (select count(*) from public.products) >= 11;
    ```
@@ -368,6 +372,15 @@ Connecté avec le compte client de l'étape 5 b (une commande exige désormais u
 20 ak. Nouvelle commande avec **Nouvelle adresse** et la case **Enregistrer cette adresse dans mon carnet** cochée (nom « Chez maman ») : l'adresse apparaît ensuite dans le carnet.
 20 al. Non-régression : avec un compte **sans** adresse ni avis (créez-en un), commandez comme avant : pas de bloc « Livrer à », formulaire pré-rempli par le profil, frais selon la zone, commande enregistrée.
 
+### F undecies. Double authentification de l'admin
+
+20 am. Déconnectez-vous de l'admin, reconnectez-vous : après le mot de passe, l'écran **Code de connexion** (étape 2 sur 2). Un code faux affiche « Code incorrect… ». Le bon code ouvre le tableau de bord. Dans un autre onglet, `/admin/produits` sans avoir tapé le code renvoie au code.
+20 an. Cinq codes faux de suite : « Trop d'essais : accès bloqué jusqu'à HH:MM » ; même le bon code est refusé pendant 15 minutes (et un autre appareil déjà connecté perd l'accès pendant ce temps).
+20 ao. **Mon compte → Double authentification → Ajouter un appareil** : scannez avec un second téléphone (ou une tablette), tapez son code : il apparaît dans la liste. Déconnectez-vous et reconnectez-vous avec un code de ce second appareil : accepté. **Retirer** un appareil demande un nouveau code ; le dernier ne peut pas être retiré.
+20 ap. **Paramètres → Équipe** : chaque membre affiche « Double authentification activée (N appareils) » ou « à activer ». Un nouveau vendeur se connecte : l'écran **Protégez votre accès** (QR code) s'impose avant tout. **Réinitialiser** (sur un vendeur qui a activé) demande votre code : il est déconnecté et refait l'activation à sa prochaine connexion.
+20 aq. Secours depuis le serveur : `node scripts/reinitialiser-double-auth.mjs vendeur@…` (retapez l'e-mail) → « réinitialisée » ; **Journal d'activité** : « serveur a réinitialisé la double authentification de… ».
+20 ar. **Journal d'activité** : chaque connexion réussie (« a ouvert une session (code à 6 chiffres) »), appareils ajoutés ou retirés, réinitialisations.
+
 ### F septies. Aide et journal
 
 20 r. Sur le téléphone, la barre du bas affiche **Accueil, Commandes, Produits, Réparations, Plus** ; **Plus** commence par **+ Ajouter un produit** et se termine par **Guide rapide** (6 étapes illustrées). Sur la fiche d'un produit, touchez les **?** : une explication s'affiche.
@@ -402,6 +415,19 @@ Connecté avec le compte client de l'étape 5 b (une commande exige désormais u
     ```
     Attendu : les cinq lignes. Vérifiez aussi sur https://securityheaders.com (note A attendue ; « unsafe-inline » est un choix assumé, voir `next.config.ts`).
     Limite de commandes : avec un compte de test, passez **6 commandes en moins d'une heure** (retrait en magasin, un petit article) : la 6ᵉ affiche « Vous avez passé plusieurs commandes en peu de temps… » et le stock ne bouge pas. Annulez ensuite ces commandes dans l'admin (le stock revient).
+    **Client connecté et admin sans code (mot de passe seul)** : récupérez d'abord un jeton de connexion par mot de passe (cette adresse ne demande pas le code à 6 chiffres : le jeton reste au niveau « aal1 »), puis appelez les fonctions des comptes clients avec ce jeton. Faites-le une fois avec un **compte client**, une fois avec **votre compte admin** :
+    ```powershell
+    $r = curl.exe -s -X POST "<URL>/auth/v1/token?grant_type=password" -H "apikey: <CLE_PUBLIQUE>" -H "Content-Type: application/json" -d "{\"email\":\"<EMAIL>\",\"password\":\"<MOT_DE_PASSE>\"}" | ConvertFrom-Json
+    $T = $r.access_token
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/admin_customer_accounts_list" -H "apikey: <CLE_PUBLIQUE>" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/admin_customer_account_detail" -H "apikey: <CLE_PUBLIQUE>" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"p_user\":\"00000000-0000-0000-0000-000000000000\"}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/admin_customer_accounts_export" -H "apikey: <CLE_PUBLIQUE>" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/admin_new_accounts_stats" -H "apikey: <CLE_PUBLIQUE>" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{}"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/customer_accounts_query" -H "apikey: <CLE_PUBLIQUE>" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{}"
+    curl.exe -s "<URL>/rest/v1/orders?select=number" -H "apikey: <CLE_PUBLIQUE>" -H "Authorization: Bearer $T"
+    curl.exe -s -X POST "<URL>/rest/v1/rpc/staff_gate" -H "apikey: <CLE_PUBLIQUE>" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{}"
+    ```
+    Attendu, pour le client comme pour l'admin sans code : « permission denied » (code 42501) sur les cinq premières lignes ; `[]` pour les commandes avec le compte admin (aucune ligne : la RLS exige le code), seulement ses propres commandes pour le client ; `staff_gate` répond `"aal": "aal1"` et `"ok": false` pour l'admin, `{"member": false}` pour le client.
     Et sans erreur, mais sans aucun avis en attente ni refusé (seulement les avis publiés, sans identifiant de client) :
     ```powershell
     curl.exe -s "<URL>/rest/v1/product_reviews?select=rating,title,status" -H "apikey: <CLE_PUBLIQUE>"

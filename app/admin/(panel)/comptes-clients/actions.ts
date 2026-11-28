@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { accountDateTime, accountRpcArgs, parseAccountFilters, toAccountRow } from "@/lib/admin/accounts-shared";
 import { toCsv } from "@/lib/admin/csv";
+import { verifyCode } from "@/lib/admin/mfa";
 import type { ActionResult } from "@/lib/admin/schema";
 import { requireAdmin, requireOwner } from "@/lib/auth";
 import { formatMlPhone } from "@/lib/phone";
@@ -14,7 +15,8 @@ import { createClient } from "@/lib/supabase/server";
  * Comptes clients : suspendre / réactiver (propriétaire et gérant), supprimer
  * (propriétaire), exporter (propriétaire et gérant). Chaque action revérifie le
  * rôle ici, puis la base (is_admin / is_owner, double authentification) ; tout
- * est inscrit au journal d'activité par la base.
+ * est inscrit au journal d'activité par la base. Suppression et export : un
+ * nouveau code à 6 chiffres est exigé (staff_recent_mfa en base).
  */
 
 const UUID = z.uuid();
@@ -49,12 +51,13 @@ export async function setAccountSuspended(input: { userId: string; suspend: bool
   return { ok: true };
 }
 
-export async function deleteAccount(input: { userId: string }): Promise<ActionResult> {
+export async function deleteAccount(input: { userId: string; code: string }): Promise<ActionResult> {
   await requireOwner();
-  const parsed = z.object({ userId: UUID }).safeParse(input);
+  const parsed = z.object({ userId: UUID, code: z.string().max(12) }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "Compte introuvable." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("owner_delete_customer", { p_user: parsed.data.userId });
+  const check = await verifyCode(parsed.data.code);
+  if (!check.ok) return { ok: false, error: check.error };
+  const { error } = await check.supabase.rpc("owner_delete_customer", { p_user: parsed.data.userId });
   if (error) {
     logSupabaseError("suppression d'un compte client", error);
     return { ok: false, error: friendly(error.message, "La suppression n'a pas abouti. Réessayez.") };
@@ -63,13 +66,14 @@ export async function deleteAccount(input: { userId: string }): Promise<ActionRe
 }
 
 /** Export CSV (mêmes filtres que la liste, 10 000 comptes au plus), journalisé par la base. */
-export async function exportAccounts(input: { params: Record<string, string> }): Promise<ActionResult<{ csv: string; filename: string; count: number }>> {
+export async function exportAccounts(input: { params: Record<string, string>; code: string }): Promise<ActionResult<{ csv: string; filename: string; count: number }>> {
   await requireAdmin();
   const params = z.record(z.string().max(30), z.string().max(80)).safeParse(input.params);
   if (!params.success) return { ok: false, error: "Filtres invalides." };
   const filters = parseAccountFilters(params.data);
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_customer_accounts_export", accountRpcArgs(filters));
+  const check = await verifyCode(String(input.code ?? ""));
+  if (!check.ok) return { ok: false, error: check.error };
+  const { data, error } = await check.supabase.rpc("admin_customer_accounts_export", accountRpcArgs(filters));
   if (error) {
     logSupabaseError("export des comptes clients", error);
     return { ok: false, error: friendly(error.message, "L'export n'a pas abouti. Réessayez.") };

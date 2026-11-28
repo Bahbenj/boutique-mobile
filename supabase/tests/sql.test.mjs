@@ -1112,3 +1112,126 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("migration 27 rejouable : OK");
   console.log("TESTS COMPTES CLIENTS : OK");
 }
+
+// =============================================================================
+// Migration 28 : double authentification obligatoire pour l'équipe
+// =============================================================================
+{
+  const C2 = "00000000-0000-0000-0000-0000000027c2"; // client de la série 27
+  const asManager = (q, s = {}) => asJwt(MANAGER, "gerant27@test", q, s);
+  const asOwner = (q, s = {}) => asJwt(OWNER, "proprio27@test", q, s);
+  const asSeller = (q, s = {}) => asJwt(SELLER, "vendeur27@test", q, s);
+  const AAL1 = { "test.aal": "aal1" };
+
+  // Mot de passe seul (aal1) : membre reconnu, mais aucun droit nulle part
+  const g1 = (await asManager("select public.staff_gate() as g", AAL1)).rows[0].g;
+  assert.deepEqual([g1.member, g1.role, g1.aal, g1.ok], [true, "manager", "aal1", false]);
+  for (const f of ["is_staff", "is_admin", "is_owner"]) assert.equal((await asManager(`select public.${f}() as ok`, AAL1)).rows[0].ok, false, `${f} à aal1`);
+  assert.equal((await asManager("select public.staff_role() as r", AAL1)).rows[0].r, null);
+  assert.equal((await asManager("select count(*)::int n from public.orders", AAL1)).rows[0].n, 0, "aucune commande lisible");
+  assert.equal((await asManager("select count(*)::int n from public.repair_requests", AAL1)).rows[0].n, 0, "aucune réparation lisible");
+  assert.equal((await asManager("select count(*)::int n from public.activity_log", AAL1)).rows[0].n, 0);
+  await assert.rejects(asManager("select * from public.admin_customer_accounts_list()", AAL1), /forbidden/);
+  await assert.rejects(asManager("select public.admin_dashboard_stats()", AAL1), /forbidden/);
+  await assert.rejects(asSeller("select public.admin_set_stock((select id from public.products limit 1), 3)", AAL1), /forbidden/);
+  const upd = await asManager("update public.products set price = 1 where slug = 'produit-comptes-27' returning id", AAL1);
+  assert.equal(upd.rows.length, 0, "aucune modification de produit");
+  await assert.rejects(asManager("insert into public.categories (name, slug) values ('X', 'x-aal1')", AAL1), /row-level security/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", "insert into storage.objects (bucket_id, name) values ('catalog', 'products/aal1.webp')", AAL1), /row-level security/);
+  // … puis le code (aal2) : tout redevient accessible
+  assert.equal((await asManager("select public.is_admin() as ok")).rows[0].ok, true);
+  assert.ok((await asManager("select count(*)::int n from public.orders")).rows[0].n > 0);
+  console.log("mot de passe seul (aal1) : lecture, écriture, fonctions et photos refusées ; avec le code (aal2) : accès : OK");
+
+  // Un client connecté (même en aal2) n'est jamais de l'équipe ; sa session n'est pas concernée
+  assert.deepEqual((await asJwt(C2, "moussa27@test", "select public.staff_gate() as g")).rows[0].g, { member: false });
+  assert.equal((await asJwt(C2, "moussa27@test", "select count(*)::int n from public.profiles", AAL1)).rows[0].n, 1, "client en aal1 : son profil, comme avant");
+
+  // Session fermée (déconnexion de tous les appareils) ou session d'un autre : refus immédiat
+  const OTHER_SESSION = "00000000-0000-0000-0000-0000000005e5";
+  await db.query("insert into auth.sessions (id, user_id) values ($1, $2)", [OTHER_SESSION, C2]);
+  assert.equal((await asManager("select public.is_admin() as ok", { "test.session": OTHER_SESSION })).rows[0].ok, false, "jeton avec la session d'un autre");
+  assert.equal((await asManager("select public.is_admin() as ok", { "test.session": "pas-un-uuid" })).rows[0].ok, false);
+  await db.query("delete from auth.sessions where user_id = $1", [MANAGER]);
+  assert.equal((await asManager("select public.is_admin() as ok")).rows[0].ok, false, "session supprimée");
+  assert.equal((await asManager("select public.staff_gate() as g")).rows[0].g.session_valid, false);
+  await db.query("insert into auth.sessions (id, user_id) values ($1, $1)", [MANAGER]);
+  assert.equal((await asManager("select public.is_admin() as ok")).rows[0].ok, true);
+  console.log("session fermée ou d'un autre compte : refus immédiat, même avec un jeton aal2 encore valide : OK");
+
+  // Limites : 5 mauvais codes → 15 minutes de blocage ; fonctions réservées au serveur
+  for (const f of ["staff_auth_failed('code', 'x', 5, 15)", "staff_auth_locked_until('code', 'x')", "staff_auth_succeeded('code', 'x')", "service_reset_staff_mfa('x')"]) {
+    await assert.rejects(as("anon", "", `select public.${f}`), /permission denied/);
+    await assert.rejects(asManager(`select public.${f}`), /permission denied/);
+  }
+  await assert.rejects(as("anon", "", "select * from public.staff_auth_locks"), /permission denied/);
+  const svc = (q) => db.query(q); // clé de service (rôle propriétaire de la base dans le harnais)
+  for (let i = 0; i < 4; i++) assert.equal((await svc(`select public.staff_auth_failed('code', '${MANAGER}', 5, 15) as u`)).rows[0].u, null, `essai ${i + 1}`);
+  assert.equal((await asManager("select public.is_admin() as ok")).rows[0].ok, true, "4 échecs : pas encore bloqué");
+  const until = (await svc(`select public.staff_auth_failed('code', '${MANAGER}', 5, 15) as u`)).rows[0].u;
+  assert.ok(until && until - Date.now() > 14 * 60_000, "5e échec : bloqué 15 minutes");
+  assert.ok((await svc(`select public.staff_auth_locked_until('code', '${MANAGER}') as u`)).rows[0].u);
+  assert.equal((await asManager("select public.is_admin() as ok")).rows[0].ok, false, "bloqué : même la session ouverte n'a plus accès");
+  assert.ok((await asManager("select public.staff_gate() as g")).rows[0].g.locked_until);
+  await svc(`update public.staff_auth_locks set locked_until = now() - interval '1 second' where client = '${MANAGER}'`);
+  assert.equal((await asManager("select public.is_admin() as ok")).rows[0].ok, true, "15 minutes plus tard : débloqué");
+  // Les échecs anciens ne comptent plus ; une réussite remet à zéro
+  for (let i = 0; i < 4; i++) await svc(`select public.staff_auth_failed('code', '${MANAGER}', 5, 15)`);
+  await svc(`update public.staff_auth_attempts set created_at = now() - interval '16 minutes' where client = '${MANAGER}'`);
+  assert.equal((await svc(`select public.staff_auth_failed('code', '${MANAGER}', 5, 15) as u`)).rows[0].u, null, "fenêtre de 15 minutes glissante");
+  await svc(`select public.staff_auth_succeeded('code', '${MANAGER}')`);
+  assert.equal(await count(`select count(*) as n from public.staff_auth_attempts where client = '${MANAGER}'`), 0);
+  // Mot de passe : par e-mail (5) et par adresse IP (20), indépendants
+  for (let i = 0; i < 4; i++) await svc("select public.staff_auth_failed('password_email', 'empreinte-email-1', 5, 15)");
+  assert.ok((await svc("select public.staff_auth_failed('password_email', 'empreinte-email-1', 5, 15) as u")).rows[0].u);
+  assert.equal((await svc("select public.staff_auth_locked_until('password_email', 'empreinte-email-2') as u")).rows[0].u, null);
+  console.log("blocage : 5 mauvais codes → 15 minutes (session coupée aussi), fenêtre glissante, remise à zéro ; mot de passe par e-mail ; réservé au serveur : OK");
+
+  // Connexion journalisée
+  await asManager("select public.staff_log_login()");
+  assert.equal((await db.query("select action, actor_email from public.activity_log order by id desc limit 1")).rows[0].action, "connexion");
+  await assert.rejects(asManager("select public.staff_log_login()", AAL1), /forbidden/);
+
+  // Réinitialisation par le propriétaire : gérant ou vendeur, jamais soi-même ni un propriétaire
+  await db.query("insert into auth.mfa_factors (user_id, friendly_name) values ($1, 'Téléphone'), ($1, 'Tablette'), ($2, 'Téléphone')", [SELLER, OWNER]);
+  const team = (await asOwner("select * from public.owner_team_mfa()")).rows;
+  assert.equal(Number(team.find((t) => t.user_id === SELLER).factors), 2);
+  await assert.rejects(asManager("select * from public.owner_team_mfa()"), /forbidden/);
+  await assert.rejects(asManager(`select public.owner_reset_member_mfa('${SELLER}')`), /forbidden/);
+  await assert.rejects(asOwner(`select public.owner_reset_member_mfa('${OWNER}')`), /not_found/);
+  await asOwner(`select public.owner_reset_member_mfa('${SELLER}')`);
+  assert.equal(await count(`select count(*) as n from auth.mfa_factors where user_id = '${SELLER}'`), 0, "appareils effacés");
+  assert.equal(await count(`select count(*) as n from auth.sessions where user_id = '${SELLER}'`), 0, "sessions fermées");
+  assert.equal((await asSeller("select public.is_staff() as ok")).rows[0].ok, false, "le vendeur doit se reconnecter et réactiver");
+  const rl = (await db.query("select actor_email, action, label from public.activity_log order by id desc limit 1")).rows[0];
+  assert.deepEqual([rl.actor_email, rl.action, rl.label], ["proprio27@test", "sécurité", "a réinitialisé la double authentification de vendeur27@test"]);
+  // Script du serveur (clé de service)
+  await db.query("insert into auth.sessions (id, user_id) values ($1, $1)", [SELLER]);
+  await db.query("insert into auth.mfa_factors (user_id, friendly_name) values ($1, 'Nouveau')", [SELLER]);
+  assert.equal((await svc("select public.service_reset_staff_mfa('VENDEUR27@test') as u")).rows[0].u, SELLER);
+  assert.equal(await count(`select count(*) as n from auth.mfa_factors where user_id = '${SELLER}'`), 0);
+  assert.equal((await db.query("select actor_email from public.activity_log order by id desc limit 1")).rows[0].actor_email, "serveur");
+  await assert.rejects(svc("select public.service_reset_staff_mfa('moussa27@test')"), /not_found/, "un client n'est pas concerné");
+  await db.query("insert into auth.sessions (id, user_id) values ($1, $1)", [SELLER]);
+  console.log("réinitialisation : propriétaire seul (gérant / vendeur), appareils et sessions effacés, journalisée ; script serveur (clé de service) : OK");
+
+  await load();
+  assert.equal((await asManager("select public.is_admin() as ok")).rows[0].ok, true);
+  console.log("migration 28 rejouable : OK");
+  console.log("TESTS DOUBLE AUTHENTIFICATION : OK");
+}
+
+// Actions très sensibles : code saisi il y a moins de 5 minutes (heure « totp » du jeton)
+{
+  const old = { "test.mfa_at": String(Math.floor(Date.now() / 1000) - 600) };
+  const fresh = { "test.mfa_at": String(Math.floor(Date.now() / 1000) - 60) };
+  const C2 = "00000000-0000-0000-0000-0000000027c2";
+  assert.equal((await asJwt(OWNER, "proprio27@test", "select public.staff_recent_mfa() as ok", old)).rows[0].ok, false);
+  assert.equal((await asJwt(OWNER, "proprio27@test", "select public.staff_recent_mfa() as ok", fresh)).rows[0].ok, true);
+  assert.equal((await asJwt(OWNER, "proprio27@test", "select public.staff_recent_mfa() as ok", { ...fresh, "test.aal": "aal1" })).rows[0].ok, false);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", `select public.owner_delete_customer('${C2}')`, old), /step_up_required/);
+  await assert.rejects(asJwt(MANAGER, "gerant27@test", "select * from public.admin_customer_accounts_export()", old), /step_up_required/);
+  await assert.rejects(asJwt(OWNER, "proprio27@test", `select public.owner_reset_member_mfa('${SELLER}')`, old), /step_up_required/);
+  assert.ok((await asJwt(MANAGER, "gerant27@test", "select * from public.admin_customer_accounts_export()", fresh)).rows.length > 0);
+  console.log("actions sensibles (suppression, export, réinitialisation) : code de moins de 5 minutes exigé : OK");
+}

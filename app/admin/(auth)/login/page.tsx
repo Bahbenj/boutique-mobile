@@ -1,45 +1,48 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { siteConfig } from "@/config/site";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { LoginForm } from "@/components/admin/LoginForm";
-import { IconLock } from "@/components/ui/icons";
+import { AuthShell } from "@/components/admin/auth/AuthShell";
 
 export const metadata: Metadata = { title: "Connexion" };
 
-export default function AdminLoginPage() {
+const notices: Record<string, string> = {
+  fin: "Votre session de 12 heures est terminée. Reconnectez-vous : votre formulaire en cours a été gardé sur cet appareil.",
+  deconnecte: "Session fermée sur tous vos appareils. Reconnectez-vous.",
+  base: "La base de données n'est pas à jour : l'administration reste fermée. Exécutez supabase/all-in-one.sql dans Supabase (SQL Editor).",
+};
+
+/** Connexion, étape 1 : e-mail et mot de passe (étape 2 : code à 6 chiffres). */
+export default function AdminLoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
-    <main id="contenu" className="grid flex-1 place-items-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center gap-2 font-extrabold tracking-tight">
-          <span aria-hidden="true" className="hex grid h-9 w-8 place-items-center bg-gradient-to-b from-gold-hover to-gold text-on-gold text-[0.75rem]">
-            {siteConfig.shortName}
-          </span>
-          {siteConfig.name}
+    <AuthShell step="Étape 1 sur 2" title="Administration" description="Connectez-vous pour gérer la boutique.">
+      <Suspense fallback={null}>
+        <Notice searchParams={searchParams} />
+      </Suspense>
+      {isSupabaseConfigured ? (
+        <Suspense fallback={<div className="skeleton h-56 rounded-2xl" aria-hidden="true" />}>
+          <LoginForm />
+        </Suspense>
+      ) : (
+        <div role="status" className="rounded-2xl bg-accent-soft p-4 text-sm leading-relaxed">
+          <p className="font-bold">Supabase n&apos;est pas encore configuré.</p>
+          <p className="mt-1">
+            Copiez <code className="font-semibold">.env.example</code> en <code className="font-semibold">.env.local</code>, renseignez
+            l&apos;URL et les clés du projet, puis redémarrez le serveur.
+          </p>
         </div>
-        <div className="rounded-card-lg bg-surface p-6 shadow-soft sm:p-8">
-          <span className="grid size-11 place-items-center rounded-full bg-accent-soft">
-            <IconLock size={20} />
-          </span>
-          <h1 className="mt-4 text-3xl font-extrabold">Administration</h1>
-          <p className="mt-1.5 text-sm text-muted">Connectez-vous pour gérer la boutique.</p>
-          <div className="mt-6">
-            {isSupabaseConfigured ? (
-              <Suspense fallback={<div className="skeleton h-56 rounded-2xl" aria-hidden="true" />}>
-                <LoginForm />
-              </Suspense>
-            ) : (
-              <div role="status" className="rounded-2xl bg-accent-soft p-4 text-sm leading-relaxed">
-                <p className="font-bold">Supabase n&apos;est pas encore configuré.</p>
-                <p className="mt-1">
-                  Copiez <code className="font-semibold">.env.example</code> en <code className="font-semibold">.env.local</code>,
-                  renseignez l&apos;URL et les clés du projet, puis redémarrez le serveur.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </main>
+      )}
+    </AuthShell>
+  );
+}
+
+async function Notice({ searchParams }: { searchParams: PageProps<"/admin/login">["searchParams"] }) {
+  const sp = await searchParams;
+  const key = ["fin", "deconnecte", "base"].find((k) => sp[k] !== undefined || sp.erreur === k);
+  if (!key) return null;
+  return (
+    <p role="status" className="mb-4 rounded-2xl bg-accent-soft px-4 py-3 text-sm">
+      {notices[key]}
+    </p>
   );
 }
