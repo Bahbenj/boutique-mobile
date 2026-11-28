@@ -213,7 +213,7 @@ curl -s https://www.<domaine>/robots.txt
 - `HTTP/2 200` et les en-têtes de sécurité (CSP, HSTS, X-Frame-Options).
 - Démo : `X-Robots-Tag: noindex` et `Disallow: /`. Lancement (`NEXT_PUBLIC_ALLOW_INDEXING=1`) : plus de `X-Robots-Tag`, `robots.txt` avec `Allow: /`.
 - Sur un téléphone : accueil, une fiche produit, connexion, une commande test (puis annulez-la dans l'admin), une demande de réparation.
-- Depuis un ordinateur, avec la base de recette : `npm run build && npm run test:e2e` (30 parcours : `e2e/parcours.spec.ts` et `e2e/securite.spec.ts`, données de test effacées à la fin).
+- Depuis un ordinateur, avec la base de recette : `npm run build && npm run test:e2e` (32 parcours : `e2e/parcours.spec.ts` et `e2e/securite.spec.ts`, données de test effacées à la fin).
 
 ## D. Le jour du lancement
 

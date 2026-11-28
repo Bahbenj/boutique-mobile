@@ -129,7 +129,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         )}
         variant="whatsapp"
         size="md"
-        className="mt-6 w-full max-sm:whitespace-normal"
+        className="mt-6 w-full max-sm:h-auto max-sm:min-h-11 max-sm:py-2.5 max-sm:whitespace-normal"
       >
         <IconWhatsApp size={18} />
         {soldOut ? t.product.askWhatsappSoldOut : t.product.askWhatsapp}
