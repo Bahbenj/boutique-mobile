@@ -51,6 +51,8 @@ Dans Supabase : **SQL Editor** → **New query**. Pour chaque fichier de `supaba
 33. `20261130003300_price_from.sql` (prix « à partir de » : un produit dont le prix dépend du modèle se commande sur WhatsApp, jamais en ligne ; titre du choix d'option, ex. « Modèle compatible » pour une coque)
 34. `20261130003400_fiche_boutique.sql` (fiche du client : mentions légales des CGV, adresse « Marché de N'Tabacoro », horaires « Toujours ouvert », paiement à la livraison réservé à Bamako ; seulement si ces réglages ont encore leur valeur d'exemple. WhatsApp, téléphones, frais de livraison et Orange Money ne sont pas touchés)
 35. `20261130003500_ban_date_finie.sql` (suspension d'un compte client : fin du ban dans 100 ans au lieu de `infinity`, que Supabase Auth ne sait pas lire : le client suspendu voit enfin « Ce compte est suspendu » ; les comptes déjà suspendus restent refusés ; droits inchangés)
+36. `20261130003600_fiche_suivi.sql` (réponses de suivi du client : frais d'exemple des zones à 0 et plus de livraison offerte (prix selon le quartier, confirmé sur WhatsApp), dimanche 9 h – 20 h, plus de lien Facebook, itinéraire Apple Plans et position exacte, plus de numéro Mobile Money d'exemple ; paiement à la livraison refusé pour une zone « région » (`orders_cod_region_guard`, `cod_not_in_region`) ; seulement si ces réglages ont encore leur valeur d'exemple)
+37. `20261130003700_price_on_request.sql` (« prix sur demande » : ni prix ni stock affichés, commande sur WhatsApp ; refusé en ligne comme le prix « à partir de »)
 
 Ouvrez le fichier, copiez tout son contenu, collez-le dans l'éditeur, cliquez sur **Run**. Vous devez obtenir « Success. No rows returned ».
 
@@ -60,27 +62,28 @@ Puis, pour le catalogue, faites de même avec `supabase/seed.sql`. Ce fichier pe
 
 ### Catalogue de la fiche client (30 novembre 2026)
 
-Le catalogue vient de la fiche remplie par le client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`, hors du dépôt) : **28 produits en vente** (smartphones, téléphones à touches, casques et écouteurs, chargeurs, coques…) et **4 masqués** en attendant sa réponse (montre Yesido IO22, loupe d'écran, casque ANC Yesido, casque ANC EP07). La source unique est `data/products.ts` ; `npm run seed:generate` en tire deux fichiers :
+Le catalogue vient de la fiche remplie par le client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`, hors du dépôt) : **30 produits en vente** (smartphones, téléphones à touches, casques et écouteurs, montre, chargeurs, coques, loupe…) et **2 masqués** (casques ANC Yesido et EP07 : le client vend désormais les modèles Hepu et P47). La montre Yesido IO22 et la loupe d'écran sont en vente en « prix sur demande » : sa fiche ne donne ni leur prix ni leur stock. La source unique est `data/products.ts` ; `npm run seed:generate` en tire deux fichiers :
 
 | Fichier | Pour | Comportement |
 | --- | --- | --- |
 | `supabase/seed.sql` (inclus dans `all-in-one.sql`) | une **nouvelle** installation | ajoute ce qui manque, ne modifie jamais un produit ou une catégorie existants |
 | `supabase/import-fiche-client.sql` | une base **déjà installée** (anciens produits d'exemple) | met à jour la base d'après la fiche, une seule fois |
 
-**Base déjà installée** : dans **SQL Editor**, collez d'abord **tout** `supabase/all-in-one.sql` → **Run** (migration 33 indispensable : sinon l'import s'arrête avec « Base pas à jour »), puis **tout** `supabase/import-fiche-client.sql` → **Run**. Le message « Fiche client importée : 28 produits en vente, 4 masqués » s'affiche dans l'onglet **Messages**.
+**Base déjà installée** : dans **SQL Editor**, collez d'abord **tout** `supabase/all-in-one.sql` → **Run** (migrations 33 à 37 ; sans elles l'import s'arrête avec « Base pas à jour »), puis **tout** `supabase/import-fiche-client.sql` → **Run**. Le message « Fiche client importée : 30 produits en vente, 2 masqués » s'affiche dans l'onglet **Messages** (« Mise à jour de suivi appliquée » sur une base déjà importée en version 1).
 
 Ce que fait l'import, dans une seule transaction (en cas d'erreur, rien n'est appliqué) :
 
 - **upsert par slug** : un produit déjà en base (ex. `casque-bluetooth-super-bass`) reçoit le nom, le prix, le stock, les couleurs, les options, les points forts, les caractéristiques et la catégorie de la fiche ; sinon il est créé. Les **photos**, le fond des photos, la pastille, la livraison offerte, « Mis en avant » et « Nouveau » déjà réglés dans l'admin sont **gardés**. Une promo de l'admin encore inférieure au nouveau prix est gardée, sinon retirée ;
 - montre, loupe et les deux casques ANC : **masqués**, jamais supprimés ;
 - anciens exemples génériques (`smartphone-samsung`, `smartphone-tecno`) : **supprimés s'ils n'ont jamais été commandés**, sinon seulement masqués (les commandes gardent leur lien) ;
-- nouvelle catégorie « Téléphones à touches », placée après Smartphones ; les catégories qui n'ont plus aucun produit en vente (Montres connectées, Gadgets) sont **masquées** ;
+- nouvelle catégorie « Téléphones à touches », placée après Smartphones ; une catégorie qui n'a plus aucun produit en vente est **masquée** ;
+- **version 2** (réponses de suivi) : sur une base déjà importée, seulement des ajouts ciblés : montre et loupe réaffichées en « prix sur demande » (prix et stock en base gardés), catégories Montres et Gadgets réaffichées, « Garantie et retour : 24 h » ajouté aux accessoires ;
 - chaque changement de stock est inscrit dans **Admin → Stock → Historique** (« Ajustement », motif « Fiche client du 30/11/2026 ») ;
 - le numéro WhatsApp et les frais de livraison ne sont **pas** touchés.
 
 **Rejouable** : l'import pose le marqueur `import_fiche_client` (table `settings`). Un second passage ne modifie plus rien (« Fiche client déjà importée »), pour ne jamais écraser le stock vendu ni un prix changé depuis dans l'admin. Pour le réappliquer volontairement (fiche corrigée, avant toute vente) : `delete from public.settings where key = 'import_fiche_client';` puis relancez-le.
 
-Vérification : `select slug, price, stock, is_active, variants ->> 'price_from' as des from public.products order by created_at;` liste les 28 produits en vente, dont `verre-trempe` (500, `true`) et `samsung-galaxy-a07-128go` (75000, stock 4).
+Vérification : `select slug, price, stock, is_active, variants ->> 'price_from' as des from public.products order by created_at;` liste les 30 produits en vente, dont `verre-trempe` (500, `true`) et `samsung-galaxy-a07-128go` (75000, stock 4) ; `select value from public.settings where key = 'import_fiche_client';` montre `"version": 2`.
 
 Les produits sans photo du client gardent un **visuel provisoire** (`/photos/provisoire/…svg`) à remplacer depuis l'admin (liste dans `A-FAIRE-AVANT-LANCEMENT.md`).
 
@@ -142,7 +145,7 @@ Le résultat doit indiquer « 1 row ». Pour retirer l'accès : `delete from pub
 
 ## 5. Vérifier
 
-Ouvrez `/admin` : la page de connexion s'affiche. Connectez-vous : **Admin → Produits** liste 32 produits, dont 28 en vente, et **Admin → Catégories** 7 catégories (Smartphones, Téléphones à touches, Écouteurs et casques, Chargeurs et câbles, Coques et protections, plus Montres connectées et Gadgets masquées). Le tableau de bord indique 0 commande.
+Ouvrez `/admin` : la page de connexion s'affiche. Connectez-vous : **Admin → Produits** liste 32 produits, dont 30 en vente, et **Admin → Catégories** 7 catégories visibles (Smartphones, Téléphones à touches, Écouteurs et casques, Montres connectées, Chargeurs et câbles, Coques et protections, Gadgets). Le tableau de bord indique 0 commande.
 
 Puis :
 
@@ -283,7 +286,8 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
    union all select 'prix « à partir de » (migration 33)', to_regprocedure('public.orders_price_from_guard()') is not null
    union all select 'mentions légales (migration 34)', (select value -> 'legal' ->> 'rccm' <> '' from public.settings where key = 'store')
    union all select 'aucun ban illisible (migration 35)', not exists (select 1 from auth.users where banned_until = 'infinity')
-   union all select '28 produits en vente ou plus', (select count(*) from public.products where is_active) >= 28;
+   union all select 'refus du paiement à la livraison en région (migration 36)', to_regprocedure('public.orders_cod_region_guard()') is not null
+   union all select '30 produits en vente ou plus', (select count(*) from public.products where is_active) >= 30;
    ```
 3. Vérifiez votre compte admin (votre e-mail doit apparaître) :
    ```sql
@@ -294,7 +298,7 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
 ### B. Application
 
 4. Dans `.env.local`, les trois clés Supabase sont remplies (dont `SUPABASE_SERVICE_ROLE_KEY` : sans elle, demandes de réparation, codes promo, limites anti-robots et suppression de compte ne fonctionnent pas). Arrêtez puis relancez `npm run dev` : le site relit alors la base au lieu du catalogue de secours.
-5. Ouvrez `/boutique` : 28 produits. Dans **Admin → Produits**, changez le prix du casque P47 (2 500 → 2 600), enregistrez, rechargez la fiche produit sur le site : le nouveau prix s'affiche. Remettez 2 500.
+5. Ouvrez `/boutique` : 30 produits. Dans **Admin → Produits**, changez le prix du casque P47 (2 500 → 2 600), enregistrez, rechargez la fiche produit sur le site : le nouveau prix s'affiche. Remettez 2 500.
 
 ### B bis. Comptes clients (sur un téléphone, en navigation privée)
 

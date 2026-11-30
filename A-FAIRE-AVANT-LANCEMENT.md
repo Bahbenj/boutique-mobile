@@ -1,49 +1,66 @@
 # À faire avant le lancement
 
-État au 30 novembre 2026, après l'import de la fiche remplie par le client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`, hors du dépôt). Presque tout se règle **dans l'admin**, sans toucher au code. Classé par importance.
+État au 30 novembre 2026 au soir, après la fiche du client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`) et ses réponses de suivi. Le code est à jour ; il reste surtout **des actions sur Supabase et l'hébergement**, et **des informations à demander au client**. Presque tout le reste se règle dans l'admin, sans toucher au code.
 
-## 0. Mise à jour de la base (une fois)
+## 0. À faire sur Supabase et l'hébergement
 
-Dans Supabase → **SQL Editor** : coller **tout** `supabase/all-in-one.sql` → **Run** (migrations 33 à 35 ; la 35 corrige le message des comptes suspendus), puis **tout** `supabase/import-fiche-client.sql` → **Run**. Sans cela, le site en ligne garde l'ancien catalogue d'exemple. Détails : `supabase/README.md`, section « Catalogue de la fiche client ».
+| # | Quoi | Comment |
+| --- | --- | --- |
+| 1 | **Mettre la base à jour** (migrations 33 à 37 et catalogue) | Supabase → SQL Editor : coller **tout** `supabase/all-in-one.sql` → Run, puis **tout** `supabase/import-fiche-client.sql` → Run. Message attendu : « Fiche client importée : 30 produits en vente, 2 masqués » (ou « Mise à jour de suivi appliquée » sur une base déjà importée). Sans cela, le site en ligne garde l'ancien catalogue, la livraison « offerte » et le paiement à la livraison en région. Détails : `supabase/README.md`. |
+| 2 | **Vérifier les comptes suspendus** après la migration 35 | `select count(*) from auth.users where banned_until = 'infinity';` doit donner 0 ; le test e2e « compte suspendu » passe alors. |
+| 3 | **Domaine définitif et hébergement** | `NEXT_PUBLIC_SITE_URL`, `config/site.ts → url` (encore `https://www.example.com`). Fiche : « .com, .org, .ml » sans nom choisi, formule non choisie, « besoin de conseil ». Voir `DEPLOIEMENT.md`, section D. |
+| 4 | **Variables de lancement** | `NEXT_PUBLIC_ALLOW_INDEXING=1`, sans `NEXT_PUBLIC_DEMO_BANNER` (la pastille « Version de démonstration » chevauche un peu le logo à 360 px). |
+| 5 | **Réglages Auth** | `supabase/README.md`, section 6 bis (SMTP, Google, URL, Multi-Factor TOTP activé). |
+| 6 | **Test de la session de 12 heures** | Seul e2e ignoré : demande `supabase/tests/e2e-horloge.sql` sur un projet Supabase de test. |
+| 7 | **Sauvegardes** | Hebdomadaires, et un premier essai de restauration (`deploy/sauvegarde/LISEZMOI.md`). |
+| 8 | **Commandes de test** | Annuler puis effacer (README Supabase, section 7 H). |
 
-## 1. Bloquant
+## 1. À demander au client (par WhatsApp)
 
-| # | Quoi | Où | État actuel |
-| --- | --- | --- | --- |
-| 1 | **Numéro WhatsApp** qui reçoit les commandes et les réparations | Admin → Paramètres → Boutique | Le client a écrit `63 51 55 82`, déjà celui du site. **À confirmer avant toute modification.** |
-| 2 | **Frais de livraison par zone** (16 zones) | Admin → Paramètres → Livraison | Non fournis (le client a seulement écrit « Toutes les communes », « Toutes les régions ») : tarifs d'exemple de 1 500 à 10 000 FCFA. |
-| 3 | **Livraison offerte dès 100 000 FCFA ?** | Admin → Paramètres → Livraison | Réponse du client : « Livraison est payante ». Le seuil de 100 000 FCFA est encore actif : le retirer s'il le confirme. Même question pour le **Casque Super Bass** (« Livraison offerte » et pastille « Promo », venus d'une ancienne affiche). |
-| 4 | **Validation des textes légaux** (CGV hors mentions légales, retours et garantie, confidentialité) puis retrait du bandeau | `app/(site)/cgv`, `retours-garantie`, `confidentialite`, `components/sections/LegalPage.tsx` | Mentions légales (entreprise individuelle, RCCM, NIF) **fournies et affichées**. La partie 7 de la fiche (durée de garantie et de retour par type de produit) est **vide** : la page Retours et garantie garde « 7 jours » et renvoie à la garantie de chaque fiche produit. |
-| 5 | **Domaine définitif et hébergement** | `NEXT_PUBLIC_SITE_URL`, `config/site.ts → url` (encore `https://www.example.com`) | Fiche : « .com », « .org », « .ml » sans nom de domaine, formule d'hébergement non choisie, « besoin de conseil ». Carte Mastercard Orange Mali disponible. Voir `DEPLOIEMENT.md`, section D. |
+### Bloquant pour vendre
 
-## 2. Important : visible par tous les clients
+| # | Question | État sur le site |
+| --- | --- | --- |
+| 9 | **Prix et stock de la montre Yesido IO22 et de la loupe d'écran** (en vente, mais absents de sa fiche) | Affichées « Prix sur demande », sans stock, commande sur WhatsApp seulement. Avec un prix et un stock : Admin → Produits → la fiche, saisir le prix et le stock, couper « Prix sur demande ». |
+| 10 | **Numéro Orange Money** (paiement des commandes en région) | Mode Orange Money désactivé, sans numéro. En région, la page Commande explique le paiement après dépôt du colis et envoie la commande sur WhatsApp. Avec le numéro : Admin → Paramètres → Paiement, saisir puis activer (la commande en région redevient possible en ligne, par Orange Money). |
+| 11 | **Grille de livraison** (prix selon le quartier) | Aucun montant affiché : « Livraison payante, le prix dépend de votre quartier, confirmé avec vous sur WhatsApp avant l'envoi ». Frais des zones à 0 : **ne saisir aucun frais** dans Admin → Paramètres → Livraison tant que le client ne veut pas d'affichage (un frais saisi s'afficherait et serait facturé). |
+| 12 | **Prix par modèle** des produits « à partir de » (écouteurs sans fil 3 000 à 10 000, écouteurs toutes marques, chargeurs Hepu / Hoyando / Super, câble 3 têtes, batteries externes, verre trempé) | Affichés « dès … », commandés sur WhatsApp. Avec la liste des modèles et prix : options dans la fiche produit, ils deviennent commandables en ligne. |
+| 13 | **Délai d'échange des smartphones neufs** (et durée de garantie de la partie 7 de la fiche) | Accessoires et téléphones d'occasion : 24 h (confirmé, affiché). Smartphones neufs : garantie de chaque fiche (1 mois, 3 mois ou sans) ; le « 7 jours » a été retiré, la page dit « contactez-nous ». |
+| 14 | **Validation des textes légaux** (CGV hors mentions légales, Retours et garantie, Confidentialité) | Bandeau « texte type » encore affiché ; confidentialité : durées, hébergeur, déclaration APDP. |
 
-| # | Quoi | Où | État actuel |
-| --- | --- | --- | --- |
-| 6 | **Photos déjà envoyées par WhatsApp** (fiche : « Photo réelle envoyée : oui ») | Admin → Produits → la fiche → Photos | À récupérer et déposer : Casque Super Bass, Écouteurs sans fil, Casque P47, Chargeur 45 W pour iPhone, Chargeur original Type-C, Écouteurs à conduction d'air, Station 3 en 1, Mini batterie porte-clés (ces trois derniers ont déjà une photo du client, à remplacer si la nouvelle est meilleure). |
-| 7 | **Photos manquantes** : 27 produits sur 32 n'ont qu'un dessin provisoire (sans texte, pictogramme du rayon) | Admin → Produits → la fiche → Photos | La fiche PDF du client ne contient **aucune photo** (vérifié : ni image ni pièce jointe) ; détail et demande au client dans la section « Photos à demander » ci-dessous. |
-| 8 | **Photo des Écouteurs à conduction d'air** | Admin → Produits | La photo actuelle montre un modèle **noir**, la fiche annonce du **blanc** à 4 000 FCFA (l'ancien prix d'exemple était 15 000) : même produit ? |
-| 9 | **Photos des catégories** | Admin → Catégories | Smartphones, Téléphones à touches, Coques et protections : dessins provisoires (une photo de rayon en magasin suffit). |
-| 10 | **Horaires** | Admin → Paramètres → Boutique | « Tous les jours · Toujours ouvert » d'après la fiche, à confirmer ; ligne « dimanche et jours fériés » vide. |
-| 11 | **Second numéro, e-mail, réseaux** | Admin → Paramètres → Boutique | Vides dans la fiche : le site garde `74 05 86 18`, l'e-mail Gmail actuel, Facebook et TikTok. Instagram : aucun. |
-| 12 | **Épingle Google Maps** | Admin → Paramètres → Boutique | Vide dans la fiche : la carte montre le quartier, l'adresse affichée est « Marché de N'Tabacoro, Bamako ». |
-| 13 | **Orange Money** | Admin → Paramètres → Paiement | Utilisé par le client, **numéro à venir** : à saisir puis activer (l'admin refuse l'activation sans vrai numéro). |
-| 14 | **Paiement en région** | Admin → Paramètres → Paiement (texte), FAQ, CGV | Fiche : paiement à la livraison accepté « sauf les régions ». Le site l'**indique** (texte du paiement à la livraison, FAQ, CGV) mais ne le **bloque pas** : un client en région peut encore choisir le paiement à la livraison. À décider avec le client une fois Orange Money actif. |
-| 15 | **Visuels de l'accueil et de la page Réparation** | `data/home.ts` (code) | 5 photos de banque d'images (Unsplash) à remplacer par des photos de la boutique (partie 8 de la fiche : rien coché). |
+### Coordonnées et présentation
+
+| # | Question | État sur le site |
+| --- | --- | --- |
+| 15 | **E-mail de la boutique** | L'adresse Gmail actuelle reste affichée. |
+| 16 | **Facebook / Instagram** : vraiment aucune page ? | Aucune icône affichée (réponse du client) ; TikTok `@mobile__empire` affiché. |
+| 17 | **Épingle du plan** | Le lien Apple Plans fourni fonctionne (vérifié) mais s'appelle « Position d'Ousmane Diarra », à Kati : proposer une épingle au nom de Mobile Empire. La carte du site utilise sa position (12.558590, -7.854281). |
+| 18 | **Second numéro** `74 05 86 18` | Toujours affiché (affiche du client) ; à confirmer ou retirer. |
+| 19 | **Horaires** | Lundi – samedi « Toujours ouvert » (fiche), dimanche 9 h – 20 h (confirmé). Jours fériés ? |
+| 20 | **Casque Super Bass** : pastille « Promo » encore valable ? | Vient d'une ancienne affiche ; sa « livraison offerte » a été retirée. |
+| 21 | **Casques ANC Yesido et EP07** | Masqués (consigne du client : Hepu et P47 sont les modèles actuels). |
+| 22 | **« Blanc sale » du Tecno Spark 40** | Affiché « Blanc cassé ». |
+| 23 | **Chargeur 45 W pour iPhone, chargeur original Type-C, batteries Tecno / Itel / Samsung** : d'origine ou compatibles ? | Noms repris de la fiche, sans marque dans le champ « Marque ». |
+| 24 | **Caractéristiques** des autres téléphones | Seules celles du Galaxy A07 et du Tecno Pop 20 sont publiées. |
+| 25 | **Logo d'origine** (fichier plus grand ou vectoriel) | Le logo 3D est en place ; son motif fait 130 px, donc l'icône de 512 px est un peu douce. |
+| 26 | **Page À propos**, **témoignages**, **vidéos de réparation** (le client a répondu « oui ») | Sections prêtes, contenus à fournir. |
+| 27 | **Validation finale de la fiche** (partie 10 : nom, date, signature) | — |
 
 ## Photos à demander au client
 
-À demander sur WhatsApp, **une photo par produit, de face, sur fond clair et uni, bien nette** (2 ou 3 de plus si possible : dos, côté, dans la boîte). Un fichier par produit, avec son nom en légende. Aucune photo trouvée sur Internet n'est utilisée. À déposer dans **Admin → Produits → la fiche → Photos** : le dessin provisoire disparaît dès la première photo.
+À demander sur WhatsApp, **une photo par produit, de face, sur fond clair et uni, bien nette** (2 ou 3 de plus si possible : dos, côté, dans la boîte), un fichier par produit avec son nom en légende. La fiche PDF ne contenait **aucune photo** (vérifié : ni image ni pièce jointe) ; aucune photo trouvée sur Internet n'est utilisée. À déposer dans **Admin → Produits → la fiche → Photos** : le dessin provisoire (sans texte) disparaît dès la première photo.
 
 | Produit | Photos aujourd'hui | À demander |
 | --- | --- | --- |
+| **Montre connectée Yesido IO22** (en vente) | 1 (photo du client, deux montres) | une photo du modèle vendu, fond clair |
+| **Loupe d'écran** (en vente) | 0 (dessin) | la loupe, de face et dépliée |
 | Samsung Galaxy A07 128 Go | 0 (dessin) | le téléphone, de face et de dos (couleur reçue) |
 | Samsung Galaxy A07 64 Go | 0 (dessin) | noir et gris, de face et de dos |
 | Samsung Galaxy A17 | 0 (dessin) | de face et de dos |
 | Samsung Galaxy A16 | 0 (dessin) | de face et de dos |
 | Samsung Galaxy Z Fold 8 | 0 (dessin) | plié et déplié |
 | Tecno Pop 20 | 0 (dessin) | noir et gris, de face et de dos |
-| Tecno Spark 40 | 0 (dessin) | « blanc sale » et gris (confirme aussi le nom du coloris) |
+| Tecno Spark 40 | 0 (dessin) | « blanc sale » et gris |
 | Itel T5606, Itel 2167, Itel 2160, Tecno T302, Tecno T528 | 0 (dessin) | chaque modèle de face (5 photos) |
 | Casque Bluetooth Super Bass | 0 (dessin) | noir et orange (marqué « envoyée » dans la fiche : à retrouver dans WhatsApp) |
 | Casque Bluetooth Hepu | 0 (dessin) | le casque noir |
@@ -58,50 +75,14 @@ Dans Supabase → **SQL Editor** : coller **tout** `supabase/all-in-one.sql` →
 | Coques Samsung Galaxy | 0 (dessin) | une coque, idéalement posée sur le téléphone |
 | Coques Tecno | 0 (dessin) | les 4 couleurs |
 | Verre trempé toutes marques | 0 (dessin) | le verre dans son emballage |
-| Écouteurs à conduction d'air | 1 (photo client, modèle **noir**) | le modèle **blanc** vendu à 4 000 FCFA |
+| Écouteurs à conduction d'air | 1 (photo client, modèle **noir**) | le modèle **blanc** vendu à 4 000 FCFA (même produit ?) |
 | Station de charge 3 en 1, Mini batterie porte-clés | 1 (photo client) | une photo plus grande sur fond clair (actuelles : 600 à 800 px) |
-| *Masqués* : Casque ANC EP07, Loupe d'écran | 0 (dessin) | seulement s'ils sont remis en vente |
-| *Masqués* : Casque ANC Yesido, Montre Yesido IO22 | 1 (photo client) | — |
+| Photos des catégories Smartphones, Téléphones à touches, Coques et protections | dessin | une photo de rayon en magasin |
+| Accueil et page Réparation | 5 photos de banque d'images (Unsplash) | photos de la boutique, de l'atelier, de l'équipe |
+| *Masqués* : casques ANC Yesido et EP07 | 1 et 0 | seulement s'ils sont remis en vente |
 
 Une photo qui ne se charge plus (fichier supprimé, lien erroné) est remplacée automatiquement par un visuel neutre : le site n'affiche jamais d'image cassée.
 
-## 3. Questions au client sur le catalogue
+## 2. Fait (30 novembre 2026)
 
-| # | Question | État sur le site |
-| --- | --- | --- |
-| 16 | **Montre Yesido IO22** (25 000 FCFA) et **Loupe d'écran** : toujours en vente ? | Masquées (catégories Montres et Gadgets masquées aussi). Réafficher : Admin → Produits, interrupteur « En vente », puis Admin → Catégories. |
-| 17 | **Casque ANC Yesido** et **Casque ANC EP07** : absents de la fiche, et la question « même produit ou deux ? » est restée sans réponse. | Masqués, jamais supprimés. |
-| 18 | **Prix « à partir de »** (Écouteurs sans fil 3 000 à 10 000, Écouteurs toutes marques, Chargeurs Hepu / Hoyando / Super, Câble 3 têtes, Batteries externes, Verre trempé) : quel prix pour quel modèle ? | Affichés « dès … » et commandés **sur WhatsApp seulement** (le montant d'une commande en ligne ne peut pas être corrigé ensuite). Avec la liste des modèles et leurs prix, ils deviennent commandables en ligne (options dans la fiche produit). |
-| 19 | **Coques** : stock par modèle ? Couleurs des coques Samsung ? | Coques Samsung : 30 au total, « couleur selon arrivage ». Coques Tecno : 70 au total, 4 couleurs. Le client choisit son modèle sur la fiche. |
-| 20 | **Tecno Spark 40** : « blanc sale » | Affiché « Blanc cassé » : confirmer le nom du coloris. |
-| 21 | **Chargeur 45 W pour iPhone**, **Chargeur original Type-C**, **Batteries externes Tecno / Itel / Samsung** : produits d'origine de la marque ou compatibles ? | Noms repris de la fiche, sans marque dans le champ « Marque ». |
-| 22 | **Caractéristiques** des autres téléphones (A17, A16, Z Fold 8, Spark 40, téléphones à touches) | Aucune fiche technique : seules celles du Galaxy A07 et du Tecno Pop 20 ont été écrites par le client. Celles du Z Fold 8 (partie 1 de la fiche) n'ont pas été reprises. |
-| 23 | **Smartphones d'occasion** | Aucun dans la fiche : aucun sur le site. |
-
-## 4. Réparation
-
-| # | Question | État sur le site |
-| --- | --- | --- |
-| 24 | **Diagnostic à 2 000 FCFA** : payant dans tous les cas, ou déduit du prix de la réparation ? | « Diagnostic : 2 000 FCFA » affiché, sans rien promettre de plus (`data/repairs.ts`). |
-| 25 | **Garantie de l'écran « selon les modèles »** : lesquels ? Durée de la garantie « avec garantie » (déblocage, transfert) ? | Affiché tel quel. |
-| 26 | **Vidéos de réparation** (le client a répondu « oui ») | `data/home.ts → repairVideos` : à déposer quand il les envoie. |
-
-## 5. À compléter ensuite
-
-| # | Quoi | Où |
-| --- | --- | --- |
-| 27 | **Logo en haute définition** (fichier d'origine, idéalement vectoriel SVG) : le logo actuel est retravaillé à partir d'une image JPEG | `public/brand/` puis `node scripts/logo-variants.mjs` |
-| 28 | **Image de partage** : une image provisoire est générée (logo, slogan, quartier). Une photo de la boutique ou de l'équipe serait plus parlante | remplacer `app/opengraph-image.tsx` par `app/opengraph-image.jpg` (1 200 × 630) |
-| 29 | **Page À propos** : histoire de la boutique, équipe (prénoms, photo), sans rien inventer | `app/(site)/a-propos/page.tsx` |
-| 30 | **Libellés des services** et conditions repris de Facebook, à valider | `data/home.ts` |
-| 31 | **Premiers avis clients** (témoignages) : la section reste masquée tant qu'il n'y en a aucun | Admin → Avis clients |
-| 32 | **oumistore.com** : que représente ce site ? (question restée vide) | — |
-| 33 | **Validation finale** de la fiche (partie 10 : nom, date, signature) | — |
-
-## Côté technique (une fois, au lancement)
-
-- Supabase : `supabase/all-in-one.sql` puis `supabase/import-fiche-client.sql` (section 0), puis les réglages de `supabase/README.md`, section 6 bis (SMTP, Google, URL, **Multi-Factor TOTP activé**).
-- Chaque membre de l'équipe : première connexion = activation de la double authentification (Google Authenticator), puis **un second appareil** dans Mon compte.
-- Variables : `NEXT_PUBLIC_ALLOW_INDEXING=1`, sans `NEXT_PUBLIC_DEMO_BANNER` (`DEPLOIEMENT.md`, section D).
-- Sauvegardes hebdomadaires et premier essai de restauration (`deploy/sauvegarde/LISEZMOI.md`).
-- Annuler puis effacer les commandes de test (README Supabase, section 7 H).
+Catalogue de la fiche (30 produits en vente, 2 masqués, import rejouable) ; prix « à partir de » et « sur demande » commandés sur WhatsApp ; tarifs de réparation, diagnostic 2 000 FCFA payant même sans réparation ; mentions légales (entreprise individuelle, RCCM, NIF) ; adresse « Marché de N'Tabacoro » ; WhatsApp 63 51 55 82 ; livraison sans montant ni gratuité ; pas de paiement à la livraison en région (bloqué aussi en base) ; garantie et retour 24 h des accessoires ; dimanche 9 h – 20 h ; sans Facebook ni Instagram ; itinéraire Apple Plans ; plus aucun numéro de démo ; logo 3D (en-tête, icônes, image de partage) ; suspension de compte lisible par Supabase ; zones tactiles de 44 px et aucun texte coupé à 360 px. Aucune mention d'oumistore.com sur le site.
