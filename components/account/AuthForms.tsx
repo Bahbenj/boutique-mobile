@@ -116,7 +116,7 @@ function PasswordField({ name = "password", label, autoComplete, error }: { name
   return (
     <div>
       <Field label={label} name={name} type={show ? "text" : "password"} autoComplete={autoComplete} required error={error} />
-      <button type="button" onClick={() => setShow((s) => !s)} className="mt-1 min-h-9 text-xs font-semibold text-muted hover:text-fg">
+      <button type="button" onClick={() => setShow((s) => !s)} className="mt-1 min-h-11 text-xs font-semibold text-muted hover:text-fg">
         {show ? "Masquer le mot de passe" : "Afficher le mot de passe"}
       </button>
     </div>
@@ -142,7 +142,7 @@ export function LoginPanel({ next }: { next: string }) {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={cn("h-10 flex-1 rounded-full text-sm font-semibold", tab === k ? "bg-surface text-fg shadow-soft" : "text-muted hover:text-fg")}
+            className={cn("h-11 flex-1 rounded-full text-sm font-semibold", tab === k ? "bg-surface text-fg shadow-soft" : "text-muted hover:text-fg")}
           >
             {label}
           </button>
@@ -168,7 +168,7 @@ function PasswordLogin({ next }: { next: string }) {
         </div>
       )}
       <Submit pendingLabel="Connexion…">Se connecter</Submit>
-      <Link href={`/compte/mot-de-passe-oublie?next=${encodeURIComponent(next)}`} className="justify-self-center text-sm font-semibold text-accent underline-offset-4 hover:underline">
+      <Link href={`/compte/mot-de-passe-oublie?next=${encodeURIComponent(next)}`} className="inline-flex min-h-11 items-center justify-self-center text-sm font-semibold text-accent underline-offset-4 hover:underline">
         Mot de passe oublié&nbsp;?
       </Link>
     </form>

@@ -26,16 +26,17 @@ export const siteConfig = {
   currency: "XOF", // franc CFA (UEMOA), sans décimales
   currencyLabel: "FCFA",
   /**
-   * Logo fourni par le client (public/brand/, générés par
-   * `node scripts/logo-variants.mjs` depuis logo-mobile-empire-bleu.jpg).
-   * `onDark` : texte blanc, bleu conservé, fond transparent (site sombre) ;
-   * `onLight` : version d'origine, texte noir sur blanc (bon de livraison).
-   * Les versions `*Compact` (nom + sous-titre seuls) servent aux petites
-   * tailles, où les éclairs rendraient le nom illisible. null = logo texte.
+   * Logo du client (public/brand/).
+   * `onDark` : logo 3D sur fond noir (logo-mobile-empire.jpg, 30/11/2026), variantes de
+   * `node scripts/logo-3d.mjs` : logo entier (pied de page) et nom + sous-titre (en-tête,
+   * ~40 px), bords fondus dans le fond sombre, logo lui-même inchangé.
+   * `onLight` : ancien logo, texte noir sur blanc, pour l'impression (bon de livraison :
+   * le logo 3D y imprimerait un rectangle noir) ; variantes de `node scripts/logo-variants.mjs`.
+   * Les versions `*Compact` servent aux petites tailles. null = logo texte.
    */
   logo: {
-    onDark: "/brand/logo-mobile-empire-clair.png" as string | null,
-    onDarkCompact: "/brand/logo-mobile-empire-clair-horizontal.png" as string | null,
+    onDark: "/brand/logo-mobile-empire-3d-embleme.webp" as string | null,
+    onDarkCompact: "/brand/logo-mobile-empire-3d-entete.webp" as string | null,
     onLight: "/brand/logo-mobile-empire-bleu.png" as string | null,
     onLightCompact: "/brand/logo-mobile-empire-bleu-horizontal.png" as string | null,
   },

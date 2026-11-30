@@ -105,7 +105,7 @@ export default async function ProductPage({ params }: PageProps<"/produit/[slug]
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-14 [&>*]:min-w-0">
-        <ProductGallery images={product.images} soldOut={product.stock <= 0} imageBg={product.imageBg} />
+        <ProductGallery images={product.images} soldOut={!product.priceOnRequest && product.stock <= 0} imageBg={product.imageBg} />
 
         <div>
           <p className="text-sm font-semibold text-muted">{product.brand}</p>

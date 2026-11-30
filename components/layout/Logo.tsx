@@ -22,7 +22,11 @@ type LogoProps = {
 };
 
 /** Dimensions intrinsèques des fichiers (ratio pour next/image). */
-const intrinsic = { compact: { width: 869, height: 153 }, full: { width: 893, height: 485 } };
+/** Dimensions des fichiers (thème sombre : logo 3D ; clair : ancien logo, impression). */
+const intrinsic = {
+  dark: { compact: { width: 763, height: 160 }, full: { width: 900, height: 564 } },
+  light: { compact: { width: 869, height: 153 }, full: { width: 893, height: 485 } },
+};
 
 export function Logo({ className, variant = "dark", size = "compact", href = "/", priority = false, imgClassName }: LogoProps) {
   const { logo } = siteConfig;
@@ -33,10 +37,10 @@ export function Logo({ className, variant = "dark", size = "compact", href = "/"
     <Image
       src={src}
       alt={siteConfig.name}
-      {...intrinsic[size]}
+      {...intrinsic[variant][size]}
       preload={priority}
       sizes={size === "compact" ? "200px" : "320px"}
-      className={imgClassName ?? (size === "compact" ? "h-7 w-auto sm:h-8" : "h-auto w-56")}
+      className={imgClassName ?? (size === "compact" ? "h-10 w-auto" : "h-auto w-56")}
     />
   ) : (
     <LogoMark variant={variant} />
