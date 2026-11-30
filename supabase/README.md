@@ -50,6 +50,7 @@ Dans Supabase : **SQL Editor** → **New query**. Pour chaque fichier de `supaba
 32. `20261128003200_staff_login_journal.sql` (journal des connexions à l'admin)
 33. `20261130003300_price_from.sql` (prix « à partir de » : un produit dont le prix dépend du modèle se commande sur WhatsApp, jamais en ligne ; titre du choix d'option, ex. « Modèle compatible » pour une coque)
 34. `20261130003400_fiche_boutique.sql` (fiche du client : mentions légales des CGV, adresse « Marché de N'Tabacoro », horaires « Toujours ouvert », paiement à la livraison réservé à Bamako ; seulement si ces réglages ont encore leur valeur d'exemple. WhatsApp, téléphones, frais de livraison et Orange Money ne sont pas touchés)
+35. `20261130003500_ban_date_finie.sql` (suspension d'un compte client : fin du ban dans 100 ans au lieu de `infinity`, que Supabase Auth ne sait pas lire : le client suspendu voit enfin « Ce compte est suspendu » ; les comptes déjà suspendus restent refusés ; droits inchangés)
 
 Ouvrez le fichier, copiez tout son contenu, collez-le dans l'éditeur, cliquez sur **Run**. Vous devez obtenir « Success. No rows returned ».
 
@@ -281,6 +282,7 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
    union all select 'comptes clients (admin)', to_regprocedure('public.admin_customer_accounts_list(text, text, boolean, boolean, boolean, text, integer, integer)') is not null
    union all select 'prix « à partir de » (migration 33)', to_regprocedure('public.orders_price_from_guard()') is not null
    union all select 'mentions légales (migration 34)', (select value -> 'legal' ->> 'rccm' <> '' from public.settings where key = 'store')
+   union all select 'aucun ban illisible (migration 35)', not exists (select 1 from auth.users where banned_until = 'infinity')
    union all select '28 produits en vente ou plus', (select count(*) from public.products where is_active) >= 28;
    ```
 3. Vérifiez votre compte admin (votre e-mail doit apparaître) :

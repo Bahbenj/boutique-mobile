@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
-import { E2E, adminSignIn, createUser, passwordKey, runId, service, type TestUser } from "./fixtures";
+import { E2E, adminSignIn, createUser, formAlert, passwordKey, runId, service, type TestUser } from "./fixtures";
 import { totp } from "./totp";
 
 /**
@@ -61,9 +61,11 @@ const denied = (r: { error: { code?: string; message: string } | null }) => {
 
 async function passwordOnly(page: Page, user: TestUser) {
   await page.goto("/admin/login");
-  await page.getByLabel("E-mail").fill(user.email);
-  await page.getByLabel("Mot de passe", { exact: true }).fill(E2E.password);
-  await page.getByRole("button", { name: "Se connecter" }).click();
+  // Éléments visibles seulement : Next garde la page précédente cachée dans le DOM
+  // (même formulaire) après une navigation, ce qui doublerait chaque champ
+  await page.getByLabel("E-mail").filter({ visible: true }).fill(user.email);
+  await page.getByLabel("Mot de passe", { exact: true }).filter({ visible: true }).fill(E2E.password);
+  await page.getByRole("button", { name: "Se connecter" }).filter({ visible: true }).click();
 }
 
 test("double authentification : activation imposée, puis code à chaque connexion ; sans code, aucune page", async ({ browser }) => {
@@ -188,13 +190,18 @@ test("5 codes faux : blocage de 15 minutes, même avec le bon code et une sessio
   const wrong = totp(seller.secret!) === "000000" ? "111111" : "000000";
   for (let i = 1; i <= 5; i++) {
     await v.getByLabel("Code à 6 chiffres").fill(wrong);
-    await v.getByRole("button", { name: "Valider" }).click();
-    await expect(v.getByRole("alert")).toContainText(i < 5 ? /Code incorrect/ : /Trop d'essais : accès bloqué jusqu'à/);
+    // Attendre la réponse du serveur : dès le 2e essai, « Code incorrect » est déjà affiché
+    // et l'assertion passerait avant que l'essai soit compté
+    await Promise.all([
+      v.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/admin/login/code")),
+      v.getByRole("button", { name: "Valider" }).click(),
+    ]);
+    await expect(formAlert(v)).toContainText(i < 5 ? /Code incorrect/ : /Trop d'essais : accès bloqué jusqu'à/);
   }
   await v.reload();
   await v.getByLabel("Code à 6 chiffres").fill(totp(seller.secret!));
   await v.getByRole("button", { name: "Valider" }).click();
-  await expect(v.getByRole("alert")).toContainText(/Trop d'essais/);
+  await expect(formAlert(v)).toContainText(/Trop d'essais/);
   expect((await opened.rpc("is_staff")).data, "l'autre session perd l'accès pendant le blocage").toBe(false);
   await sb.rpc("staff_auth_succeeded", { p_kind: "code", p_client: seller.id });
   expect((await opened.rpc("is_staff")).data).toBe(true);
@@ -206,7 +213,7 @@ test("mot de passe admin : 5 erreurs pour un e-mail → blocage", async ({ brows
   const v = await newPage(browser);
   for (let i = 1; i <= 5; i++) {
     await passwordOnly(v, { id: "", email });
-    await expect(v.getByRole("alert")).toContainText(i < 5 ? /E-mail ou mot de passe incorrect/ : /Accès bloqué|Trop d'essais/);
+    await expect(formAlert(v)).toContainText(i < 5 ? /E-mail ou mot de passe incorrect/ : /Accès bloqué|Trop d'essais/);
   }
   await sb.from("staff_auth_locks").delete().eq("client", passwordKey(email));
   await v.context().close();

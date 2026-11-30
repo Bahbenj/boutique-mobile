@@ -30,6 +30,14 @@ export function service(): SupabaseClient {
 
 export const runId = () => Date.now().toString(36);
 
+/**
+ * Message d'erreur d'un formulaire (role="alert"), sans l'annonceur de navigation de
+ * Next.js (#__next-route-announcer__, lui aussi role="alert") : après un changement
+ * de page, getByRole("alert") trouverait deux éléments. Visible seulement : Next garde
+ * la page précédente cachée dans le DOM.
+ */
+export const formAlert = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)').filter({ visible: true });
+
 /** Compte confirmé (sans e-mail envoyé). role : membre de l'équipe, sinon client. */
 export async function createUser(sb: SupabaseClient, kind: string, opts: { role?: "owner" | "manager" | "seller"; fullName: string; phone?: string }) {
   const email = `${E2E.emailPrefix}${kind}-${runId()}${E2E.emailDomain}`;

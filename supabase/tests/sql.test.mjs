@@ -1679,3 +1679,46 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("migration 34 rejouable sans écraser les saisies de l'admin : OK");
   console.log("TESTS INFOS DE LA BOUTIQUE : OK");
 }
+
+// =============================================================================
+// Migration 35 : suspension avec une date de fin lisible par Supabase Auth
+// =============================================================================
+{
+  const C = "00000000-0000-0000-0000-0000000035c1";
+  const OLD = "00000000-0000-0000-0000-0000000035c2";
+  await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'suspendu35@test', now()), ($2, 'ancien35@test', now())", [C, OLD]);
+  // Fin du ban : finie, environ 100 ans plus tard (comme un ban Supabase de 876 000 heures)
+  const ban = async (id) =>
+    (
+      await db.query(
+        `select banned_until is null as vide, banned_until = 'infinity' as infini,
+                banned_until > now() + interval '99 years' and banned_until < now() + interval '101 years' as cent_ans
+         from auth.users where id = $1`,
+        [id],
+      )
+    ).rows[0];
+
+  await asJwt(MANAGER, "gerant27@test", `select public.admin_set_customer_suspended('${C}', true, 'Test 35')`);
+  assert.deepEqual(await ban(C), { vide: false, infini: false, cent_ans: true }, "date finie, plus jamais 'infinity'");
+  assert.ok((await db.query("select suspended_at from public.profiles where id = $1", [C])).rows[0].suspended_at, "profil marqué suspendu");
+  // Droits inchangés : vendeur, client et visiteur refusés ; la fonction de date reste interne
+  await assert.rejects(asJwt(SELLER, "vendeur27@test", `select public.admin_set_customer_suspended('${C}', false)`), /forbidden|permission denied/);
+  await assert.rejects(as("authenticated", OLD, `select public.admin_set_customer_suspended('${C}', false)`), /forbidden|permission denied/);
+  await assert.rejects(as("anon", "", `select public.admin_set_customer_suspended('${C}', false)`), /permission denied/);
+  await assert.rejects(as("authenticated", OLD, "select public.customer_ban_until()"), /permission denied/);
+  assert.equal((await ban(C)).cent_ans, true, "toujours suspendu après les refus");
+  await assert.rejects(asJwt(MANAGER, "gerant27@test", `select public.admin_set_customer_suspended('${SELLER}', true)`), /not_a_customer/);
+
+  // Compte suspendu avant la migration 35 ('infinity') : converti en rejouant, toujours refusé
+  await db.query("update auth.users set banned_until = 'infinity' where id = $1", [OLD]);
+  await load();
+  assert.deepEqual(await ban(OLD), { vide: false, infini: false, cent_ans: true }, "ancienne valeur convertie, compte toujours bloqué");
+  assert.equal(await count("select count(*) as n from auth.users where banned_until = 'infinity'"), 0);
+  assert.equal((await ban(C)).cent_ans, true, "rejouer ne lève aucune suspension");
+
+  // Réactivation : ban levé
+  await asJwt(MANAGER, "gerant27@test", `select public.admin_set_customer_suspended('${C}', false)`);
+  assert.equal((await ban(C)).vide, true);
+  console.log("suspension : fin du ban dans 100 ans (lisible par Supabase Auth), anciens 'infinity' convertis et toujours refusés, droits inchangés, réactivation : OK");
+  console.log("TESTS SUSPENSION LISIBLE : OK");
+}

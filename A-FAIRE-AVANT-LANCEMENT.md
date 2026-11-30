@@ -4,7 +4,7 @@
 
 ## 0. Mise à jour de la base (une fois)
 
-Dans Supabase → **SQL Editor** : coller **tout** `supabase/all-in-one.sql` → **Run** (migrations 33 et 34), puis **tout** `supabase/import-fiche-client.sql` → **Run**. Sans cela, le site en ligne garde l'ancien catalogue d'exemple. Détails : `supabase/README.md`, section « Catalogue de la fiche client ».
+Dans Supabase → **SQL Editor** : coller **tout** `supabase/all-in-one.sql` → **Run** (migrations 33 à 35 ; la 35 corrige le message des comptes suspendus), puis **tout** `supabase/import-fiche-client.sql` → **Run**. Sans cela, le site en ligne garde l'ancien catalogue d'exemple. Détails : `supabase/README.md`, section « Catalogue de la fiche client ».
 
 ## 1. Bloquant
 
