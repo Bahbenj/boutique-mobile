@@ -26,7 +26,11 @@ type Catalog = { categories: Category[]; products: Product[]; source: "db" | "st
 
 /** Visuel provisoire quand une catégorie ou un produit n'a pas encore de photo. */
 const PLACEHOLDERS = new Set(["smartphones", "ecouteurs-casques", "montres", "accessoires", "protections", "gadgets"]);
-const placeholderFor = (slug: string) => `/photos/provisoire/${PLACEHOLDERS.has(slug) ? slug : "gadgets"}.svg`;
+const PLACEHOLDER_ALIASES: Record<string, string> = { "telephones-touches": "smartphones" };
+const placeholderFor = (slug: string) => {
+  const name = PLACEHOLDER_ALIASES[slug] ?? slug;
+  return `/photos/provisoire/${PLACEHOLDERS.has(name) ? name : "gadgets"}.svg`;
+};
 
 type DbRow = {
   id: string;

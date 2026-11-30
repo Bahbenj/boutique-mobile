@@ -1,0 +1,319 @@
+-- Généré par scripts/generate-seed.ts depuis data/products.ts : ne pas modifier à la main.
+-- =============================================================================
+-- IMPORT · Fiche client du 30/11/2026 (reference-client/Mobile_Empire_fiche_a_remplir.pdf)
+-- =============================================================================
+-- Pour une base DÉJÀ installée (nouvelle installation : seed.sql suffit).
+-- Ordre : 1) supabase/all-in-one.sql  2) ce fichier, dans SQL Editor → Run.
+-- • Une seule transaction : en cas d'erreur, rien n'est appliqué.
+-- • Upsert par slug : un produit existant est mis à jour, sinon créé.
+-- • Rejouable : une fois appliqué, un second passage ne modifie rien (marqueur
+--   settings « import_fiche_client »), pour ne jamais écraser le stock ni un prix
+--   changé ensuite dans l'admin. Le stock modifié est inscrit dans l'historique.
+-- • Aucun produit commandé n'est supprimé ; les infos de la boutique (WhatsApp,
+--   frais de livraison…) ne sont pas touchées par cette partie.
+
+begin;
+
+do $import$
+begin
+  if to_regprocedure('public.orders_price_from_guard()') is null then
+    raise exception 'Base pas à jour : collez d''abord supabase/all-in-one.sql (migration 33), puis ce fichier.';
+  end if;
+  if exists (select 1 from public.settings where key = 'import_fiche_client') then
+    raise notice 'Fiche client déjà importée (%) : rien n''a été modifié.', (select value ->> 'applied_at' from public.settings where key = 'import_fiche_client');
+    return;
+  end if;
+
+  -- Historique du stock : motif des ajustements
+  perform set_config('app.stock_note', 'Fiche client du 30/11/2026', true);
+
+  -- Catégories qui avaient des produits en vente avant l'import
+  create temp table import_categories_avant on commit drop as
+    select distinct category_id from public.products where is_active and category_id is not null;
+
+  -- 1. Catégories : nouvelles insérées après leur voisine ; descriptions d'exemple mises à jour
+  if not exists (select 1 from public.categories where slug = 'telephones-touches') then
+    update public.categories set position = position + 1 where position > coalesce((select position from public.categories where slug = 'smartphones'), -1);
+    insert into public.categories (name, slug, description, image, position, is_active)
+    values ('Téléphones à touches', 'telephones-touches', 'Téléphones à touches Itel et Tecno.', '/photos/provisoire/smartphones.svg', coalesce((select position from public.categories where slug = 'smartphones'), -1) + 1, true);
+  end if;
+  update public.categories set description = 'Chargeurs, câbles, batteries externes et stations de charge.' where slug = 'accessoires' and description = 'Chargeurs, chargeurs sans fil et câbles.';
+  update public.categories set description = 'Coques Samsung et Tecno, verres trempés.' where slug = 'protections' and description = 'Coques et protections d''écran.';
+
+  -- 2. Produits en vente : upsert par slug. Données de la fiche remplacées (nom, prix, stock,
+  --    couleurs, options, points forts, caractéristiques, catégorie) ; photos, fond, pastille,
+  --    livraison offerte, mise en avant et « Nouveau » gardés s'ils existent déjà.
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Samsung Galaxy A07 128 Go', 'samsung-galaxy-a07-128go', 'Samsung Galaxy A07 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 75000, null, 4, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Garantie 1 mois']::text[], '[["Écran","6,7 pouces"],["Appareil photo arrière","50 MP (principal) et 2 MP (secondaire)"],["Caméra frontale","8 MP"],["Vidéo","Full HD 1080p"],["Batterie","5 000 mAh, non amovible"],["Recharge","USB Type-C"],["Processeur","MediaTek Helio G99, octa-core, gravure 6 nm"],["Processeur graphique","Mali-G57 MC2"],["Wi-Fi","2,4 GHz et 5 GHz"],["Bluetooth","5.3"],["GPS","Oui"],["Prise écouteurs","Jack 3,5 mm"],["Lecteur d''empreinte","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '0 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Samsung Galaxy A07 64 Go', 'samsung-galaxy-a07-64go', 'Samsung Galaxy A07 neuf, 64 Go de stockage et 3 Go de RAM, en noir ou en gris. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 62500, null, 2, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['64 Go de stockage, 3 Go de RAM', 'Noir ou gris', 'Garantie 1 mois']::text[], '[["Écran","6,7 pouces"],["Appareil photo arrière","50 MP (principal) et 2 MP (secondaire)"],["Caméra frontale","8 MP"],["Vidéo","Full HD 1080p"],["Batterie","5 000 mAh, non amovible"],["Recharge","USB Type-C"],["Processeur","MediaTek Helio G99, octa-core, gravure 6 nm"],["Processeur graphique","Mali-G57 MC2"],["Wi-Fi","2,4 GHz et 5 GHz"],["Bluetooth","5.3"],["GPS","Oui"],["Prise écouteurs","Jack 3,5 mm"],["Lecteur d''empreinte","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '1 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Samsung Galaxy A17', 'samsung-galaxy-a17', 'Samsung Galaxy A17 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 95000, null, 5, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Garantie 1 mois']::text[], '[]'::jsonb, now() + interval '2 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Samsung Galaxy A16', 'samsung-galaxy-a16', 'Samsung Galaxy A16 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 80000, null, 6, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '3 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Samsung Galaxy Z Fold 8', 'samsung-galaxy-z-fold-8', 'Samsung Galaxy Z Fold 8 neuf, 512 Go de stockage et 16 Go de RAM. Couleur selon arrivage. Garantie 3 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 930000, null, 1, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['512 Go de stockage, 16 Go de RAM', 'Couleur selon arrivage', 'Garantie 3 mois']::text[], '[]'::jsonb, now() + interval '4 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Tecno Pop 20', 'tecno-pop-20', 'Tecno Pop 20 neuf, 64 Go de stockage et 4 Go de RAM, en noir ou en gris. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 70000, null, 5, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['64 Go de stockage, 4 Go de RAM', 'Écran 6,75 pouces, 120 Hz', 'Batterie 5 000 mAh', 'Sans garantie']::text[], '[["Écran","6,75 pouces, LCD, 720 × 1600 pixels (HD+), 120 Hz"],["Appareil photo arrière","13 MP, double flash"],["Caméra frontale","8 MP"],["Batterie","5 000 mAh"],["Charge rapide","15 W"],["Port de charge","USB Type-C"],["Processeur","UNISOC T7250, octa-core"],["Processeur graphique","Mali-G57"],["Connexions","Wi-Fi, Bluetooth, GPS, radio FM, OTG"],["Lecteur d''empreinte","Latéral"],["Télécommande infrarouge","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '5 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Tecno Spark 40', 'tecno-spark-40', 'Tecno Spark 40 neuf, 128 Go de stockage et 6 Go de RAM. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 90000, null, 3, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Blanc cassé","hex":"#e9e4d8"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['128 Go de stockage, 6 Go de RAM', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '6 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Itel T5606', 'itel-t5606', 'Itel T5606 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 8000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '7 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Itel 2167', 'itel-2167', 'Itel 2167 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7500, null, 5, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '8 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Itel 2160', 'itel-2160', 'Itel 2160 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7000, null, 11, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '9 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Tecno T302', 'tecno-t302', 'Tecno T302 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 8500, null, 6, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '10 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Tecno T528', 'tecno-t528', 'Tecno T528 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 10000, null, 2, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '11 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Casque Bluetooth Super Bass', 'casque-bluetooth-super-bass', 'Casque Bluetooth aux basses renforcées, en noir ou en orange.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 10, 'neuf', null, null, false, true, true, 'Promo', true, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Orange","hex":"#e8772e"}]}'::jsonb, array['Bluetooth', 'Super Bass', 'Noir ou orange']::text[], '[]'::jsonb, now() + interval '12 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Casque Bluetooth Hepu', 'casque-bluetooth-hepu', 'Casque Bluetooth Hepu, noir.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 7, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Bluetooth', 'Noir']::text[], '[]'::jsonb, now() + interval '13 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Écouteurs à conduction d''air', 'ecouteurs-conduction-air-yesido', 'Le son sans rien dans l''oreille, dans un format léger.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Yesido', 4000, null, 15, 'neuf', null, null, true, true, true, null, false, null, array['/photos/ecouteurs-conduction-yesido-640.webp']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['Hors de l''oreille', 'Bluetooth 5.3', '10 h d''autonomie']::text[], '[["Type","Conduction d''air, hors de l''oreille"],["Connexion","Bluetooth 5.3"],["Autonomie","10 h"]]'::jsonb, now() + interval '14 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Écouteurs sans fil', 'ecouteurs-sans-fil', 'Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 3000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 3 000 FCFA à 10 000 FCFA selon le modèle', 'Couleur selon arrivage']::text[], '[]'::jsonb, now() + interval '15 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Casque P47', 'casque-p47', 'Casque P47, en noir ou en blanc et rose.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 2500, null, 7, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Blanc et rose","hex":"#f4d3da"}]}'::jsonb, array['Noir, ou blanc et rose']::text[], '[]'::jsonb, now() + interval '16 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Écouteurs toutes marques', 'ecouteurs-toutes-marques', 'Écouteurs de plusieurs marques. Prix selon le modèle : demandez-nous ceux qui sont disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 1000, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 1 000 FCFA à 2 000 FCFA selon le modèle']::text[], '[]'::jsonb, now() + interval '17 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Chargeur 45 W pour iPhone', 'chargeur-45w-iphone', 'Chargeur 45 W pour iPhone, blanc.', (select id from public.categories where slug = 'accessoires'), '', 5000, null, 12, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['45 W', 'Pour iPhone', 'Blanc']::text[], '[]'::jsonb, now() + interval '18 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Chargeur original Type-C', 'chargeur-original-type-c', 'Chargeur original Type-C, noir.', (select id from public.categories where slug = 'accessoires'), '', 3000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Type-C', 'Noir']::text[], '[]'::jsonb, now() + interval '19 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Station de charge sans fil 3 en 1', 'station-charge-sans-fil-3-en-1', 'Rechargez plusieurs appareils au même endroit, montre comprise, sur une seule station. Vérifiez avec nous la compatibilité avec vos appareils.', (select id from public.categories where slug = 'accessoires'), '', 17500, null, 3, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/station-charge-3en1-627.webp']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['Charge sans fil', 'Support de montre', '3 en 1']::text[], '[]'::jsonb, now() + interval '20 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Mini batterie porte-clés', 'mini-batterie-porte-cles', 'Une batterie d''appoint qui tient sur votre trousseau de clés, pour Android comme pour iPhone.', (select id from public.categories where slug = 'accessoires'), '', 3500, null, 2, 'neuf', null, null, false, false, true, null, false, '#d9ebf5', array['/photos/batterie-porte-cles-640.webp']::text[], '{}'::jsonb, array['USB-C + Lightning', 'Format porte-clés', 'Couleur selon arrivage']::text[], '[["Connecteurs","USB-C et Lightning intégrés"]]'::jsonb, now() + interval '21 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Chargeurs Hepu, Hoyando et Super', 'chargeurs-hepu-hoyando-super', 'Chargeurs Hepu, Hoyando et Super. Prix selon le modèle : demandez-nous celui qui convient à votre téléphone.', (select id from public.categories where slug = 'accessoires'), '', 500, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 500 FCFA selon le modèle', 'Hepu, Hoyando ou Super']::text[], '[]'::jsonb, now() + interval '22 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Câble 3 têtes', 'cable-3-tetes', 'Câble de charge à trois têtes. Prix selon le modèle.', (select id from public.categories where slug = 'accessoires'), '', 500, null, 50, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle']::text[], '[]'::jsonb, now() + interval '23 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Batteries externes Tecno, Itel et Samsung', 'batteries-externes', 'Batteries externes Tecno, Itel et Samsung. Prix selon le modèle : demandez-nous celles qui sont disponibles.', (select id from public.categories where slug = 'accessoires'), '', 1000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 1 000 FCFA à 5 000 FCFA selon le modèle', 'Tecno, Itel ou Samsung']::text[], '[]'::jsonb, now() + interval '24 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Coques Samsung Galaxy', 'coques-samsung', 'Coques pour Samsung Galaxy A17, A16, A15, A05 et A06. Choisissez le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 1000, null, 30, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"storage":[{"label":"Galaxy A17","price":1000},{"label":"Galaxy A16","price":1000},{"label":"Galaxy A15","price":1000},{"label":"Galaxy A05","price":1000},{"label":"Galaxy A06","price":1000}],"option_label":"Modèle compatible"}'::jsonb, array['Galaxy A17, A16, A15, A05 et A06', 'Couleur selon arrivage']::text[], '[]'::jsonb, now() + interval '25 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Coques Tecno', 'coques-tecno', 'Coques pour Tecno Pop 20, Pop 10, Pop 9, Pop 7 et BG6. Choisissez le modèle de votre téléphone et la couleur.', (select id from public.categories where slug = 'protections'), '', 1000, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"},{"name":"Orange","hex":"#e8772e"},{"name":"Bleu","hex":"#1f5fbf"}],"storage":[{"label":"Pop 20","price":1000},{"label":"Pop 10","price":1000},{"label":"Pop 9","price":1000},{"label":"Pop 7","price":1000},{"label":"BG6","price":1000}],"option_label":"Modèle compatible"}'::jsonb, array['Pop 20, Pop 10, Pop 9, Pop 7 et BG6', 'Noir, gris, orange ou bleu']::text[], '[]'::jsonb, now() + interval '26 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 500, null, 200, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Toutes marques']::text[], '[]'::jsonb, now() + interval '27 milliseconds'
+  on conflict (slug) do update set
+    name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
+    price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
+    battery = excluded.battery, variants = excluded.variants, highlights = excluded.highlights, specs = excluded.specs, is_active = true,
+    promo_price = case when products.promo_price < excluded.price then products.promo_price end,
+    promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
+    promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
+
+  -- 3. Produits retirés de la vente en attendant le client : masqués, jamais supprimés
+  update public.products set is_active = false where slug in ('casque-bluetooth-anc-yesido', 'casque-anc-ep07', 'montre-connectee-yesido-io22', 'loupe-ecran') and is_active;
+
+  -- 4. Anciens exemples remplacés : supprimés, sauf s'ils ont déjà été commandés (alors masqués)
+  delete from public.products p where p.slug in ('smartphone-samsung', 'smartphone-tecno')
+    and not exists (select 1 from public.orders o where o.items @> jsonb_build_array(jsonb_build_object('product_id', p.id::text)));
+  update public.products set is_active = false where slug in ('smartphone-samsung', 'smartphone-tecno') and is_active;
+
+  -- 5. Catégories devenues vides : masquées (réaffichables dans Admin → Catégories)
+  update public.categories c set is_active = false
+  where c.is_active and c.id in (select category_id from import_categories_avant)
+    and not exists (select 1 from public.products p where p.category_id = c.id and p.is_active);
+
+  -- 6. Marqueur : un second passage ne modifie plus rien
+  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026'))
+  on conflict (key) do nothing;
+  raise notice 'Fiche client importée : 28 produits en vente, 4 masqués.';
+end
+$import$;
+
+commit;

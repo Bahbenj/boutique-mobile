@@ -42,16 +42,49 @@ Dans Supabase : **SQL Editor** → **New query**. Pour chaque fichier de `supaba
 24. `20261126002400_product_reviews.sql` (avis produits des clients connectés : note, recommandation, photos, « Achat vérifié », modération avant publication, réponse de la boutique, signalement d'abus ; témoignages existants inchangés)
 25. `20261126002500_customer_addresses.sql` (carnet d'adresses des clients, 10 au plus ; consignes pour le livreur et position copiées dans la commande ; `place_order` inchangée)
 26. `20261128002600_security_hardening.sql` (5 commandes par heure et par compte, 20 photos d'avis par jour et par client)
+27. `20261128002700_admin_customer_accounts.sql` (comptes clients dans l'admin : liste, fiche, export, suspension, suppression)
+28. `20261128002800_staff_mfa.sql` (double authentification obligatoire pour l'équipe)
+29. `20261128002900_staff_session_12h.sql` (session admin de 12 heures)
+30. `20261128003000_order_idempotency.sql` (anti-doublon de commande)
+31. `20261128003100_maintenance.sql` (mode maintenance : commandes fermées)
+32. `20261128003200_staff_login_journal.sql` (journal des connexions à l'admin)
+33. `20261130003300_price_from.sql` (prix « à partir de » : un produit dont le prix dépend du modèle se commande sur WhatsApp, jamais en ligne ; titre du choix d'option, ex. « Modèle compatible » pour une coque)
 
 Ouvrez le fichier, copiez tout son contenu, collez-le dans l'éditeur, cliquez sur **Run**. Vous devez obtenir « Success. No rows returned ».
 
-Puis, pour les produits d'exemple, faites de même avec `supabase/seed.sql`. Ce fichier peut être relancé sans créer de doublons.
+Puis, pour le catalogue, faites de même avec `supabase/seed.sql`. Ce fichier peut être relancé sans créer de doublons.
 
 > Alternative en ligne de commande : `npx supabase link --project-ref <ref>` puis `npx supabase db push`.
 
-### Base déjà installée avec d'anciens produits d'exemple
+### Catalogue de la fiche client (30 novembre 2026)
 
-`seed.sql` n'écrase jamais un produit existant. Si votre base contient encore des produits d'exemple des versions précédentes (iPhone 15 Pro, Tecno Camon 30, AirPods Pro…) et que vous ne les avez **pas** modifiés, supprimez-les puis relancez `supabase/seed.sql` pour obtenir les 11 exemples actuels (montre Yesido IO22, station de charge 3 en 1, mini batterie porte-clés…) :
+Le catalogue vient de la fiche remplie par le client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`, hors du dépôt) : **28 produits en vente** (smartphones, téléphones à touches, casques et écouteurs, chargeurs, coques…) et **4 masqués** en attendant sa réponse (montre Yesido IO22, loupe d'écran, casque ANC Yesido, casque ANC EP07). La source unique est `data/products.ts` ; `npm run seed:generate` en tire deux fichiers :
+
+| Fichier | Pour | Comportement |
+| --- | --- | --- |
+| `supabase/seed.sql` (inclus dans `all-in-one.sql`) | une **nouvelle** installation | ajoute ce qui manque, ne modifie jamais un produit ou une catégorie existants |
+| `supabase/import-fiche-client.sql` | une base **déjà installée** (anciens produits d'exemple) | met à jour la base d'après la fiche, une seule fois |
+
+**Base déjà installée** : dans **SQL Editor**, collez d'abord **tout** `supabase/all-in-one.sql` → **Run** (migration 33 indispensable : sinon l'import s'arrête avec « Base pas à jour »), puis **tout** `supabase/import-fiche-client.sql` → **Run**. Le message « Fiche client importée : 28 produits en vente, 4 masqués » s'affiche dans l'onglet **Messages**.
+
+Ce que fait l'import, dans une seule transaction (en cas d'erreur, rien n'est appliqué) :
+
+- **upsert par slug** : un produit déjà en base (ex. `casque-bluetooth-super-bass`) reçoit le nom, le prix, le stock, les couleurs, les options, les points forts, les caractéristiques et la catégorie de la fiche ; sinon il est créé. Les **photos**, le fond des photos, la pastille, la livraison offerte, « Mis en avant » et « Nouveau » déjà réglés dans l'admin sont **gardés**. Une promo de l'admin encore inférieure au nouveau prix est gardée, sinon retirée ;
+- montre, loupe et les deux casques ANC : **masqués**, jamais supprimés ;
+- anciens exemples génériques (`smartphone-samsung`, `smartphone-tecno`) : **supprimés s'ils n'ont jamais été commandés**, sinon seulement masqués (les commandes gardent leur lien) ;
+- nouvelle catégorie « Téléphones à touches », placée après Smartphones ; les catégories qui n'ont plus aucun produit en vente (Montres connectées, Gadgets) sont **masquées** ;
+- chaque changement de stock est inscrit dans **Admin → Stock → Historique** (« Ajustement », motif « Fiche client du 30/11/2026 ») ;
+- le numéro WhatsApp et les frais de livraison ne sont **pas** touchés.
+
+**Rejouable** : l'import pose le marqueur `import_fiche_client` (table `settings`). Un second passage ne modifie plus rien (« Fiche client déjà importée »), pour ne jamais écraser le stock vendu ni un prix changé depuis dans l'admin. Pour le réappliquer volontairement (fiche corrigée, avant toute vente) : `delete from public.settings where key = 'import_fiche_client';` puis relancez-le.
+
+Vérification : `select slug, price, stock, is_active, variants ->> 'price_from' as des from public.products order by created_at;` liste les 28 produits en vente, dont `verre-trempe` (500, `true`) et `samsung-galaxy-a07-128go` (75000, stock 4).
+
+Les produits sans photo du client gardent un **visuel provisoire** (`/photos/provisoire/…svg`) à remplacer depuis l'admin (liste dans `A-FAIRE-AVANT-LANCEMENT.md`).
+
+### Base encore plus ancienne (produits d'exemple des premières versions)
+
+`seed.sql` n'écrase jamais un produit existant. Si votre base contient encore des produits d'exemple des toutes premières versions (iPhone 15 Pro, Tecno Camon 30, AirPods Pro…) et que vous ne les avez **pas** modifiés, supprimez-les avant l'import ci-dessus :
 
 ```sql
 delete from public.products where slug in (
@@ -73,17 +106,7 @@ delete from public.categories c
 
 Les commandes déjà passées ne sont pas touchées (elles gardent une copie des articles). Une catégorie qui contient encore des produits n'est pas supprimée.
 
-Les produits d'exemple utilisent les photos fournies par le client (`/photos/…webp`) ou, à défaut, des **visuels provisoires** (`/photos/provisoire/…svg`) à remplacer depuis l'admin. **Tous leurs prix sont à confirmer** avec le client.
-
-### Ce qu'il faut exécuter (mise à jour de l'étape 4)
-
-Dans **SQL Editor** → **New query** :
-
-1. Collez **tout** `supabase/all-in-one.sql` → **Run**. Il applique les migrations manquantes (8 à 25) puis ajoute les produits d'exemple absents. Sans les migrations 8 à 25, le site public reste sur son catalogue de secours (`data/products.ts`) et les commandes ne sont pas enregistrées (envoi WhatsApp seul).
-2. Si d'anciens produits d'exemple sont en base : requête de nettoyage ci-dessus, puis relancez `supabase/seed.sql` seul.
-3. Vérifiez : `select slug, price, tag, free_delivery, image_bg from public.products order by created_at;` doit lister les 11 produits, dont `casque-bluetooth-super-bass` avec `Promo` et `true`.
-
-Le site se met à jour tout seul : chaque modification dans l'admin invalide le cache du catalogue, et une commande passée sur le site apparaît dans **Admin → Commandes** avec son numéro.
+Le site se met à jour tout seul : chaque modification dans l'admin invalide le cache du catalogue, et une commande passée sur le site apparaît dans **Admin → Commandes** avec son numéro. Après un import fait dans le SQL Editor (hors de l'admin), le catalogue du site se met à jour dans l'heure ; pour le voir tout de suite, modifiez puis réenregistrez n'importe quel produit dans l'admin.
 
 ## 3. Créer le compte administrateur
 
@@ -117,7 +140,7 @@ Le résultat doit indiquer « 1 row ». Pour retirer l'accès : `delete from pub
 
 ## 5. Vérifier
 
-Ouvrez `/admin` : la page de connexion s'affiche. Connectez-vous : le tableau de bord indique 11 produits, 6 catégories (Smartphones, Écouteurs et casques, Montres connectées, Chargeurs et câbles, Coques et protections, Gadgets) et 0 commande.
+Ouvrez `/admin` : la page de connexion s'affiche. Connectez-vous : **Admin → Produits** liste 32 produits, dont 28 en vente, et **Admin → Catégories** 7 catégories (Smartphones, Téléphones à touches, Écouteurs et casques, Chargeurs et câbles, Coques et protections, plus Montres connectées et Gadgets masquées). Le tableau de bord indique 0 commande.
 
 Puis :
 
@@ -255,7 +278,8 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
    union all select 'double authentification de l''admin', to_regprocedure('public.staff_gate()') is not null
    union all select 'session admin de 12 heures', to_regprocedure('public.staff_session_hours()') is not null
    union all select 'comptes clients (admin)', to_regprocedure('public.admin_customer_accounts_list(text, text, boolean, boolean, boolean, text, integer, integer)') is not null
-   union all select '11 produits ou plus', (select count(*) from public.products) >= 11;
+   union all select 'prix « à partir de » (migration 33)', to_regprocedure('public.orders_price_from_guard()') is not null
+   union all select '28 produits en vente ou plus', (select count(*) from public.products where is_active) >= 28;
    ```
 3. Vérifiez votre compte admin (votre e-mail doit apparaître) :
    ```sql
@@ -266,7 +290,7 @@ Comptez 30 minutes. Notez ce qui ne se passe pas comme indiqué, avec une captur
 ### B. Application
 
 4. Dans `.env.local`, les trois clés Supabase sont remplies (dont `SUPABASE_SERVICE_ROLE_KEY` : sans elle, demandes de réparation, codes promo, limites anti-robots et suppression de compte ne fonctionnent pas). Arrêtez puis relancez `npm run dev` : le site relit alors la base au lieu du catalogue de secours.
-5. Ouvrez `/boutique` : 11 produits. Dans **Admin → Produits**, changez le prix de la loupe d'écran (7 000 → 7 500), enregistrez, rechargez la fiche produit sur le site : le nouveau prix s'affiche. Remettez 7 000.
+5. Ouvrez `/boutique` : 28 produits. Dans **Admin → Produits**, changez le prix du casque P47 (2 500 → 2 600), enregistrez, rechargez la fiche produit sur le site : le nouveau prix s'affiche. Remettez 2 500.
 
 ### B bis. Comptes clients (sur un téléphone, en navigation privée)
 

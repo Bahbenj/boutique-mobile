@@ -2,10 +2,11 @@
  * Catalogue. Données statiques en attendant le back-office : les fonctions
  * d'accès (lib/catalog.ts) sont le seul point à rebrancher sur une API / BDD.
  *
- * Produits d'EXEMPLE tirés des publications et des photos du client, qu'il
- * remplacera depuis l'admin. Règles :
- *  - TOUS LES PRIX SONT À CONFIRMER (TODO client), y compris ceux lus sur les affiches ;
- *  - aucune caractéristique technique inventée : seules celles publiées par le client ;
+ * Produits de la fiche remplie par le client le 30 novembre 2026 : prix, stock,
+ * couleurs et garantie donnés par lui. Ce fichier sert de catalogue de secours
+ * (site sans base) et de source à supabase/seed.sql (nouvelle installation) et
+ * à supabase/import-fiche-client.sql (base déjà installée). Règles :
+ *  - aucune caractéristique technique inventée : seules celles écrites par le client ;
  *  - aucun nom de marque sans confirmation de l'authenticité du produit ;
  *  - photos du client dans public/photos (jamais les affiches de reference-client/,
  *    jamais d'image chargée depuis Facebook) ; sinon visuel provisoire du rayon.
@@ -39,6 +40,14 @@ export const categories: Category[] = [
     alt: "Visuel provisoire : smartphone",
   },
   {
+    slug: "telephones-touches",
+    label: "Téléphones à touches",
+    title: "Téléphones à touches",
+    description: "Téléphones à touches Itel et Tecno.",
+    image: placeholder("smartphones"),
+    alt: "Visuel provisoire : téléphone",
+  },
+  {
     slug: "ecouteurs-casques",
     label: "Écouteurs & casques",
     title: "Écouteurs et casques",
@@ -47,18 +56,20 @@ export const categories: Category[] = [
     alt: "Casque Bluetooth Yesido noir",
   },
   {
+    // Masquée : sa seule montre attend la confirmation du client
     slug: "montres",
     label: "Montres connectées",
     title: "Montres connectées",
     description: "Montres connectées pour tous les jours.",
     image: "/photos/montre-yesido-io22-600.webp",
     alt: "Montres connectées Yesido IO22",
+    isActive: false,
   },
   {
     slug: "accessoires",
     label: "Chargeurs & câbles",
     title: "Chargeurs et câbles",
-    description: "Chargeurs, chargeurs sans fil et câbles.",
+    description: "Chargeurs, câbles, batteries externes et stations de charge.",
     image: "/photos/station-charge-3en1-627.webp",
     alt: "Station de charge sans fil 3 en 1",
   },
@@ -66,17 +77,19 @@ export const categories: Category[] = [
     slug: "protections",
     label: "Coques & protections",
     title: "Coques et protections",
-    description: "Coques et protections d'écran.",
+    description: "Coques Samsung et Tecno, verres trempés.",
     image: placeholder("protections"),
     alt: "Visuel provisoire : protection",
   },
   {
+    // Masquée : sa seule loupe attend la confirmation du client
     slug: "gadgets",
     label: "Gadgets",
     title: "Gadgets",
     description: "Loupes d'écran et petits accessoires malins.",
     image: placeholder("gadgets"),
     alt: "Visuel provisoire : loupe",
+    isActive: false,
   },
 ];
 
@@ -148,38 +161,185 @@ const img = (slug: CategorySlug, alt: string): ProductImage => ({ src: placehold
 // npm run photos:optimize) ; à défaut, visuel provisoire du rayon.
 const photo = (file: string, alt: string): ProductImage => ({ src: `/photos/${file}`, alt });
 
-// TODO client : confirmer chaque prix (FCFA), le stock et le modèle exact.
-// Marques : n'écrire un nom de marque que si le client confirme l'authenticité
-// du produit (Yesido : logo visible sur les photos fournies par le client).
+// Couleurs des pastilles (teinte indicative du coloris annoncé par le client)
+const NOIR = { name: "Noir", hex: "#1c1c1e" };
+const GRIS = { name: "Gris", hex: "#8e8e93" };
+const BLANC = { name: "Blanc", hex: "#f2f2f0" };
+const ORANGE = { name: "Orange", hex: "#e8772e" };
+
+const NBSP = " ";
+/** « Aléatoire » dans la fiche du client : pas de choix de couleur. */
+const RANDOM_COLOR = "Couleur selon arrivage";
+/** « De 500 FCFA à 1 000 FCFA selon le modèle » (espaces insécables). */
+const range = (min: string, max: string) => `De ${min}${NBSP}FCFA à ${max}${NBSP}FCFA selon le modèle`;
+
+// Caractéristiques du Galaxy A07 écrites par le client (fiche, page 4), communes aux deux capacités
+const galaxyA07Specs: Product["specs"] = [
+  ["Écran", `6,7${NBSP}pouces`],
+  ["Appareil photo arrière", `50${NBSP}MP (principal) et 2${NBSP}MP (secondaire)`],
+  ["Caméra frontale", `8${NBSP}MP`],
+  ["Vidéo", "Full HD 1080p"],
+  ["Batterie", `5${NBSP}000${NBSP}mAh, non amovible`],
+  ["Recharge", "USB Type-C"],
+  ["Processeur", `MediaTek Helio G99, octa-core, gravure 6${NBSP}nm`],
+  ["Processeur graphique", "Mali-G57 MC2"],
+  ["Wi-Fi", `2,4${NBSP}GHz et 5${NBSP}GHz`],
+  ["Bluetooth", "5.3"],
+  ["GPS", "Oui"],
+  ["Prise écouteurs", `Jack 3,5${NBSP}mm`],
+  ["Lecteur d'empreinte", "Oui"],
+  ["Double SIM", "Oui"],
+];
+
+/** Téléphones à touches de la fiche : [slug, nom, marque, prix, stock], tous noirs et sans garantie. */
+const featurePhones = [
+  ["itel-t5606", "Itel T5606", "Itel", 8_000, 10],
+  ["itel-2167", "Itel 2167", "Itel", 7_500, 5],
+  ["itel-2160", "Itel 2160", "Itel", 7_000, 11],
+  ["tecno-t302", "Tecno T302", "Tecno", 8_500, 6],
+  ["tecno-t528", "Tecno T528", "Tecno", 10_000, 2],
+] as const;
+
+// Source : fiche remplie par le client le 30 novembre 2026
+// (reference-client/Mobile_Empire_fiche_a_remplir.pdf, hors du dépôt).
+// Tous les produits sont neufs. Caractéristiques : seulement celles écrites
+// par le client (Galaxy A07 et Tecno Pop 20) ; aucune pour les autres.
+// Marques : seulement celles que le client écrit, ou visibles sur ses photos (Yesido).
 const productInputs: ProductInput[] = [
   // --- Smartphones ---------------------------------------------------------------
+  // Galaxy A07 : deux fiches, car le stock et les couleurs diffèrent selon la capacité
   {
-    id: "p-samsung",
-    slug: "smartphone-samsung",
-    name: "Smartphone Samsung Galaxy",
+    id: "p-galaxy-a07-128",
+    slug: "samsung-galaxy-a07-128go",
+    name: "Samsung Galaxy A07 128 Go",
     brand: "Samsung",
     category: "smartphones",
-    price: 100_000, // TODO client : modèle et prix
-    images: [img("smartphones", "Smartphone Samsung")],
-    stock: 5,
-    highlights: ["Modèle et capacité à préciser"],
-    specs: [],
-    description: "Smartphone Samsung neuf. Demandez-nous sur WhatsApp les modèles disponibles en magasin.",
+    price: 75_000,
+    images: [img("smartphones", "Samsung Galaxy A07")],
+    stock: 4,
+    highlights: [`128${NBSP}Go de stockage, 4${NBSP}Go de RAM`, RANDOM_COLOR, "Garantie 1 mois"],
+    specs: galaxyA07Specs,
+    description: `Samsung Galaxy A07 neuf, 128${NBSP}Go de stockage et 4${NBSP}Go de RAM. ${RANDOM_COLOR}. Garantie 1 mois.`,
     isFeatured: true,
   },
   {
-    id: "p-tecno",
-    slug: "smartphone-tecno",
-    name: "Smartphone Tecno",
+    id: "p-galaxy-a07-64",
+    slug: "samsung-galaxy-a07-64go",
+    name: "Samsung Galaxy A07 64 Go",
+    brand: "Samsung",
+    category: "smartphones",
+    price: 62_500,
+    images: [img("smartphones", "Samsung Galaxy A07")],
+    colors: [NOIR, GRIS],
+    stock: 2,
+    highlights: [`64${NBSP}Go de stockage, 3${NBSP}Go de RAM`, "Noir ou gris", "Garantie 1 mois"],
+    specs: galaxyA07Specs,
+    description: `Samsung Galaxy A07 neuf, 64${NBSP}Go de stockage et 3${NBSP}Go de RAM, en noir ou en gris. Garantie 1 mois.`,
+  },
+  {
+    id: "p-galaxy-a17",
+    slug: "samsung-galaxy-a17",
+    name: "Samsung Galaxy A17",
+    brand: "Samsung",
+    category: "smartphones",
+    price: 95_000,
+    images: [img("smartphones", "Samsung Galaxy A17")],
+    stock: 5,
+    highlights: [`128${NBSP}Go de stockage, 4${NBSP}Go de RAM`, RANDOM_COLOR, "Garantie 1 mois"],
+    specs: [],
+    description: `Samsung Galaxy A17 neuf, 128${NBSP}Go de stockage et 4${NBSP}Go de RAM. ${RANDOM_COLOR}. Garantie 1 mois.`,
+    isFeatured: true,
+  },
+  {
+    id: "p-galaxy-a16",
+    slug: "samsung-galaxy-a16",
+    name: "Samsung Galaxy A16",
+    brand: "Samsung",
+    category: "smartphones",
+    price: 80_000,
+    images: [img("smartphones", "Samsung Galaxy A16")],
+    stock: 6,
+    highlights: [`128${NBSP}Go de stockage, 4${NBSP}Go de RAM`, RANDOM_COLOR, "Sans garantie"],
+    specs: [],
+    description: `Samsung Galaxy A16 neuf, 128${NBSP}Go de stockage et 4${NBSP}Go de RAM. ${RANDOM_COLOR}. Vendu sans garantie.`,
+  },
+  {
+    id: "p-galaxy-z-fold-8",
+    slug: "samsung-galaxy-z-fold-8",
+    name: "Samsung Galaxy Z Fold 8",
+    brand: "Samsung",
+    category: "smartphones",
+    price: 930_000,
+    images: [img("smartphones", "Samsung Galaxy Z Fold 8")],
+    stock: 1,
+    highlights: [`512${NBSP}Go de stockage, 16${NBSP}Go de RAM`, RANDOM_COLOR, "Garantie 3 mois"],
+    specs: [],
+    description: `Samsung Galaxy Z Fold 8 neuf, 512${NBSP}Go de stockage et 16${NBSP}Go de RAM. ${RANDOM_COLOR}. Garantie 3 mois.`,
+    isFeatured: true,
+  },
+  {
+    id: "p-tecno-pop-20",
+    slug: "tecno-pop-20",
+    name: "Tecno Pop 20",
     brand: "Tecno",
     category: "smartphones",
-    price: 80_000, // TODO client : modèle et prix
-    images: [img("smartphones", "Smartphone Tecno")],
+    price: 70_000,
+    images: [img("smartphones", "Tecno Pop 20")],
+    colors: [NOIR, GRIS],
     stock: 5,
-    highlights: ["Modèle et capacité à préciser"],
-    specs: [],
-    description: "Smartphone Tecno neuf. Demandez-nous sur WhatsApp les modèles disponibles en magasin.",
+    highlights: [`64${NBSP}Go de stockage, 4${NBSP}Go de RAM`, `Écran 6,75${NBSP}pouces, 120${NBSP}Hz`, `Batterie 5${NBSP}000${NBSP}mAh`, "Sans garantie"],
+    // Caractéristiques écrites par le client (fiche, page 5)
+    specs: [
+      ["Écran", `6,75${NBSP}pouces, LCD, 720 × 1600 pixels (HD+), 120${NBSP}Hz`],
+      ["Appareil photo arrière", `13${NBSP}MP, double flash`],
+      ["Caméra frontale", `8${NBSP}MP`],
+      ["Batterie", `5${NBSP}000${NBSP}mAh`],
+      ["Charge rapide", `15${NBSP}W`],
+      ["Port de charge", "USB Type-C"],
+      ["Processeur", "UNISOC T7250, octa-core"],
+      ["Processeur graphique", "Mali-G57"],
+      ["Connexions", "Wi-Fi, Bluetooth, GPS, radio FM, OTG"],
+      ["Lecteur d'empreinte", "Latéral"],
+      ["Télécommande infrarouge", "Oui"],
+      ["Double SIM", "Oui"],
+    ],
+    description: `Tecno Pop 20 neuf, 64${NBSP}Go de stockage et 4${NBSP}Go de RAM, en noir ou en gris. Vendu sans garantie.`,
+    isFeatured: true,
   },
+  {
+    id: "p-tecno-spark-40",
+    slug: "tecno-spark-40",
+    name: "Tecno Spark 40",
+    brand: "Tecno",
+    category: "smartphones",
+    price: 90_000,
+    images: [img("smartphones", "Tecno Spark 40")],
+    // « Blanc sale » dans la fiche du client. TODO client : confirmer le nom du coloris
+    colors: [{ name: "Blanc cassé", hex: "#e9e4d8" }, GRIS],
+    stock: 3,
+    highlights: [`128${NBSP}Go de stockage, 6${NBSP}Go de RAM`, "Sans garantie"],
+    specs: [],
+    description: `Tecno Spark 40 neuf, 128${NBSP}Go de stockage et 6${NBSP}Go de RAM. Vendu sans garantie.`,
+    isFeatured: true,
+  },
+
+  // --- Téléphones à touches -------------------------------------------------------------
+  ...featurePhones.map(
+    ([slug, name, brand, price, stock]): ProductInput => ({
+      id: `p-${slug}`,
+      slug,
+      name,
+      brand,
+      category: "telephones-touches",
+      price,
+      images: [img("smartphones", name)],
+      colors: [NOIR],
+      stock,
+      highlights: ["Téléphone à touches", "Noir", "Sans garantie"],
+      specs: [],
+      description: `${name} neuf, téléphone à touches, noir. Vendu sans garantie.`,
+    }),
+  ),
 
   // --- Écouteurs et casques --------------------------------------------------------
   {
@@ -188,16 +348,97 @@ const productInputs: ProductInput[] = [
     name: "Casque Bluetooth Super Bass",
     brand: "",
     category: "ecouteurs-casques",
-    price: 10_000, // prix de l'affiche « Super promo », TODO client : à confirmer
+    price: 10_000,
     images: [img("ecouteurs-casques", "Casque Bluetooth Super Bass")], // TODO client : photo du produit seul (l'affiche n'est pas publiable)
+    colors: [NOIR, ORANGE],
     stock: 10,
+    // Pastille et livraison offerte : affiche « Super promo ». TODO client : à confirmer
     tag: "Promo",
     freeDelivery: true,
-    highlights: ["Bluetooth", "Super Bass", "Livraison offerte"],
+    highlights: ["Bluetooth", "Super Bass", "Noir ou orange"],
     specs: [],
-    description: "Casque Bluetooth aux basses renforcées, en promotion avec la livraison offerte.",
+    description: "Casque Bluetooth aux basses renforcées, en noir ou en orange.",
     isFeatured: true,
   },
+  {
+    id: "p-casque-hepu",
+    slug: "casque-bluetooth-hepu",
+    name: "Casque Bluetooth Hepu",
+    brand: "",
+    category: "ecouteurs-casques",
+    price: 10_000,
+    images: [img("ecouteurs-casques", "Casque Bluetooth Hepu")],
+    colors: [NOIR],
+    stock: 7,
+    highlights: ["Bluetooth", "Noir"],
+    specs: [],
+    description: "Casque Bluetooth Hepu, noir.",
+  },
+  {
+    id: "p-ecouteurs-conduction",
+    slug: "ecouteurs-conduction-air-yesido",
+    name: "Écouteurs à conduction d'air",
+    brand: "Yesido",
+    category: "ecouteurs-casques",
+    price: 4_000,
+    // TODO client : la photo montre un modèle noir, la fiche annonce du blanc
+    images: [photo("ecouteurs-conduction-yesido-640.webp", "Écouteurs Yesido à conduction d'air, tour de nuque noir")],
+    colors: [BLANC],
+    stock: 15,
+    highlights: ["Hors de l'oreille", "Bluetooth 5.3", `10${NBSP}h d'autonomie`],
+    specs: [
+      ["Type", "Conduction d'air, hors de l'oreille"],
+      ["Connexion", "Bluetooth 5.3"],
+      ["Autonomie", `10${NBSP}h`],
+    ],
+    description: "Le son sans rien dans l'oreille, dans un format léger.",
+    isNew: true,
+    isFeatured: true,
+  },
+  {
+    id: "p-ecouteurs-sans-fil",
+    slug: "ecouteurs-sans-fil",
+    name: "Écouteurs sans fil",
+    brand: "",
+    category: "ecouteurs-casques",
+    price: 3_000,
+    priceFrom: true,
+    images: [img("ecouteurs-casques", "Écouteurs sans fil")],
+    stock: 20,
+    highlights: [range("3 000", "10 000"), RANDOM_COLOR],
+    specs: [],
+    description: "Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.",
+  },
+  {
+    id: "p-casque-p47",
+    slug: "casque-p47",
+    name: "Casque P47",
+    brand: "",
+    category: "ecouteurs-casques",
+    price: 2_500,
+    images: [img("ecouteurs-casques", "Casque P47")],
+    colors: [NOIR, { name: "Blanc et rose", hex: "#f4d3da" }],
+    stock: 7,
+    highlights: ["Noir, ou blanc et rose"],
+    specs: [],
+    description: "Casque P47, en noir ou en blanc et rose.",
+  },
+  {
+    id: "p-ecouteurs-toutes-marques",
+    slug: "ecouteurs-toutes-marques",
+    name: "Écouteurs toutes marques",
+    brand: "",
+    category: "ecouteurs-casques",
+    price: 1_000,
+    priceFrom: true,
+    images: [img("ecouteurs-casques", "Écouteurs")],
+    stock: 70,
+    highlights: [range("1 000", "2 000")],
+    specs: [],
+    description: "Écouteurs de plusieurs marques. Prix selon le modèle : demandez-nous ceux qui sont disponibles.",
+  },
+  // Retirés de la vente : absents de la fiche du client, qui n'a pas dit si ces
+  // deux casques sont le même produit. TODO client : les remettre en vente ou non
   {
     id: "p-casque-anc-yesido",
     slug: "casque-bluetooth-anc-yesido",
@@ -211,39 +452,7 @@ const productInputs: ProductInput[] = [
     highlights: ["Réduction de bruit active (ANC)", "Bluetooth"],
     specs: [],
     description: "Casque Bluetooth Yesido à réduction de bruit active.",
-    isFeatured: true,
-  },
-  {
-    id: "p-ecouteurs-conduction",
-    slug: "ecouteurs-conduction-air-yesido",
-    name: "Écouteurs à conduction d'air Yesido",
-    brand: "Yesido",
-    category: "ecouteurs-casques",
-    price: 15_000, // TODO client : prix
-    images: [photo("ecouteurs-conduction-yesido-640.webp", "Écouteurs Yesido à conduction d'air, tour de nuque noir")],
-    stock: 5,
-    highlights: ["Hors de l'oreille", "Bluetooth 5.3", "10 h d'autonomie"],
-    specs: [
-      ["Type", "Conduction d'air, hors de l'oreille"],
-      ["Connexion", "Bluetooth 5.3"],
-      ["Autonomie", "10 h"],
-    ],
-    description: "Le son sans rien dans l'oreille, dans un format léger.",
-    isNew: true,
-    isFeatured: true,
-  },
-  {
-    id: "p-ecouteurs-sans-fil",
-    slug: "ecouteurs-sans-fil",
-    name: "Écouteurs sans fil",
-    brand: "",
-    category: "ecouteurs-casques",
-    price: 15_000, // TODO client : à confirmer
-    images: [img("ecouteurs-casques", "Écouteurs sans fil")],
-    stock: 10,
-    highlights: [],
-    specs: [],
-    description: "Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.",
+    isActive: false,
   },
   {
     id: "p-ep07",
@@ -251,27 +460,28 @@ const productInputs: ProductInput[] = [
     name: "Casque ANC EP07",
     brand: "",
     category: "ecouteurs-casques",
-    price: 20_000, // TODO client : prix ; s'agit-il du même casque que le « Casque Bluetooth ANC Yesido » ?
+    price: 20_000, // TODO client : prix
     images: [img("ecouteurs-casques", "Casque ANC EP07")],
     stock: 10,
-    highlights: ["Réduction de bruit 35 dB", "Bluetooth 5.3", "Jusqu'à 60 h d'autonomie"],
+    highlights: [`Réduction de bruit 35${NBSP}dB`, "Bluetooth 5.3", `Jusqu'à 60${NBSP}h d'autonomie`],
     specs: [
       ["Connexion", "Bluetooth 5.3"],
-      ["Réduction de bruit", "Active (ANC), jusqu'à 35 dB"],
-      ["Autonomie sans ANC", "50 à 60 h"],
-      ["Autonomie avec ANC", "30 à 40 h"],
+      ["Réduction de bruit", `Active (ANC), jusqu'à 35${NBSP}dB`],
+      ["Autonomie sans ANC", `50 à 60${NBSP}h`],
+      ["Autonomie avec ANC", `30 à 40${NBSP}h`],
     ],
     description: "Casque à réduction de bruit active : coupez-vous du bruit et profitez de votre musique.",
+    isActive: false,
   },
 
-  // --- Montres connectées ------------------------------------------------------------
+  // --- Montres connectées (masquée en attendant la confirmation du client) -------------------
   {
     id: "p-montre-io22",
     slug: "montre-connectee-yesido-io22",
     name: "Montre connectée Yesido IO22",
     brand: "Yesido",
     category: "montres",
-    price: 25_000, // prix de l'affiche, TODO client : à confirmer
+    price: 25_000,
     images: [photo("montre-yesido-io22-600.webp", "Deux montres connectées Yesido IO22 noires, écrans allumés")],
     imageBg: "#ffffff",
     stock: 8,
@@ -290,20 +500,49 @@ const productInputs: ProductInput[] = [
     description:
       "Une montre connectée légère et moderne : santé, sport et notifications au poignet, jusqu'à 5 jours sans recharge.",
     isNew: true,
-    isFeatured: true,
+    isActive: false,
   },
 
-  // --- Chargeurs et câbles -----------------------------------------------------------
+  // --- Chargeurs, câbles et batteries ---------------------------------------------------
+  {
+    id: "p-chargeur-iphone-45w",
+    slug: "chargeur-45w-iphone",
+    name: "Chargeur 45 W pour iPhone", // espace simple : le nom sert aussi à la recherche
+    brand: "",
+    category: "accessoires",
+    price: 5_000,
+    images: [img("accessoires", "Chargeur 45 W pour iPhone")],
+    colors: [BLANC],
+    stock: 12,
+    highlights: [`45${NBSP}W`, "Pour iPhone", "Blanc"],
+    specs: [],
+    description: `Chargeur 45${NBSP}W pour iPhone, blanc.`,
+  },
+  {
+    id: "p-chargeur-type-c",
+    slug: "chargeur-original-type-c",
+    name: "Chargeur original Type-C",
+    brand: "",
+    category: "accessoires",
+    price: 3_000,
+    images: [img("accessoires", "Chargeur Type-C")],
+    colors: [NOIR],
+    stock: 10,
+    highlights: ["Type-C", "Noir"],
+    specs: [],
+    description: "Chargeur original Type-C, noir.",
+  },
   {
     id: "p-station-3en1",
     slug: "station-charge-sans-fil-3-en-1",
     name: "Station de charge sans fil 3 en 1",
     brand: "",
     category: "accessoires",
-    price: 15_000, // TODO client : prix
+    price: 17_500,
     images: [photo("station-charge-3en1-627.webp", "Station de charge 3 en 1 argentée avec support de montre et câble USB")],
     imageBg: "#ffffff",
-    stock: 5,
+    colors: [NOIR, GRIS],
+    stock: 3,
     highlights: ["Charge sans fil", "Support de montre", "3 en 1"],
     specs: [],
     description: "Rechargez plusieurs appareils au même endroit, montre comprise, sur une seule station. Vérifiez avec nous la compatibilité avec vos appareils.",
@@ -315,22 +554,105 @@ const productInputs: ProductInput[] = [
     name: "Mini batterie porte-clés",
     brand: "",
     category: "accessoires",
-    price: 7_500, // TODO client : prix
+    price: 3_500,
     images: [photo("batterie-porte-cles-640.webp", "Quatre mini batteries porte-clés : noir et rouge, noir et argent, blanc, rose")],
     imageBg: "#d9ebf5",
-    colors: [
-      { name: "Noir / rouge", hex: "#9b2c33" },
-      { name: "Noir / argent", hex: "#2b2d31" },
-      { name: "Blanc", hex: "#f2f2f0" },
-      { name: "Rose", hex: "#f2c9cc" },
-    ],
-    stock: 12,
-    highlights: ["USB-C + Lightning", "Format porte-clés", "4 coloris"],
+    stock: 2,
+    highlights: ["USB-C + Lightning", "Format porte-clés", RANDOM_COLOR],
     specs: [["Connecteurs", "USB-C et Lightning intégrés"]],
     description: "Une batterie d'appoint qui tient sur votre trousseau de clés, pour Android comme pour iPhone.",
   },
+  {
+    id: "p-chargeurs-marques",
+    slug: "chargeurs-hepu-hoyando-super",
+    name: "Chargeurs Hepu, Hoyando et Super",
+    brand: "",
+    category: "accessoires",
+    price: 500,
+    priceFrom: true,
+    images: [img("accessoires", "Chargeurs")],
+    stock: 70,
+    highlights: [range("500", "1 500"), "Hepu, Hoyando ou Super"],
+    specs: [],
+    description: "Chargeurs Hepu, Hoyando et Super. Prix selon le modèle : demandez-nous celui qui convient à votre téléphone.",
+  },
+  {
+    id: "p-cable-3-tetes",
+    slug: "cable-3-tetes",
+    name: "Câble 3 têtes",
+    brand: "",
+    category: "accessoires",
+    price: 500,
+    priceFrom: true,
+    images: [img("accessoires", "Câble 3 têtes")],
+    stock: 50,
+    highlights: [range("500", "1 000")],
+    specs: [],
+    description: "Câble de charge à trois têtes. Prix selon le modèle.",
+  },
+  {
+    id: "p-batteries-externes",
+    slug: "batteries-externes",
+    name: "Batteries externes Tecno, Itel et Samsung",
+    brand: "",
+    category: "accessoires",
+    price: 1_000,
+    priceFrom: true,
+    images: [img("accessoires", "Batterie externe")],
+    stock: 20,
+    highlights: [range("1 000", "5 000"), "Tecno, Itel ou Samsung"],
+    specs: [],
+    description: "Batteries externes Tecno, Itel et Samsung. Prix selon le modèle : demandez-nous celles qui sont disponibles.",
+  },
 
-  // --- Gadgets ------------------------------------------------------------------------
+  // --- Coques et protections ------------------------------------------------------------
+  {
+    id: "p-coques-samsung",
+    slug: "coques-samsung",
+    name: "Coques Samsung Galaxy",
+    brand: "",
+    category: "protections",
+    price: 1_000,
+    optionLabel: "Modèle compatible",
+    storage: ["A17", "A16", "A15", "A05", "A06"].map((m) => ({ label: `Galaxy ${m}`, price: 1_000 })),
+    images: [img("protections", "Coque Samsung Galaxy")],
+    stock: 30,
+    highlights: ["Galaxy A17, A16, A15, A05 et A06", RANDOM_COLOR],
+    specs: [],
+    description: "Coques pour Samsung Galaxy A17, A16, A15, A05 et A06. Choisissez le modèle de votre téléphone.",
+  },
+  {
+    id: "p-coques-tecno",
+    slug: "coques-tecno",
+    name: "Coques Tecno",
+    brand: "",
+    category: "protections",
+    price: 1_000,
+    optionLabel: "Modèle compatible",
+    storage: ["Pop 20", "Pop 10", "Pop 9", "Pop 7", "BG6"].map((m) => ({ label: m, price: 1_000 })),
+    images: [img("protections", "Coque Tecno")],
+    colors: [NOIR, GRIS, ORANGE, { name: "Bleu", hex: "#1f5fbf" }],
+    stock: 70,
+    highlights: ["Pop 20, Pop 10, Pop 9, Pop 7 et BG6", "Noir, gris, orange ou bleu"],
+    specs: [],
+    description: "Coques pour Tecno Pop 20, Pop 10, Pop 9, Pop 7 et BG6. Choisissez le modèle de votre téléphone et la couleur.",
+  },
+  {
+    id: "p-verre-trempe",
+    slug: "verre-trempe",
+    name: "Verre trempé toutes marques",
+    brand: "",
+    category: "protections",
+    price: 500,
+    priceFrom: true,
+    images: [img("protections", "Verre trempé")],
+    stock: 200,
+    highlights: [range("500", "1 000"), "Toutes marques"],
+    specs: [],
+    description: "Protection d'écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.",
+  },
+
+  // --- Gadgets (masqué en attendant la confirmation du client) ---------------------------
   {
     id: "p-loupe",
     slug: "loupe-ecran",
@@ -343,7 +665,15 @@ const productInputs: ProductInput[] = [
     highlights: [],
     specs: [],
     description: "Loupe d'écran pour smartphone : l'image de votre téléphone en plus grand, pour vos vidéos.",
+    isActive: false,
   },
 ];
 
 export const products: Product[] = productInputs.map(withDefaults);
+
+/**
+ * Anciens produits d'exemple remplacés par la fiche du client : supprimés de la
+ * base par supabase/import-fiche-client.sql, ou seulement masqués s'ils ont
+ * déjà été commandés (les commandes gardent leur lien).
+ */
+export const retiredProductSlugs = ["smartphone-samsung", "smartphone-tecno"];

@@ -8,12 +8,21 @@ import { supabaseMock } from "./supabase-mock.mjs";
 import assert from "node:assert/strict";
 
 const sql = readFileSync(process.argv[2], "utf8");
+// Les séries historiques testent les règles sur l'ancien catalogue d'exemple (montre à
+// 25 000 FCFA, batterie à 4 coloris…), figé dans tests/catalogue-historique.sql : elles
+// rejouent les migrations de all-in-one.sql sans son seed.sql, puis ce catalogue.
+// Le catalogue de la fiche client (seed.sql) et son import sont testés à la fin du fichier.
+const SEED_BANNER = /\n-- #+\n-- # seed\.sql\n-- #+\n/;
+assert.match(sql, SEED_BANNER, "all-in-one.sql : section seed.sql introuvable");
+const migrationsSql = `${sql.split(SEED_BANNER)[0]}\ncommit;\n`;
+const historique = readFileSync(new URL("./catalogue-historique.sql", import.meta.url), "utf8");
 const db = new PGlite();
 // Les séries historiques passent des dizaines de commandes avec le même compte :
 // la limite de la migration 26 est coupée pour elles, puis testée à part (fin du fichier).
 let rateGuard = false;
 const load = async () => {
-  await db.exec(sql);
+  await db.exec(migrationsSql);
+  await db.exec(historique);
   if (!rateGuard) await db.exec("alter table public.orders disable trigger orders_rate_guard");
 };
 
@@ -21,7 +30,7 @@ await db.exec(supabaseMock);
 
 const t0 = Date.now();
 await load();
-console.log(`all-in-one.sql appliqué (${Date.now() - t0} ms)`);
+console.log(`migrations de all-in-one.sql et ancien catalogue d'exemple appliqués (${Date.now() - t0} ms)`);
 // Rejouable : deuxième passage sans erreur ni doublon
 await load();
 const count = async (q) => Number((await db.query(q)).rows[0].n);
@@ -1495,4 +1504,142 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   await assert.rejects(direct(pid), /price_on_request/);
   console.log("migration 33 rejouable : OK");
   console.log("TESTS PRIX À PARTIR DE : OK");
+}
+
+// =============================================================================
+// Catalogue de la fiche client : nouvelle installation (seed.sql) et import
+// dans une base existante (import-fiche-client.sql)
+// =============================================================================
+{
+  const importSql = readFileSync(new URL("../import-fiche-client.sql", import.meta.url), "utf8");
+  const fresh = async () => {
+    const d = new PGlite();
+    await d.exec(supabaseMock);
+    return d;
+  };
+  const n = async (d, q, params = []) => Number((await d.query(q, params)).rows[0].n);
+  const one = async (d, q, params = []) => (await d.query(q, params)).rows[0];
+  const asRole = async (d, role, q) => {
+    await d.exec(`set role ${role}`);
+    try {
+      return await d.query(q);
+    } finally {
+      await d.exec("reset role");
+    }
+  };
+
+  // --- A. Nouvelle installation : all-in-one.sql complet, rejoué ---------------------------
+  const neuf = await fresh();
+  await neuf.exec(sql);
+  await neuf.exec(sql);
+  assert.equal(await n(neuf, "select count(*) as n from public.products"), 32, "32 produits");
+  assert.equal(await n(neuf, "select count(*) as n from public.products where is_active"), 28, "28 en vente");
+  assert.equal(await n(neuf, "select count(*) as n from public.categories"), 7, "7 catégories");
+  assert.deepEqual((await neuf.query("select slug from public.categories where not is_active order by slug")).rows.map((r) => r.slug), ["gadgets", "montres"]);
+  assert.deepEqual(
+    (await neuf.query("select slug from public.products where not is_active order by slug")).rows.map((r) => r.slug),
+    ["casque-anc-ep07", "casque-bluetooth-anc-yesido", "loupe-ecran", "montre-connectee-yesido-io22"],
+  );
+  const a07 = await one(neuf, "select price, stock, specs from public.products where slug = 'samsung-galaxy-a07-128go'");
+  assert.deepEqual([Number(a07.price), a07.stock, a07.specs.length], [75000, 4, 14]);
+  assert.equal(await n(neuf, "select count(*) as n from public.products where slug = 'tecno-pop-20' and jsonb_array_length(specs) = 12"), 1);
+  assert.equal(
+    await n(
+      neuf,
+      "select count(*) as n from public.products where jsonb_array_length(specs) > 0 and slug not in ('samsung-galaxy-a07-128go', 'samsung-galaxy-a07-64go', 'tecno-pop-20', 'ecouteurs-conduction-air-yesido', 'mini-batterie-porte-cles', 'casque-anc-ep07', 'montre-connectee-yesido-io22')",
+    ),
+    0,
+    "aucune caractéristique ajoutée ailleurs",
+  );
+  const coque = (await one(neuf, "select variants from public.products where slug = 'coques-tecno'")).variants;
+  assert.deepEqual([coque.option_label, coque.storage.length, coque.colors.length], ["Modèle compatible", 5, 4]);
+  assert.equal(await n(neuf, "select count(*) as n from public.products where variants -> 'price_from' = 'true'::jsonb"), 6, "6 prix « à partir de »");
+  assert.equal(await n(neuf, "select count(*) as n from public.products where slug like 'smartphone-%'"), 0, "anciens exemples génériques absents");
+  // Le public ne voit ni les produits masqués ni les catégories masquées (RLS)
+  assert.equal(Number((await asRole(neuf, "anon", "select count(*) as n from public.products")).rows[0].n), 28);
+  assert.equal(Number((await asRole(neuf, "anon", "select count(*) as n from public.categories")).rows[0].n), 5);
+  console.log("nouvelle installation : 32 produits (28 en vente), 7 catégories (2 masquées), options et prix « à partir de », rejouable : OK");
+
+  // --- B. Base existante : migrations + ancien catalogue + une commande, puis import ----------
+  const base = await fresh();
+  await base.exec(migrationsSql);
+  await base.exec(historique);
+  const U = "00000000-0000-0000-0000-00000000f1c1";
+  await base.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'fiche@test', now())", [U]);
+  await base.exec(`select set_config('test.uid', '${U}', false)`);
+  const customer = JSON.stringify({ name: "Client Fiche", phone: "66114455", zone_id: "bamako-commune-1", city: "Bamako", address: "Rue 5" });
+  const orderOf = (items) => base.query(`select * from public.place_order('${customer}'::jsonb, '${JSON.stringify(items)}'::jsonb, 'pickup', 'cod')`);
+  const idOf = async (slug) => (await one(base, "select id from public.products where slug = $1", [slug]))?.id;
+  await orderOf([{ product_id: await idOf("smartphone-samsung"), qty: 1 }]);
+  // Saisies du commerçant à garder : photo et mise en avant, promo encore valable
+  await base.query(
+    "update public.products set images = '{https://x.supabase.co/storage/v1/object/public/catalog/station.webp}', is_featured = false where slug = 'station-charge-sans-fil-3-en-1'",
+  );
+  await base.query("update public.products set promo_price = 9000 where slug = 'casque-bluetooth-super-bass'");
+  await base.query("update public.products set promo_price = 12000 where slug = 'ecouteurs-sans-fil'");
+  const whatsappBefore = (await one(base, "select value ->> 'whatsapp' as w from public.settings where key = 'store'")).w;
+
+  await base.exec(importSql);
+  assert.equal(await idOf("smartphone-tecno"), undefined, "exemple jamais commandé : supprimé");
+  assert.equal((await one(base, "select is_active from public.products where slug = 'smartphone-samsung'")).is_active, false, "exemple commandé : masqué, pas supprimé");
+  assert.equal(await n(base, "select count(*) as n from public.products"), 33, "10 anciens gardés + 23 nouveaux");
+  assert.equal(await n(base, "select count(*) as n from public.products where is_active"), 28);
+  const cats = (await base.query("select slug, position, is_active, description from public.categories order by position, slug")).rows;
+  assert.deepEqual(
+    cats.map((c) => [c.slug, c.is_active]),
+    [
+      ["smartphones", true],
+      ["telephones-touches", true],
+      ["ecouteurs-casques", true],
+      ["montres", false],
+      ["accessoires", true],
+      ["protections", true],
+      ["gadgets", false],
+    ],
+    "nouvelle catégorie après Smartphones, catégories vidées masquées",
+  );
+  assert.equal(cats.find((c) => c.slug === "accessoires").description, "Chargeurs, câbles, batteries externes et stations de charge.");
+  const station = await one(base, "select price, stock, images, is_featured, variants from public.products where slug = 'station-charge-sans-fil-3-en-1'");
+  assert.deepEqual([Number(station.price), station.stock, station.variants.colors.length], [17500, 3, 2]);
+  assert.deepEqual([station.images[0].startsWith("https://"), station.is_featured], [true, false], "photo et mise en avant du commerçant gardées");
+  const sb = await one(base, "select price, promo_price, stock, tag, free_delivery from public.products where slug = 'casque-bluetooth-super-bass'");
+  assert.deepEqual([Number(sb.price), Number(sb.promo_price), sb.stock, sb.tag, sb.free_delivery], [10000, 9000, 10, "Promo", true]);
+  const sf = await one(base, "select price, promo_price, variants from public.products where slug = 'ecouteurs-sans-fil'");
+  assert.deepEqual([Number(sf.price), sf.promo_price, sf.variants.price_from], [3000, null, true], "promo devenue plus chère que le prix : retirée");
+  assert.equal((await one(base, "select variants from public.products where slug = 'mini-batterie-porte-cles'")).variants.colors, undefined, "couleur selon arrivage");
+  assert.equal((await one(base, "select is_active from public.products where slug = 'montre-connectee-yesido-io22'")).is_active, false);
+  const mv = await one(base, "select reason, note, delta from public.stock_movements where product_name = 'Station de charge sans fil 3 en 1' order by id desc limit 1");
+  assert.deepEqual([mv.reason, mv.note, mv.delta], ["ajustement", "Fiche client du 30/11/2026", -2], "stock inscrit dans l'historique");
+  assert.equal((await one(base, "select value ->> 'whatsapp' as w from public.settings where key = 'store'")).w, whatsappBefore, "WhatsApp inchangé");
+  console.log(
+    "import : upsert par slug, exemple commandé masqué et non commandé supprimé, catégories vidées masquées, photo / promo / mise en avant du commerçant gardées, historique du stock : OK",
+  );
+
+  // Commandes après l'import : coque avec son modèle, verre trempé refusé (prix selon le modèle)
+  const coqueId = await idOf("coques-samsung");
+  assert.ok((await orderOf([{ product_id: coqueId, qty: 1, storage: "Galaxy A17" }])).rows[0].order_id);
+  await assert.rejects(orderOf([{ product_id: coqueId, qty: 1 }]), /invalid_variant/, "modèle obligatoire");
+  await assert.rejects(orderOf([{ product_id: await idOf("verre-trempe"), qty: 1 }]), /price_on_request/);
+
+  // Rejouable : un second passage ne touche plus rien (stock vendu entre-temps gardé)
+  await base.query("update public.products set stock = 3, price = 99000 where slug = 'samsung-galaxy-a17'");
+  const before = await n(base, "select count(*) as n from public.stock_movements");
+  await base.exec(importSql);
+  await base.exec(migrationsSql);
+  const a17 = await one(base, "select stock, price from public.products where slug = 'samsung-galaxy-a17'");
+  assert.deepEqual([a17.stock, Number(a17.price)], [3, 99000], "saisie après import jamais écrasée");
+  assert.equal(await n(base, "select count(*) as n from public.stock_movements"), before);
+  assert.equal(await n(base, "select count(*) as n from public.products"), 33);
+  console.log("import rejouable : second passage sans effet : OK");
+
+  // Base pas à jour (sans la migration 33) : import refusé, rien d'appliqué
+  const ancienne = await fresh();
+  await ancienne.exec(migrationsSql);
+  await ancienne.exec(historique);
+  await ancienne.exec("drop trigger orders_price_from_guard on public.orders; drop function public.orders_price_from_guard()");
+  await assert.rejects(ancienne.exec(importSql), /Base pas à jour/);
+  await ancienne.exec("rollback"); // comme le SQL Editor : la transaction échouée est annulée
+  assert.equal(await n(ancienne, "select count(*) as n from public.products"), 11, "rien d'appliqué");
+  console.log("import sur une base sans la migration 33 : refusé : OK");
+  console.log("TESTS CATALOGUE DE LA FICHE CLIENT : OK");
 }
