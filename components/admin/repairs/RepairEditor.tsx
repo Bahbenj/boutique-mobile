@@ -5,13 +5,15 @@ import { updateRepair } from "@/app/admin/(panel)/reparations/actions";
 import { repairNextStep, repairStatuses, repairStatusLabels, repairUpdateSchema, type DbRepair, type RepairStatus } from "@/lib/admin/repairs-shared";
 import { fieldErrors, parseAmount } from "@/lib/admin/schema";
 import { useUI } from "@/lib/ui-store";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatPrice } from "@/lib/utils";
+import { repairDiagnosticPrice, repairPriceLabel, repairPrices } from "@/data/repairs";
 import { Button } from "@/components/ui/Button";
 import { Field, SelectField, TextareaField } from "@/components/ui/Field";
 
 /**
  * Suivi d'une demande : étape suivante en un geste, correction du statut,
- * prix du devis (FCFA) et notes internes (jamais montrées au client).
+ * prix du devis (FCFA) avec les tarifs du site en aide, et notes internes
+ * (jamais montrées au client).
  */
 export function RepairEditor({ repair }: { repair: DbRepair }) {
   const toast = useUI((s) => s.showToast);
@@ -83,6 +85,27 @@ export function RepairEditor({ repair }: { repair: DbRepair }) {
           error={errors.quote_amount}
           hint="Repris dans le message WhatsApp « Devis envoyé »."
         />
+        {/* Mêmes tarifs que la page Réparation du site (data/repairs.ts) */}
+        <details className="group rounded-2xl bg-canvas/60 ring-1 ring-line">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            Tarifs affichés sur le site
+            <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <ul className="divide-y divide-line border-t border-line px-4 text-sm">
+            {repairPrices.map((r) => (
+              <li key={r.service} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-2">
+                <span className="font-medium">{r.service}</span>
+                <span className="text-right tabular-nums">{repairPriceLabel(r)}</span>
+                <span className="col-span-2 text-xs text-muted">
+                  {r.delay} · {r.warranty}
+                </span>
+              </li>
+            ))}
+            <li className="py-2 text-xs text-muted">Diagnostic&nbsp;: {formatPrice(repairDiagnosticPrice)}</li>
+          </ul>
+        </details>
         <TextareaField
           label="Notes internes"
           value={notes}

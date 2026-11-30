@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { siteConfig, storeAddress, telHref } from "@/config/site";
-import { repairImage, repairSteps, repairVideos } from "@/data/home";
+import { repairImage, repairSteps, repairVideos, services } from "@/data/home";
+import { repairBrands, repairFacts, repairPriceLabel, repairPrices } from "@/data/repairs";
 import { t } from "@/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +10,7 @@ import { Container } from "@/components/ui/Container";
 import { HexDivider, HexIcon, HexPattern } from "@/components/ui/Hex";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { IconPhone, IconPin, IconPlay, IconTiktok, IconWhatsApp } from "@/components/ui/icons";
+import { IconCheck, IconPhone, IconPin, IconPlay, IconTiktok, IconWhatsApp } from "@/components/ui/icons";
 import { RepairQuoteForm } from "@/components/sections/RepairQuoteForm";
 import { ServiceGrid } from "@/components/sections/ServiceGrid";
 import { getStoreInfo } from "@/lib/storefront";
@@ -17,13 +18,15 @@ import { storeAddressOf, tiktokHandleOf } from "@/lib/store-info";
 
 export const metadata: Metadata = {
   title: "Réparation et services",
-  description: `Réparation de smartphones à ${storeAddress} : écran, vitre, micro-soudure, flashage, déblocage, transfert de données. Devis sur WhatsApp.`,
+  description: `Réparation de smartphones à ${storeAddress} : écran, batterie, connecteur de charge, vitre arrière, déblocage, transfert de données. Tarifs indicatifs et devis sur WhatsApp.`,
   alternates: { canonical: "/reparation" },
 };
 
-/** Page Réparation et services : services, parcours en 3 étapes, devis WhatsApp, vidéos. */
+/** Page Réparation et services : services, tarifs, parcours en 3 étapes, devis WhatsApp, vidéos. */
 export default async function RepairPage() {
   const store = await getStoreInfo();
+  // Formulation imposée pour le déblocage (AGENTS.md), reprise telle quelle sous les tarifs
+  const unlockNote = services.find((s) => s.icon === "unlock")?.text;
 
   return (
     <>
@@ -70,13 +73,63 @@ export default async function RepairPage() {
         </Container>
       </section>
 
+      {/* Tarifs indicatifs (fiche du client) */}
+      <section aria-labelledby="tarifs-title" className="pb-16 sm:pb-24">
+        <Container>
+          <Reveal>
+            <SectionHeading id="tarifs-title" index={2} kicker={t.repair.pricesKicker} title={t.repair.pricesTitle} />
+          </Reveal>
+          <p className="mt-4 max-w-2xl text-muted">{t.repair.pricesLead}</p>
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {repairPrices.map((r) => (
+              <li key={r.service} className="rounded-card bg-surface p-5 shadow-soft ring-1 ring-fg/5">
+                <h3 className="font-bold">
+                  {r.service}
+                  {r.service.startsWith("Déblocage") && unlockNote ? <span aria-hidden="true">&nbsp;*</span> : null}
+                </h3>
+                <p className="mt-1 text-lg font-extrabold text-gold-text tabular-nums">{repairPriceLabel(r)}</p>
+                <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+                  <dt className="text-muted">{t.repair.delay}</dt>
+                  <dd>{r.delay.replace(/(\d) (h|min)\b/g, "$1\u00a0$2")}</dd>
+                  <dt className="text-muted">{t.repair.warranty}</dt>
+                  <dd>{r.warranty}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold text-muted">{t.repair.brandsTitle}</h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {repairBrands.map((b) => (
+                  <li key={b} className="rounded-full bg-raised px-4 py-2 text-sm font-semibold ring-1 ring-line">
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ul className="space-y-2">
+              {repairFacts.map((f) => (
+                <li key={f} className="flex items-start gap-3">
+                  <HexIcon tone="gold" size="sm" className="mt-0.5">
+                    <IconCheck size={12} strokeWidth={2.75} />
+                  </HexIcon>
+                  <span className="font-medium">{f.replace(/ :/g, "\u00a0:")}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {unlockNote && <p className="mt-6 max-w-3xl text-sm text-muted">* {unlockNote}</p>}
+        </Container>
+      </section>
+
       {/* Parcours en 3 étapes */}
       <section aria-labelledby="etapes-title" className="px-3 sm:px-4">
         <div className="relative mx-auto max-w-[90rem] overflow-hidden rounded-card-lg bg-navy py-16 ring-1 ring-accent/20 sm:py-24">
           <HexPattern />
           <Container className="relative">
             <Reveal>
-              <SectionHeading id="etapes-title" index={2} tone="dark" kicker={t.repair.stepsKicker} title={t.repair.stepsTitle} />
+              <SectionHeading id="etapes-title" index={3} tone="dark" kicker={t.repair.stepsKicker} title={t.repair.stepsTitle} />
             </Reveal>
             <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-6">
               {repairSteps.map((step, i) => (
@@ -107,7 +160,7 @@ export default async function RepairPage() {
       <section aria-labelledby="videos-title" className="py-16 sm:py-24">
         <Container>
           <Reveal>
-            <SectionHeading id="videos-title" index={3} kicker={t.repair.videosKicker} title={t.repair.videosTitle} />
+            <SectionHeading id="videos-title" index={4} kicker={t.repair.videosKicker} title={t.repair.videosTitle} />
           </Reveal>
           {repairVideos.length > 0 ? (
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
