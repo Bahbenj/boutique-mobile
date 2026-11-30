@@ -27,6 +27,7 @@ const variantsOf = (p: Product) => ({
     : {}),
   ...(p.storage?.length && p.optionLabel ? { option_label: p.optionLabel } : {}),
   ...(p.priceFrom ? { price_from: true } : {}),
+  ...(p.priceOnRequest ? { price_on_request: true } : {}),
 });
 
 /** Insertion d'un produit ; `createdAt` ordonne l'affichage (tout est inséré dans la même transaction). */
@@ -149,7 +150,15 @@ importBody.push(
 );
 
 // --- Version 2 : réponses de suivi (ajouts ciblés, rejouables) -------------------------------
+const onRequest = products.filter((p) => p.isActive && p.priceOnRequest);
 const followUp: string[] = [
+  "-- Toujours en vente (réponse du client) : réaffichés en « prix sur demande », commande sur",
+  "-- WhatsApp ; prix et stock déjà en base gardés (ni affichés ni commandables)",
+  `update public.products set is_active = true, variants = variants || '{"price_on_request": true}'::jsonb`,
+  `  where slug in (${list(onRequest.map((p) => p.slug))});`,
+  `update public.categories c set is_active = true where c.slug in (${list([...new Set(onRequest.map((p) => p.category))])})`,
+  "  and exists (select 1 from public.products p where p.category_id = c.id and p.is_active);",
+  "",
   "-- Accessoires (et occasion) : garantie et retour 24 h, ajouté aux points forts s'il manque",
   `update public.products set highlights = array_append(highlights, ${q(ACCESSORY_WARRANTY)})`,
   `  where slug in (${list(products.filter((p) => p.highlights.includes(ACCESSORY_WARRANTY)).map((p) => p.slug))})`,

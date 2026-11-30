@@ -18,7 +18,8 @@ type BadgeItem = { key: string; label: string; tone: "inverse" | "neutral" | "ac
 
 /** Liste ordonnée des badges d'un produit (aussi lue par les lecteurs d'écran sur les cartes). */
 export function productBadges({ product: p, price = p.price, oldPrice = p.oldPrice, compact = false }: Omit<Props, "className">) {
-  const stock = stockState(p.stock);
+  // Prix sur demande : stock inconnu, ni « Rupture » ni « Stock limité »
+  const stock = p.priceOnRequest ? "ok" : stockState(p.stock);
   const off = discountPercent(price, oldPrice);
   const used = p.condition !== "neuf";
   const usedLabel = p.condition === "reconditionne" ? t.product.refurbished : t.product.used;

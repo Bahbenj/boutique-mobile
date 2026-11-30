@@ -1,6 +1,6 @@
 -- =============================================================================
 -- TOUT-EN-UN · généré par scripts/build-all-in-one.mjs : ne pas modifier à la main.
--- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, migrations/20261130003300_price_from.sql, migrations/20261130003400_fiche_boutique.sql, migrations/20261130003500_ban_date_finie.sql, migrations/20261130003600_fiche_suivi.sql, seed.sql.
+-- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, migrations/20261130003300_price_from.sql, migrations/20261130003400_fiche_boutique.sql, migrations/20261130003500_ban_date_finie.sql, migrations/20261130003600_fiche_suivi.sql, migrations/20261130003700_price_on_request.sql, seed.sql.
 --
 -- À coller en une seule fois dans Supabase → SQL Editor → Run.
 -- • Une seule transaction : en cas d'erreur, rien n'est appliqué.
@@ -5935,6 +5935,42 @@ create trigger orders_cod_region_guard
 
 
 -- #############################################################################
+-- # migrations/20261130003700_price_on_request.sql
+-- #############################################################################
+-- =============================================================================
+-- 37 · Prix sur demande : commande sur WhatsApp seulement
+-- =============================================================================
+-- Rejouable. Nouvelle clé facultative de products.variants :
+--   "price_on_request": true   ni prix ni stock affichés (le client ne les a pas
+--                              donnés) ; le produit reste visible, commandé sur WhatsApp
+-- Même refus que le prix « à partir de » (migration 33, code price_on_request) : le
+-- déclencheur orders_price_from_guard refuse aussi ces produits, par tout chemin.
+-- Utile quand un ancien prix est resté en base (montre IO22, loupe d'écran) :
+-- place_order l'accepterait sinon, alors que le site ne l'affiche pas.
+
+create or replace function public.orders_price_from_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(new.items, '[]'::jsonb)) i
+    join public.products p on p.id::text = i ->> 'product_id'
+    where p.variants -> 'price_from' = 'true'::jsonb or p.variants -> 'price_on_request' = 'true'::jsonb
+  ) then
+    raise exception 'price_on_request' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.orders_price_from_guard() from public, anon, authenticated;
+
+
+-- #############################################################################
 -- # seed.sql
 -- #############################################################################
 -- Généré par scripts/generate-seed.ts depuis data/products.ts : ne pas modifier à la main.
@@ -5947,10 +5983,10 @@ insert into public.categories (name, slug, description, image, position, is_acti
   ('Smartphones', 'smartphones', 'Samsung, Tecno et autres marques.', '/photos/provisoire/smartphones.svg', 0, true),
   ('Téléphones à touches', 'telephones-touches', 'Téléphones à touches Itel et Tecno.', '/photos/provisoire/telephones-touches.svg', 1, true),
   ('Écouteurs et casques', 'ecouteurs-casques', 'Écouteurs sans fil et casques Bluetooth.', '/photos/casque-anc-yesido-640.webp', 2, true),
-  ('Montres connectées', 'montres', 'Montres connectées pour tous les jours.', '/photos/montre-yesido-io22-600.webp', 3, false),
+  ('Montres connectées', 'montres', 'Montres connectées pour tous les jours.', '/photos/montre-yesido-io22-600.webp', 3, true),
   ('Chargeurs et câbles', 'accessoires', 'Chargeurs, câbles, batteries externes et stations de charge.', '/photos/station-charge-3en1-627.webp', 4, true),
   ('Coques et protections', 'protections', 'Coques Samsung et Tecno, verres trempés.', '/photos/provisoire/protections.svg', 5, true),
-  ('Gadgets', 'gadgets', 'Loupes d''écran et petits accessoires malins.', '/photos/provisoire/gadgets.svg', 6, false)
+  ('Gadgets', 'gadgets', 'Loupes d''écran et petits accessoires malins.', '/photos/provisoire/gadgets.svg', 6, true)
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
@@ -6034,7 +6070,7 @@ select 'Casque ANC EP07', 'casque-anc-ep07', 'Casque à réduction de bruit acti
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Montre connectée Yesido IO22', 'montre-connectee-yesido-io22', 'Une montre connectée légère et moderne : santé, sport et notifications au poignet, jusqu''à 5 jours sans recharge.', (select id from public.categories where slug = 'montres'), 'Yesido', 25000, null, 8, 'neuf', null, null, true, false, false, null, false, '#ffffff', array['/photos/montre-yesido-io22-600.webp']::text[], '{}'::jsonb, array['Deux bracelets', 'Jusqu''à 5 jours d''autonomie', 'Résistante à l''eau IP67', 'Garantie et retour : 24 h']::text[], '[["Écran","Tactile HD, haute résolution, lisible même en plein soleil"],["Santé","Fréquence cardiaque, sommeil, pas et calories brûlées, entraînement multisports"],["Notifications","Appels, SMS et réseaux sociaux (WhatsApp, Facebook…)"],["Connexion","Bluetooth, compatible iOS et Android"],["Autonomie","Jusqu''à 5 jours d''utilisation, 30 jours en veille"],["Bracelet","Silicone ou métal, deux couleurs"],["Étanchéité","IP67"],["Autres","Contrôle de la musique, rappel de sédentarité, chronomètre et alarmes, localisation du téléphone"]]'::jsonb, now() + interval '20 milliseconds'
+select 'Montre connectée Yesido IO22', 'montre-connectee-yesido-io22', 'Une montre connectée légère et moderne : santé, sport et notifications au poignet, jusqu''à 5 jours sans recharge.', (select id from public.categories where slug = 'montres'), 'Yesido', 0, null, 0, 'neuf', null, null, true, false, true, null, false, '#ffffff', array['/photos/montre-yesido-io22-600.webp']::text[], '{"price_on_request":true}'::jsonb, array['Deux bracelets', 'Jusqu''à 5 jours d''autonomie', 'Résistante à l''eau IP67', 'Garantie et retour : 24 h']::text[], '[["Écran","Tactile HD, haute résolution, lisible même en plein soleil"],["Santé","Fréquence cardiaque, sommeil, pas et calories brûlées, entraînement multisports"],["Notifications","Appels, SMS et réseaux sociaux (WhatsApp, Facebook…)"],["Connexion","Bluetooth, compatible iOS et Android"],["Autonomie","Jusqu''à 5 jours d''utilisation, 30 jours en veille"],["Bracelet","Silicone ou métal, deux couleurs"],["Étanchéité","IP67"],["Autres","Contrôle de la musique, rappel de sédentarité, chronomètre et alarmes, localisation du téléphone"]]'::jsonb, now() + interval '20 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
@@ -6078,7 +6114,7 @@ select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en 
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Loupe d''écran', 'loupe-ecran', 'Loupe d''écran pour smartphone : l''image de votre téléphone en plus grand, pour vos vidéos.', (select id from public.categories where slug = 'gadgets'), '', 7000, null, 10, 'neuf', null, null, false, false, false, null, false, null, array['/photos/provisoire/gadgets.svg']::text[], '{}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '31 milliseconds'
+select 'Loupe d''écran', 'loupe-ecran', 'Loupe d''écran pour smartphone : l''image de votre téléphone en plus grand, pour vos vidéos.', (select id from public.categories where slug = 'gadgets'), '', 0, null, 0, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/gadgets.svg']::text[], '{"price_on_request":true}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '31 milliseconds'
 on conflict (slug) do nothing;
 
 commit;

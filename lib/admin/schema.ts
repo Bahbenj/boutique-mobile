@@ -136,13 +136,21 @@ export const productSchema = z
         .boolean()
         .optional()
         .transform((v) => v || undefined),
+      /** Prix sur demande : ni prix ni stock affichés, commandé sur WhatsApp seulement. */
+      price_on_request: z
+        .boolean()
+        .optional()
+        .transform((v) => v || undefined),
     }),
   })
   .refine((p) => p.old_price == null || p.old_price > p.price, {
     message: "L'ancien prix doit être supérieur au prix.",
     path: ["old_price"],
   })
-  .refine((p) => (p.variants.storage?.length ?? 0) > 0 || p.price > 0, { message: "Indiquez le prix.", path: ["price"] })
+  .refine((p) => (p.variants.storage?.length ?? 0) > 0 || p.price > 0 || p.variants.price_on_request === true, {
+    message: "Indiquez le prix (ou activez « Prix sur demande »).",
+    path: ["price"],
+  })
   .refine((p) => p.promo_price == null || p.promo_price < p.price, {
     message: "Le prix promo doit être inférieur au prix normal.",
     path: ["promo_price"],
@@ -234,6 +242,7 @@ export type DbProduct = {
     storage?: { label: string; price: number; old_price?: number | null }[];
     option_label?: string;
     price_from?: boolean;
+    price_on_request?: boolean;
   };
   highlights: string[];
   specs: [string, string][];

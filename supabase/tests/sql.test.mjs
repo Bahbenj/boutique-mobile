@@ -1537,12 +1537,12 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   await neuf.exec(sql);
   await neuf.exec(sql);
   assert.equal(await n(neuf, "select count(*) as n from public.products"), 32, "32 produits");
-  assert.equal(await n(neuf, "select count(*) as n from public.products where is_active"), 28, "28 en vente");
+  assert.equal(await n(neuf, "select count(*) as n from public.products where is_active"), 30, "30 en vente");
   assert.equal(await n(neuf, "select count(*) as n from public.categories"), 7, "7 catégories");
-  assert.deepEqual((await neuf.query("select slug from public.categories where not is_active order by slug")).rows.map((r) => r.slug), ["gadgets", "montres"]);
+  assert.deepEqual((await neuf.query("select slug from public.categories where not is_active order by slug")).rows.map((r) => r.slug), [], "toutes les catégories visibles");
   assert.deepEqual(
     (await neuf.query("select slug from public.products where not is_active order by slug")).rows.map((r) => r.slug),
-    ["casque-anc-ep07", "casque-bluetooth-anc-yesido", "loupe-ecran", "montre-connectee-yesido-io22"],
+    ["casque-anc-ep07", "casque-bluetooth-anc-yesido"],
   );
   const a07 = await one(neuf, "select price, stock, specs from public.products where slug = 'samsung-galaxy-a07-128go'");
   assert.deepEqual([Number(a07.price), a07.stock, a07.specs.length], [75000, 4, 14]);
@@ -1560,9 +1560,14 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   assert.equal(await n(neuf, "select count(*) as n from public.products where variants -> 'price_from' = 'true'::jsonb"), 6, "6 prix « à partir de »");
   assert.equal(await n(neuf, "select count(*) as n from public.products where slug like 'smartphone-%'"), 0, "anciens exemples génériques absents");
   // Le public ne voit ni les produits masqués ni les catégories masquées (RLS)
-  assert.equal(Number((await asRole(neuf, "anon", "select count(*) as n from public.products")).rows[0].n), 28);
-  assert.equal(Number((await asRole(neuf, "anon", "select count(*) as n from public.categories")).rows[0].n), 5);
-  console.log("nouvelle installation : 32 produits (28 en vente), 7 catégories (2 masquées), options et prix « à partir de », rejouable : OK");
+  assert.equal(Number((await asRole(neuf, "anon", "select count(*) as n from public.products")).rows[0].n), 30);
+  assert.equal(Number((await asRole(neuf, "anon", "select count(*) as n from public.categories")).rows[0].n), 7);
+  // Montre et loupe : en vente, prix sur demande (ni prix ni stock inventés)
+  assert.deepEqual(
+    (await neuf.query("select slug, price::int as price, stock from public.products where variants -> 'price_on_request' = 'true'::jsonb order by slug")).rows.map((r) => [r.slug, r.price, r.stock]),
+    [["loupe-ecran", 0, 0], ["montre-connectee-yesido-io22", 0, 0]],
+  );
+  console.log("nouvelle installation : 32 produits (30 en vente), 7 catégories visibles, options, prix « à partir de » et sur demande, rejouable : OK");
 
   // --- B. Base existante : migrations + ancien catalogue + une commande, puis import ----------
   const base = await fresh();
@@ -1587,7 +1592,7 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   assert.equal(await idOf("smartphone-tecno"), undefined, "exemple jamais commandé : supprimé");
   assert.equal((await one(base, "select is_active from public.products where slug = 'smartphone-samsung'")).is_active, false, "exemple commandé : masqué, pas supprimé");
   assert.equal(await n(base, "select count(*) as n from public.products"), 33, "10 anciens gardés + 23 nouveaux");
-  assert.equal(await n(base, "select count(*) as n from public.products where is_active"), 28);
+  assert.equal(await n(base, "select count(*) as n from public.products where is_active"), 30);
   const cats = (await base.query("select slug, position, is_active, description from public.categories order by position, slug")).rows;
   assert.deepEqual(
     cats.map((c) => [c.slug, c.is_active]),
@@ -1595,12 +1600,12 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
       ["smartphones", true],
       ["telephones-touches", true],
       ["ecouteurs-casques", true],
-      ["montres", false],
+      ["montres", true],
       ["accessoires", true],
       ["protections", true],
-      ["gadgets", false],
+      ["gadgets", true],
     ],
-    "nouvelle catégorie après Smartphones, catégories vidées masquées",
+    "nouvelle catégorie après Smartphones, toutes visibles (montre et loupe en vente)",
   );
   assert.equal(cats.find((c) => c.slug === "accessoires").description, "Chargeurs, câbles, batteries externes et stations de charge.");
   const station = await one(base, "select price, stock, images, is_featured, variants from public.products where slug = 'station-charge-sans-fil-3-en-1'");
@@ -1611,7 +1616,8 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   const sf = await one(base, "select price, promo_price, variants from public.products where slug = 'ecouteurs-sans-fil'");
   assert.deepEqual([Number(sf.price), sf.promo_price, sf.variants.price_from], [3000, null, true], "promo devenue plus chère que le prix : retirée");
   assert.equal((await one(base, "select variants from public.products where slug = 'mini-batterie-porte-cles'")).variants.colors, undefined, "couleur selon arrivage");
-  assert.equal((await one(base, "select is_active from public.products where slug = 'montre-connectee-yesido-io22'")).is_active, false);
+  const montre = await one(base, "select is_active, variants from public.products where slug = 'montre-connectee-yesido-io22'");
+  assert.deepEqual([montre.is_active, montre.variants.price_on_request], [true, true], "montre en vente, prix sur demande");
   const mv = await one(base, "select reason, note, delta from public.stock_movements where product_name = 'Station de charge sans fil 3 en 1' order by id desc limit 1");
   assert.deepEqual([mv.reason, mv.note, mv.delta], ["ajustement", "Fiche client du 30/11/2026", -2], "stock inscrit dans l'historique");
   assert.equal((await one(base, "select value ->> 'whatsapp' as w from public.settings where key = 'store'")).w, whatsappBefore, "WhatsApp inchangé");
@@ -1800,15 +1806,32 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   const hl = async (slug) => (await b.query("select highlights, stock from public.products where slug = $1", [slug])).rows[0];
   assert.ok((await hl("casque-p47")).highlights.includes("Garantie et retour : 24 h"), "accessoire : garantie 24 h");
   assert.ok(!(await hl("samsung-galaxy-a17")).highlights.includes("Garantie et retour : 24 h"), "smartphone neuf : non");
-  // Simule une base importée avant la version 2
+  // Simule une base importée avant la version 2 : montre et loupe masquées avec leur ancien prix
   await b.query("update public.settings set value = value - 'version' where key = 'import_fiche_client'");
   await b.query("update public.products set highlights = array_remove(highlights, 'Garantie et retour : 24 h'), stock = 1 where slug = 'casque-p47'");
+  await b.query("update public.products set is_active = false, variants = '{}'::jsonb, price = 25000, stock = 8 where slug = 'montre-connectee-yesido-io22'");
+  await b.query("update public.categories set is_active = false where slug = 'montres'");
   await b.exec(importSql);
+  const m2 = (await b.query("select is_active, variants, price::int as price, stock from public.products where slug = 'montre-connectee-yesido-io22'")).rows[0];
+  assert.deepEqual([m2.is_active, m2.variants.price_on_request, m2.price, m2.stock], [true, true, 25000, 8], "réaffichée en prix sur demande, valeurs en base gardées");
+  assert.equal((await b.query("select is_active from public.categories where slug = 'montres'")).rows[0].is_active, true, "catégorie réaffichée");
+  // Migration 37 : l'ancien prix resté en base ne permet pas de commander en ligne
+  const U2 = "00000000-0000-0000-0000-0000000037c1";
+  await b.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'demande37@test', now())", [U2]);
+  await b.exec(`select set_config('test.uid', '${U2}', false)`);
+  const mid = (await b.query("select id from public.products where slug = 'montre-connectee-yesido-io22'")).rows[0].id;
+  await assert.rejects(
+    b.query("select * from public.place_order($1::jsonb, $2::jsonb, 'pickup', 'cod')", [
+      JSON.stringify({ name: "Client Demande", phone: "66117788", zone_id: "bamako-commune-1", city: "Bamako", address: "Rue 9" }),
+      JSON.stringify([{ product_id: mid, qty: 1 }]),
+    ]),
+    /price_on_request/,
+  );
   const p47 = await hl("casque-p47");
   assert.deepEqual([p47.highlights.filter((h) => h === "Garantie et retour : 24 h").length, p47.stock], [1, 1], "ajout ciblé, stock vendu gardé");
   assert.equal((await marker()).version, 2);
   await b.exec(importSql);
   assert.equal((await hl("casque-p47")).highlights.filter((h) => h === "Garantie et retour : 24 h").length, 1, "pas de doublon");
-  console.log("import : version 1 → 2 par ajouts ciblés (stock gardé), rejouable sans doublon : OK");
+  console.log("import : version 1 → 2 par ajouts ciblés (stock gardé, montre réaffichée en prix sur demande, refusée en ligne), rejouable sans doublon : OK");
   console.log("TESTS SUIVI DU CLIENT : OK");
 }

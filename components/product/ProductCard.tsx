@@ -12,7 +12,8 @@ import { RatingInline } from "./Stars";
 /** Carte produit des grilles (accueil, boutique) : visuel, badges, prix, ajout rapide. */
 /** priority : carte en haut de l'écran (image principale de la page) → chargée tout de suite, en priorité. */
 export function ProductCard({ product: p, sizes, className, priority }: { product: Product; sizes?: string; className?: string; priority?: "high" | "eager" }) {
-  const soldOut = p.stock <= 0;
+  // Prix sur demande : stock inconnu, jamais « Rupture »
+  const soldOut = !p.priceOnRequest && p.stock <= 0;
   const href = `/produit/${p.slug}`;
   const meta = [
     p.brand,
@@ -39,7 +40,7 @@ export function ProductCard({ product: p, sizes, className, priority }: { produc
           )}
         />
         <ProductBadges product={p} compact className="absolute inset-x-2.5 top-2.5 sm:inset-x-3 sm:top-3" />
-        <LowStockBadge stock={p.stock} className="absolute start-2.5 bottom-2.5 sm:start-3 sm:bottom-3" />
+        {!p.priceOnRequest && <LowStockBadge stock={p.stock} className="absolute start-2.5 bottom-2.5 sm:start-3 sm:bottom-3" />}
       </Link>
       <div className="mt-3 flex flex-1 flex-col px-1">
         <p className="text-xs font-semibold text-muted">{meta.join(" · ")}</p>
@@ -53,7 +54,7 @@ export function ProductCard({ product: p, sizes, className, priority }: { produc
           {[...productBadges({ product: p }).map((b) => b.label), p.grade].filter(Boolean).join(", ")}
         </p>
         {p.rating && <RatingInline average={p.rating.average} count={p.rating.count} className="mt-1" />}
-        <Price price={p.price} oldPrice={p.oldPrice} from={hasPriceRange(p)} className="mt-1" />
+        <Price price={p.price} oldPrice={p.oldPrice} from={hasPriceRange(p)} onRequest={p.priceOnRequest} className="mt-1" />
         <div className="mt-auto">
           <QuickAdd product={p} />
         </div>

@@ -54,14 +54,14 @@ export default async function ProductPage({ params }: PageProps<"/produit/[slug]
     sku: product.slug,
     image: product.images.map((i) => abs(i.src)),
     ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
-    // Prix « à partir de » : une fourchette (lowPrice), pas un prix ferme
-    offers: {
+    // Prix « à partir de » : une fourchette (lowPrice), pas un prix ferme ; prix sur demande : aucune offre
+    ...(product.priceOnRequest ? {} : { offers: {
       ...(product.priceFrom ? { "@type": "AggregateOffer", lowPrice: product.price } : { "@type": "Offer", price: product.price }),
       url: `${origin}/produit/${product.slug}`,
       priceCurrency: siteConfig.currency,
       availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: product.condition === "neuf" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
-    },
+    } }),
     ...(product.rating && product.rating.count > 0
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating.average, reviewCount: product.rating.count, bestRating: 5, worstRating: 1 } }
       : {}),
@@ -77,7 +77,7 @@ export default async function ProductPage({ params }: PageProps<"/produit/[slug]
           content_name: product.name,
           content_category: category?.title,
           content_type: "product",
-          ...money(product.price),
+          ...(product.priceOnRequest ? {} : money(product.price)),
         }}
       />
       <nav aria-label="Fil d'Ariane" className="mb-4 text-sm text-muted">

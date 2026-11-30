@@ -55,6 +55,8 @@ type Draft = {
   optionLabel: string;
   /** Prix « à partir de » (commande sur WhatsApp). */
   priceFrom: boolean;
+  /** Prix sur demande (ni prix ni stock affichés, commande sur WhatsApp). */
+  priceOnRequest: boolean;
 };
 
 const fromProduct = (p: DbProduct | null): Draft => ({
@@ -85,6 +87,7 @@ const fromProduct = (p: DbProduct | null): Draft => ({
   storage: (p?.variants?.storage ?? []).map((s) => row(s.label, amountText(s.price), amountText(s.old_price))),
   optionLabel: p?.variants?.option_label ?? "",
   priceFrom: p?.variants?.price_from === true,
+  priceOnRequest: p?.variants?.price_on_request === true,
 });
 
 /** Libellés des champs, pour le message « Il manque : … ». */
@@ -236,6 +239,7 @@ export function ProductForm({
       // Brouillons enregistrés avant ces deux champs : valeurs absentes
       ...(hasStorage && d.optionLabel?.trim() ? { option_label: d.optionLabel } : {}),
       ...(d.priceFrom ? { price_from: true } : {}),
+      ...(d.priceOnRequest ? { price_on_request: true } : {}),
     },
   });
 
@@ -447,6 +451,13 @@ export function ProductForm({
               </div>
             )}
             <div className="mt-4 grid gap-1 border-t border-line pt-3">
+              <span className="flex items-center gap-2">
+                <Switch checked={Boolean(d.priceOnRequest)} onChange={(v) => set("priceOnRequest", v)} label="Prix sur demande" showLabel />
+                <HelpTip label="Aide : prix sur demande">
+                  Quand vous n&apos;avez pas encore de prix : le site affiche « Prix sur demande », sans prix ni stock, et le client
+                  vous écrit sur WhatsApp. Le prix peut rester vide. Ce produit ne va pas dans le panier.
+                </HelpTip>
+              </span>
               <span className="flex items-center gap-2">
                 <Switch checked={Boolean(d.priceFrom)} onChange={(v) => set("priceFrom", v)} label="Prix « à partir de »" showLabel />
                 <HelpTip label="Aide : prix à partir de">

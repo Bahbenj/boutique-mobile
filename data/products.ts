@@ -56,14 +56,12 @@ export const categories: Category[] = [
     alt: "Casque Bluetooth Yesido noir",
   },
   {
-    // Masquée : sa seule montre attend la confirmation du client
     slug: "montres",
     label: "Montres connectées",
     title: "Montres connectées",
     description: "Montres connectées pour tous les jours.",
     image: "/photos/montre-yesido-io22-600.webp",
     alt: "Montres connectées Yesido IO22",
-    isActive: false,
   },
   {
     slug: "accessoires",
@@ -82,14 +80,12 @@ export const categories: Category[] = [
     alt: "Visuel provisoire : protection",
   },
   {
-    // Masquée : sa seule loupe attend la confirmation du client
     slug: "gadgets",
     label: "Gadgets",
     title: "Gadgets",
     description: "Loupes d'écran et petits accessoires malins.",
     image: placeholder("gadgets"),
     alt: "Visuel provisoire : loupe",
-    isActive: false,
   },
 ];
 
@@ -122,6 +118,11 @@ export type Product = {
    * d'une commande ne se corrige pas après coup).
    */
   priceFrom?: boolean;
+  /**
+   * Prix sur demande : ni prix ni stock affichés (inconnus), commande sur WhatsApp
+   * seulement. Pour un produit en vente dont le client n'a pas donné le prix.
+   */
+  priceOnRequest?: boolean;
   /** ≤ 3 : « Stock limité » ; 0 : « Rupture » (ajout au panier désactivé). */
   stock: number;
   /** Occasion / reconditionné : état esthétique et santé de batterie (%). */
@@ -473,17 +474,20 @@ const productInputs: ProductInput[] = [
     isActive: false,
   },
 
-  // --- Montres connectées (masquée en attendant la confirmation du client) -------------------
+  // --- Montres connectées ------------------------------------------------------------------
+  // Toujours en vente (réponse du client, 30/11/2026) ; ni prix ni stock dans sa fiche :
+  // « Prix sur demande », commande sur WhatsApp. TODO client : prix et stock
   {
     id: "p-montre-io22",
     slug: "montre-connectee-yesido-io22",
     name: "Montre connectée Yesido IO22",
     brand: "Yesido",
     category: "montres",
-    price: 25_000,
+    price: 0,
+    priceOnRequest: true,
     images: [photo("montre-yesido-io22-600.webp", "Deux montres connectées Yesido IO22 noires, écrans allumés")],
     imageBg: "#ffffff",
-    stock: 8,
+    stock: 0,
     highlights: ["Deux bracelets", "Jusqu'à 5 jours d'autonomie", "Résistante à l'eau IP67"],
     // Textes de la fiche fournie par le client (montre-yesido-io22-fiche.jpg)
     specs: [
@@ -499,7 +503,6 @@ const productInputs: ProductInput[] = [
     description:
       "Une montre connectée légère et moderne : santé, sport et notifications au poignet, jusqu'à 5 jours sans recharge.",
     isNew: true,
-    isActive: false,
   },
 
   // --- Chargeurs, câbles et batteries ---------------------------------------------------
@@ -651,20 +654,22 @@ const productInputs: ProductInput[] = [
     description: "Protection d'écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.",
   },
 
-  // --- Gadgets (masqué en attendant la confirmation du client) ---------------------------
+  // --- Gadgets -----------------------------------------------------------------------------
+  // Toujours en vente (réponse du client, 30/11/2026) ; ni prix ni stock dans sa fiche :
+  // « Prix sur demande », commande sur WhatsApp. TODO client : prix, stock et photo
   {
     id: "p-loupe",
     slug: "loupe-ecran",
     name: "Loupe d'écran",
     brand: "",
     category: "gadgets",
-    price: 7_000, // TODO client : à confirmer
+    price: 0,
+    priceOnRequest: true,
     images: [img("gadgets", "Loupe d'écran")],
-    stock: 10,
+    stock: 0,
     highlights: [],
     specs: [],
     description: "Loupe d'écran pour smartphone : l'image de votre téléphone en plus grand, pour vos vidéos.",
-    isActive: false,
   },
 ];
 

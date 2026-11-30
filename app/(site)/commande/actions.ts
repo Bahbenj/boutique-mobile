@@ -95,7 +95,7 @@ const messages: Record<string, string> = {
   too_many_orders: "Vous avez passé plusieurs commandes en peu de temps. Pour une commande de plus, réessayez dans une heure ou écrivez-nous sur WhatsApp.",
   cod_not_in_region:
     "Le paiement à la livraison n'est pas proposé en région : vous payez par Orange Money après le dépôt du colis. Finissez votre commande sur WhatsApp.",
-  price_on_request: "Un produit de votre panier a un prix selon le modèle : il se commande sur WhatsApp. Retirez-le du panier puis réessayez.",
+  price_on_request: "Un produit de votre panier se commande sur WhatsApp (prix selon le modèle ou sur demande). Retirez-le du panier puis réessayez.",
   store_closed: `${MAINTENANCE_TITLE} : les commandes en ligne sont suspendues. Votre panier est gardé, réessayez plus tard ou écrivez-nous sur WhatsApp.`,
   email_not_confirmed: "Confirmez d'abord votre adresse e-mail : ouvrez le lien reçu par e-mail, puis validez à nouveau.",
 };

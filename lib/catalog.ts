@@ -49,6 +49,7 @@ type DbRow = {
     storage?: { label: string; price: number; old_price?: number | null }[];
     option_label?: string;
     price_from?: boolean;
+    price_on_request?: boolean;
   } | null;
   highlights: string[];
   specs: [string, string][];
@@ -109,6 +110,7 @@ function toProduct(r: DbRow, now: number, campaigns: Campaign[]): Product {
       : {}),
     ...(r.variants?.storage?.length && r.variants.option_label ? { optionLabel: r.variants.option_label } : {}),
     ...(r.variants?.price_from === true ? { priceFrom: true } : {}),
+    ...(r.variants?.price_on_request === true ? { priceOnRequest: true } : {}),
     stock: r.stock,
     ...(r.grade ? { grade: r.grade as Product["grade"] } : {}),
     ...(r.battery != null ? { battery: r.battery } : {}),
@@ -161,7 +163,6 @@ async function loadCatalog(): Promise<{ catalog: Catalog; life: Life }> {
         "id, name, slug, description, brand, price, old_price, promo_price, promo_starts_at, promo_ends_at, stock, condition, grade, battery, is_new, is_featured, is_active, images, variants, highlights, specs, tag, free_delivery, image_bg, created_at, category_id, category:categories(slug)",
       )
       .eq("is_active", true)
-      .gt("price", 0) // « Prix à renseigner » : jamais affiché
       .order("created_at", { ascending: true }),
     // Promotions actives (la RLS ne montre que celles-ci) ; table absente = aucune promotion
     supabase.from("promotions").select("kind, value, scope, category_id, product_id, starts_at, ends_at").eq("is_active", true),
@@ -176,7 +177,8 @@ async function loadCatalog(): Promise<{ catalog: Catalog; life: Life }> {
     return { catalog: staticCatalog(), life: "minutes" };
   }
 
-  const rows = prods.data as unknown as DbRow[];
+  // « Prix à renseigner » (0) jamais affiché, sauf produit « prix sur demande »
+  const rows = (prods.data as unknown as DbRow[]).filter((r) => Number(r.price) > 0 || r.variants?.price_on_request === true);
   const now = Date.now();
   // Invalidé immédiatement par l'admin (updateTag). Sinon relu toutes les heures,
   // ou dès le prochain début / fin de promo pour que le prix affiché change à l'heure dite.
@@ -237,8 +239,9 @@ export async function findProductBySlug(slug: string): Promise<Product | undefin
   const cached = await getProductBySlug(slug);
   if (cached || !isSupabaseConfigured || !SLUG.test(slug)) return cached;
   const supabase = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data } = await supabase.from("products").select("id").eq("slug", slug).eq("is_active", true).gt("price", 0).limit(1);
-  if (!data?.length) return undefined;
+  const { data } = await supabase.from("products").select("price, variants").eq("slug", slug).eq("is_active", true).limit(1);
+  const row = data?.[0] as { price: number; variants: DbRow["variants"] } | undefined;
+  if (!row || !(Number(row.price) > 0 || row.variants?.price_on_request === true)) return undefined;
   return (await loadCatalog()).catalog.products.find((p) => p.slug === slug && p.isActive);
 }
 

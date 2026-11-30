@@ -26,15 +26,17 @@ export function ProductPurchase({ product: p }: { product: Product }) {
 
   const { price, oldPrice } = priceFor(p, storage);
   const stock = stockState(p.stock);
-  const soldOut = stock === "out";
-  // Prix « à partir de » : commande sur WhatsApp seulement (le prix dépend du modèle)
-  const onRequest = Boolean(p.priceFrom);
+  // Prix sur demande : ni prix ni stock connus (jamais « Rupture »)
+  const askPrice = Boolean(p.priceOnRequest);
+  const soldOut = !askPrice && stock === "out";
+  // Prix « à partir de » ou sur demande : commande sur WhatsApp seulement
+  const onRequest = Boolean(p.priceFrom) || askPrice;
 
   return (
     <div>
       <ProductBadges product={p} price={price} oldPrice={oldPrice} />
-      <Price price={price} oldPrice={oldPrice} from={onRequest} size="lg" className="mt-4" />
-      {onRequest && <p className="mt-2 text-sm text-muted">{t.product.priceFromHint}</p>}
+      <Price price={price} oldPrice={oldPrice} from={Boolean(p.priceFrom)} onRequest={askPrice} size="lg" className="mt-4" />
+      {onRequest && <p className="mt-2 text-sm text-muted">{askPrice ? t.product.priceOnRequestHint : t.product.priceFromHint}</p>}
 
       {p.colors && p.colors.length > 0 && (
         <fieldset className="mt-7">
@@ -112,6 +114,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         </div>
       )}
 
+      {!askPrice && (
       <p className={cn("flex items-center gap-2 text-sm font-medium", onRequest ? "mt-6" : "mt-3", stock === "low" ? "text-fg" : "text-muted")}>
         <span
           aria-hidden="true"
@@ -119,6 +122,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         />
         {soldOut ? t.product.outOfStock : stock === "low" ? t.product.lowStockHint(p.stock) : t.product.inStock}
       </p>
+      )}
 
       {/* Message pré-rempli : produit et options choisis, prix affiché, quantité, lien de la fiche */}
       <Button
@@ -126,7 +130,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
           t.product.whatsappProduct({
             shop: siteConfig.name,
             name: [p.name, color, storage].filter(Boolean).join(" · "),
-            price: onRequest ? `${t.product.from} ${formatPrice(price)}` : formatPrice(price),
+            price: askPrice ? t.product.priceOnRequest.toLowerCase() : onRequest ? `${t.product.from} ${formatPrice(price)}` : formatPrice(price),
             qty,
             url: `${siteUrl}/produit/${p.slug}`,
             soldOut,
@@ -137,7 +141,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         className="mt-6 w-full max-sm:h-auto max-sm:min-h-11 max-sm:py-2.5 max-sm:whitespace-normal"
       >
         <IconWhatsApp size={18} />
-        {soldOut ? t.product.askWhatsappSoldOut : onRequest ? t.product.askPriceWhatsapp : t.product.askWhatsapp}
+        {soldOut ? t.product.askWhatsappSoldOut : askPrice ? t.product.askOnRequestWhatsapp : onRequest ? t.product.askPriceWhatsapp : t.product.askWhatsapp}
       </Button>
     </div>
   );

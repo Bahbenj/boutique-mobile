@@ -83,6 +83,9 @@ export const fr = {
     askWhatsapp: "Commander ou poser une question sur WhatsApp",
     askWhatsappSoldOut: "Être prévenu du retour sur WhatsApp",
     askPriceWhatsapp: "Demander le prix exact sur WhatsApp",
+    priceOnRequest: "Prix sur demande",
+    priceOnRequestHint: "Prix et disponibilité sur WhatsApp : nous vous répondons rapidement.",
+    askOnRequestWhatsapp: "Demander le prix sur WhatsApp",
     priceFromHint: "Le prix dépend du modèle : il se commande sur WhatsApp, nous vous confirmons le prix exact et la disponibilité.",
     /** Message pré-rempli du bouton WhatsApp de la fiche (espaces insécables avant « ? » et « : »). */
     whatsappProduct: (o: { shop: string; name: string; price: string; qty: number; url: string; soldOut: boolean }) =>

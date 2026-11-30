@@ -25,7 +25,7 @@ export function useAddToCart() {
 
   return (p: Product, selection: Selection = {}, qty = 1) => {
     // Rupture, ou prix « à partir de » : se commande sur WhatsApp, jamais dans le panier
-    if (p.stock <= 0 || p.priceFrom) return false;
+    if (p.stock <= 0 || p.priceFrom || p.priceOnRequest) return false;
     const color = selection.color ?? (p.colors?.length === 1 ? p.colors[0].name : undefined);
     const storage = selection.storage ?? p.storage?.[0]?.label;
     const variant = [color, storage].filter(Boolean).join(" · ") || undefined;
