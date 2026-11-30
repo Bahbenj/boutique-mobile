@@ -49,7 +49,7 @@ export function PromoCodeField({ subtotal, className }: { subtotal: number; clas
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn("inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-fg/80 underline-offset-4 hover:text-fg hover:underline", className)}
+        className={cn("inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg/80 underline-offset-4 hover:text-fg hover:underline", className)}
       >
         <IconTag size={16} />
         Vous avez un code promo&nbsp;?

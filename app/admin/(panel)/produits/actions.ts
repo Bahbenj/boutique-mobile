@@ -118,7 +118,7 @@ export async function quickUpdateProduct(input: { id: string } & QuickPatch): Pr
   let notice: string | undefined;
   const update: Record<string, unknown> = { ...patch };
   if (patch.price !== undefined) {
-    if ((current.variants as DbProduct["variants"])?.storage?.length) return { ok: false, error: "Ce produit a un prix par capacité : modifiez-le dans sa fiche." };
+    if ((current.variants as DbProduct["variants"])?.storage?.length) return { ok: false, error: "Ce produit a un prix par option : modifiez-le dans sa fiche." };
     if (patch.price <= 0) return { ok: false, error: "Indiquez un prix supérieur à 0." };
     // Un prix promo qui n'est plus inférieur au nouveau prix n'a plus de sens : promo arrêtée
     if (current.promo_price != null && Number(current.promo_price) >= patch.price) {

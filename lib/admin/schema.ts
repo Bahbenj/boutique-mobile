@@ -76,8 +76,8 @@ export const colorSchema = z.object({
 
 export const storageSchema = z
   .object({
-    label: z.string().trim().min(1, "Capacité requise.").max(30),
-    price: amount("Prix de la capacité"),
+    label: z.string().trim().min(1, "Nom de l'option requis.").max(30),
+    price: amount("Prix de l'option"),
     old_price: amount("Ancien prix").nullable().optional(),
   })
   .refine((s) => s.old_price == null || s.old_price > s.price, {

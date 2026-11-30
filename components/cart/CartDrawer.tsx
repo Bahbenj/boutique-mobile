@@ -76,7 +76,7 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
                 type="button"
                 onClick={close}
                 aria-label={t.nav.close}
-                className="grid size-10 place-items-center rounded-full bg-surface text-fg shadow-soft hover:bg-raised"
+                className="grid size-11 place-items-center rounded-full bg-surface text-fg shadow-soft hover:bg-raised"
               >
                 <IconClose size={18} />
               </button>
@@ -98,7 +98,7 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
                       <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
                         <IconCheck size={14} strokeWidth={2.5} />
                       </span>
-                      <span className="min-w-0 truncate">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="font-bold">{toast.title}</span>
                         {toast.text && <span className="text-muted"> · {toast.text}</span>}
                       </span>
@@ -149,10 +149,10 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
                       <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex items-start gap-2">
                           <div className="min-w-0 flex-1">
-                            <Link href={`/produit/${item.slug}`} onClick={close} className="block truncate font-bold hover:underline">
+                            <Link href={`/produit/${item.slug}`} onClick={close} className="block font-bold [overflow-wrap:anywhere] hover:underline">
                               {item.name}
                             </Link>
-                            {item.variant && <p className="truncate text-sm text-muted">{item.variant}</p>}
+                            {item.variant && <p className="text-sm text-muted [overflow-wrap:anywhere]">{item.variant}</p>}
                           </div>
                           <p className="font-bold tabular-nums">{formatPrice(item.price * item.qty)}</p>
                         </div>
@@ -161,7 +161,7 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
                           <button
                             type="button"
                             onClick={() => remove(item.key)}
-                            className="text-sm font-medium text-muted underline-offset-4 hover:text-fg hover:underline"
+                            className="-my-3 inline-flex min-h-11 min-w-11 items-center justify-end text-sm font-medium text-muted underline-offset-4 hover:text-fg hover:underline"
                           >
                             {t.cart.remove}
                           </button>

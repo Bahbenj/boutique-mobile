@@ -68,7 +68,7 @@ export function Toaster() {
             )}
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-bold">{toast.title}</span>
-              {toast.text && <span className={cn("block text-xs text-muted", toast.tone === "error" || toast.action ? "line-clamp-2" : "truncate")}>{toast.text}</span>}
+              {toast.text && <span className={cn("block text-xs text-muted", "line-clamp-2")}>{toast.text}</span>}
             </span>
             {toast.action && (
               <button

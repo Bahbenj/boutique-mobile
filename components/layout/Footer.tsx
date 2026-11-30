@@ -22,7 +22,8 @@ const infoLinks = [
   { href: "/confidentialite", label: t.footer.privacy },
 ];
 
-const linkClass = "text-[0.9375rem] text-fg/70 transition-colors hover:text-fg";
+// Liens de 44 px de haut (au pouce) ; la liste n'ajoute plus d'espace entre eux
+const linkClass = "inline-flex min-h-11 min-w-11 items-center lg:min-h-8 text-[0.9375rem] text-fg/70 transition-colors hover:text-fg";
 
 /** Footer en colonnes + mention légale. */
 export async function Footer() {
@@ -51,7 +52,7 @@ export async function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className="grid size-10 place-items-center rounded-full bg-surface text-fg shadow-soft transition-colors hover:bg-accent hover:text-on-accent"
+                    className="grid size-11 place-items-center rounded-full bg-surface text-fg shadow-soft transition-colors hover:bg-accent hover:text-on-accent"
                   >
                     <Icon size={18} />
                   </a>
@@ -81,7 +82,7 @@ export async function Footer() {
           </FooterCol>
 
           <FooterCol title={t.footer.contact}>
-            <li className="text-[0.9375rem] text-fg/70">{storeAddressOf(store)}</li>
+            <li className="py-2.5 lg:py-1.5 text-[0.9375rem] text-fg/70">{storeAddressOf(store)}</li>
             {store.phones.map((p) => (
               <li key={p}>
                 <a href={telHref(p)} className={cn(linkClass, "tabular-nums")}>
@@ -90,12 +91,12 @@ export async function Footer() {
               </li>
             ))}
             <li>
-              <a href={whatsappLink(reviewRequestMessage, store.whatsapp)} target="_blank" rel="noopener noreferrer" className="text-[0.9375rem] font-semibold text-gold-text transition-colors hover:text-fg">
+              <a href={whatsappLink(reviewRequestMessage, store.whatsapp)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center lg:min-h-8 text-[0.9375rem] font-semibold text-gold-text transition-colors hover:text-fg">
                 {t.home.leaveReview}
               </a>
             </li>
             {store.hours.map((h) => (
-              <li key={h.days} className="text-[0.9375rem] text-fg/70">
+              <li key={h.days} className="py-2.5 lg:py-1.5 text-[0.9375rem] text-fg/70">
                 <span className="text-fg">{h.days}</span> · {h.time}
               </li>
             ))}
@@ -125,7 +126,7 @@ function FooterCol({ title, children }: { title: string; children: ReactNode }) 
   return (
     <div>
       <h2 className="text-sm font-bold tracking-tight text-fg">{title}</h2>
-      <ul className="mt-4 space-y-3">{children}</ul>
+      <ul className="mt-2">{children}</ul>
     </div>
   );
 }

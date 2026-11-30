@@ -391,7 +391,7 @@ function PriceEditor({
     return (
       <Link href={`/admin/produits/${p.id}`} className="flex min-h-11 flex-col justify-center rounded-2xl px-1 text-sm">
         <span className="font-bold tabular-nums">dès {formatPrice(price)}</span>
-        <span className="text-xs text-muted">Prix par capacité : dans la fiche</span>
+        <span className="text-xs text-muted">Prix par option : dans la fiche</span>
       </Link>
     );
   }
@@ -673,7 +673,7 @@ function BulkBar({ ids, categories, onDone }: { ids: string[]; categories: Categ
                   promo_ends_at: toIso(ends, true),
                 },
                 (c, skipped) =>
-                  `Remise de ${percent} % sur ${c} produit${c > 1 ? "s" : ""}${skipped ? ` (${skipped} ignoré${skipped > 1 ? "s" : ""} : prix par capacité ou à renseigner)` : ""}`,
+                  `Remise de ${percent} % sur ${c} produit${c > 1 ? "s" : ""}${skipped ? ` (${skipped} ignoré${skipped > 1 ? "s" : ""} : prix par option ou à renseigner)` : ""}`,
               )
             }
           >

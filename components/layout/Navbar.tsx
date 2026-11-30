@@ -99,7 +99,7 @@ export function Navbar({ announcement = null, maintenance = null, demo = false }
             <button
               type="button"
               onClick={openCart}
-              className="relative grid size-10 place-items-center rounded-full text-fg transition-colors hover:bg-fg/5"
+              className="relative grid size-11 place-items-center rounded-full text-fg transition-colors hover:bg-fg/5"
               aria-label={cartLabel}
             >
               <IconBag size={20} />
@@ -118,7 +118,7 @@ export function Navbar({ announcement = null, maintenance = null, demo = false }
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? t.nav.close : t.nav.menu}
-              className="grid size-10 place-items-center rounded-full bg-raised text-fg ring-1 ring-fg/10 lg:hidden"
+              className="grid size-11 place-items-center rounded-full bg-raised text-fg ring-1 ring-fg/10 lg:hidden"
             >
               {menuOpen ? <IconClose size={18} /> : <IconMenu size={18} />}
             </button>

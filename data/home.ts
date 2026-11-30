@@ -119,9 +119,10 @@ export function buildOrderSteps(payments: Pick<PaymentMethod, "id">[]) {
     },
     {
       title: "Payez à la réception",
+      // Fiche du client : pas de paiement à la livraison dans les régions
       text: isOnlyCod(payments)
-        ? "Le livreur vous remet le colis : vous vérifiez, puis vous payez en espèces."
-        : "Le livreur vous remet le colis : vous vérifiez, puis vous payez en espèces. Ou réglez par Mobile Money.",
+        ? "À Bamako, le livreur vous remet le colis : vous vérifiez, puis vous payez en espèces. En région, nous convenons du paiement sur WhatsApp."
+        : "À Bamako, le livreur vous remet le colis : vous vérifiez, puis vous payez en espèces. Ou réglez par Mobile Money.",
     },
   ];
 }

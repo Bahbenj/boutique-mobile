@@ -186,7 +186,7 @@ export default async function RepairPage() {
               <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
                 <p className="max-w-xl text-muted">{t.repair.videosEmpty}</p>
                 {store.social.tiktok && (
-                  <Button href={store.social.tiktok} variant="light" size="sm">
+                  <Button href={store.social.tiktok} variant="light" size="md">
                     <IconTiktok size={16} />
                     {tiktokHandleOf(store.social.tiktok)}
                   </Button>

@@ -20,7 +20,7 @@ const fields: Record<string, string> = {
   free_delivery: "livraison offerte",
   images: "photos",
   description: "description",
-  variants: "couleurs ou capacités",
+  variants: "couleurs ou options",
   specs: "caractéristiques",
   highlights: "points forts",
   slug: "adresse de la page",
@@ -50,7 +50,7 @@ const fields: Record<string, string> = {
 const changedOnly: Record<string, string> = {
   images: "nouvelles photos",
   description: "description modifiée",
-  variants: "couleurs ou capacités modifiées",
+  variants: "couleurs ou options modifiées",
   specs: "caractéristiques modifiées",
   highlights: "points forts modifiés",
   value: "contenu modifié",

@@ -56,7 +56,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
                 <span
                   aria-hidden="true"
                   title={c.name}
-                  className="block size-10 rounded-full ring-1 ring-fg/15 ring-offset-2 ring-offset-canvas transition-shadow peer-checked:ring-2 peer-checked:ring-fg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent"
+                  className="block size-11 rounded-full ring-1 ring-fg/15 ring-offset-2 ring-offset-canvas transition-shadow peer-checked:ring-2 peer-checked:ring-fg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent"
                   style={{ background: c.hex }}
                 />
               </label>

@@ -20,7 +20,7 @@ export function QtyStepper({
 }) {
   const btn = cn(
     "grid place-items-center rounded-full transition-colors hover:bg-fg/5 disabled:opacity-30 disabled:hover:bg-transparent",
-    size === "sm" ? "size-8" : "size-11",
+    size === "sm" ? "relative size-8 after:absolute after:-inset-1.5 after:content-['']" : "size-11",
   );
   return (
     <div

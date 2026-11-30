@@ -41,7 +41,7 @@ export function Logo({ className, variant = "dark", size = "compact", href = "/"
   ) : (
     <LogoMark variant={variant} />
   );
-  const classes = cn("flex shrink-0 items-center gap-2.5 whitespace-nowrap", className);
+  const classes = cn("flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap", className);
 
   if (!href) return <span className={classes}>{content}</span>;
   return (

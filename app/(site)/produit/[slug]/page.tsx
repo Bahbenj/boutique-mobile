@@ -54,11 +54,11 @@ export default async function ProductPage({ params }: PageProps<"/produit/[slug]
     sku: product.slug,
     image: product.images.map((i) => abs(i.src)),
     ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    // Prix « à partir de » : une fourchette (lowPrice), pas un prix ferme
     offers: {
-      "@type": "Offer",
+      ...(product.priceFrom ? { "@type": "AggregateOffer", lowPrice: product.price } : { "@type": "Offer", price: product.price }),
       url: `${origin}/produit/${product.slug}`,
       priceCurrency: siteConfig.currency,
-      price: product.price,
       availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: product.condition === "neuf" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
     },
@@ -80,17 +80,17 @@ export default async function ProductPage({ params }: PageProps<"/produit/[slug]
           ...money(product.price),
         }}
       />
-      <nav aria-label="Fil d'Ariane" className="mb-6 text-sm text-muted">
+      <nav aria-label="Fil d'Ariane" className="mb-4 text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
-            <Link href="/boutique" className="hover:text-fg">
+            <Link href="/boutique" className="inline-flex min-h-11 items-center hover:text-fg">
               {t.product.back}
             </Link>
           </li>
           {category && (
             <li className="flex items-center gap-1.5">
               <span aria-hidden="true">/</span>
-              <Link href={`/boutique/${category.slug}`} className="hover:text-fg">
+              <Link href={`/boutique/${category.slug}`} className="inline-flex min-h-11 items-center hover:text-fg">
                 {category.label}
               </Link>
             </li>
