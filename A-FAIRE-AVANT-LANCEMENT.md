@@ -43,7 +43,7 @@
 | 23 | **Chargeur 45 W pour iPhone, chargeur original Type-C, batteries Tecno / Itel / Samsung** : d'origine ou compatibles ? | Noms repris de la fiche, sans marque dans le champ « Marque ». |
 | 24 | **Caractéristiques** des autres téléphones | Seules celles du Galaxy A07 et du Tecno Pop 20 sont publiées. |
 | 25 | **Logo d'origine** (fichier plus grand ou vectoriel) | Le logo 3D est en place ; son motif fait 130 px, donc l'icône de 512 px est un peu douce. |
-| 26 | **Page À propos**, **témoignages**, **vidéos de réparation** (le client a répondu « oui ») | Sections prêtes, contenus à fournir. |
+| 26 | **Page À propos**, **témoignages**, **autres vidéos de réparation** | Sections prêtes ; une vidéo d'atelier attend l'accord (section « Vidéo d'atelier »). |
 | 27 | **Validation finale de la fiche** (partie 10 : nom, date, signature) | — |
 
 ## Photos à demander au client
@@ -54,15 +54,15 @@
 | --- | --- | --- |
 | **Montre connectée Yesido IO22** (en vente) | 1 (photo du client, deux montres) | une photo du modèle vendu, fond clair |
 | **Loupe d'écran** (en vente) | 0 (dessin) | la loupe, de face et dépliée |
-| Samsung Galaxy A07 128 Go | 0 (dessin) | le téléphone, de face et de dos (couleur reçue) |
-| Samsung Galaxy A07 64 Go | 0 (dessin) | noir et gris, de face et de dos |
+| Samsung Galaxy A07 128 Go | 2 visuels de la marque (noir, vert) | ses photos du téléphone reçu |
+| Samsung Galaxy A07 64 Go | 1 visuel de la marque (noir) | noir et gris, de face et de dos |
 | Samsung Galaxy A17 | 0 (dessin) | de face et de dos |
 | Samsung Galaxy A16 | 0 (dessin) | de face et de dos |
-| Samsung Galaxy Z Fold 8 | 0 (dessin) | plié et déplié |
-| Tecno Pop 20 | 0 (dessin) | noir et gris, de face et de dos |
+| Samsung Galaxy Z Fold 8 | 3 visuels de la marque (gris, profil, blanc avec texte) | plié et déplié |
+| Tecno Pop 20 | 1 visuel de la marque (noir) | noir et gris, de face et de dos |
 | Tecno Spark 40 | 0 (dessin) | « blanc sale » et gris |
 | Itel T5606, Itel 2167, Itel 2160, Tecno T302, Tecno T528 | 0 (dessin) | chaque modèle de face (5 photos) |
-| Casque Bluetooth Super Bass | 0 (dessin) | noir et orange (marqué « envoyée » dans la fiche : à retrouver dans WhatsApp) |
+| Casque Bluetooth Super Bass | 1 visuel fournisseur (noir et orange, même casque que son affiche « Super Bass ») | sa photo du casque |
 | Casque Bluetooth Hepu | 0 (dessin) | le casque noir |
 | Écouteurs sans fil | 0 (dessin) | les modèles en stock avec leur boîtier (marqué « envoyée ») |
 | Casque P47 | 0 (dessin) | noir, et blanc et rose (marqué « envoyée ») |
@@ -75,11 +75,35 @@
 | Coques Samsung Galaxy | 0 (dessin) | une coque, idéalement posée sur le téléphone |
 | Coques Tecno | 0 (dessin) | les 4 couleurs |
 | Verre trempé toutes marques | 0 (dessin) | le verre dans son emballage |
-| Écouteurs à conduction d'air | 1 (photo client, modèle **noir**) | le modèle **blanc** vendu à 4 000 FCFA (même produit ?) |
-| Station de charge 3 en 1, Mini batterie porte-clés | 1 (photo client) | une photo plus grande sur fond clair (actuelles : 600 à 800 px) |
+| Écouteurs à conduction d'air | 1 visuel fournisseur (blanc, texte anglais incrusté) ; l'ancienne photo noire Yesido est retirée, la marque aussi | sa photo du modèle blanc, sans texte ; marque et modèle |
+| Station de charge 3 en 1 | 3 visuels fournisseur (noire) + son ancienne photo (argentée) | sa photo, fond clair |
+| Mini batterie porte-clés | 1 (photo client, petite) | une photo plus grande sur fond clair |
 | Photos des catégories Smartphones, Téléphones à touches, Coques et protections | dessin | une photo de rayon en magasin |
 | Accueil et page Réparation | 5 photos de banque d'images (Unsplash) | photos de la boutique, de l'atelier, de l'équipe |
 | *Masqués* : casques ANC Yesido et EP07 | 1 et 0 | seulement s'ils sont remis en vente |
+
+Les visuels de marques ou de fournisseurs (`public/photos/fournisseurs/`, envoyés par le client le 30/11/2026) sont **provisoires** : à remplacer par ses vraies photos dès qu'il les envoie (Admin → Produits → la fiche → Photos).
+
+### Visuels reçus et mis de côté (`reference-client/photos/`)
+
+| Fichier | Pourquoi | À demander au client |
+| --- | --- | --- |
+| `…6.41.06_PM_3` (Tecno Pop 20 **bleu**) | sa fiche : Pop 20 noir et gris seulement | vend-il aussi le Pop 20 bleu ? |
+| `…6.41.06_PM_2` (affiche des 4 coloris du Pop 20) | affiche promotionnelle, pas une photo produit | — |
+| `…6.41.06_PM` (Galaxy A07 **vert**) | gardé sur l'A07 128 Go (couleur selon arrivage), pas sur l'A07 64 Go (noir et gris) | l'A07 64 Go existe-t-il en vert ? |
+| `…6.46.59_PM` (tablette d'écriture LCD rose, capture de statut) | produit absent de sa fiche | **confirmer que le client vend ce produit, et son prix** |
+| `…6.47.03_PM_1` et `…6.47.03_PM_2` (écouteurs **HEPU H639**, boîtier) | sa fiche ne contient qu'un « Casque Bluetooth Hepu » : un casque, pas des écouteurs à boîtier ; association douteuse | ces écouteurs sont-ils le « Casque Bluetooth Hepu » de la fiche, les « Écouteurs sans fil », ou un produit à ajouter (prix) ? |
+| `…6.47.03_PM` (écouteurs open-ear **HEPU HP-685**, beige et noir, capture de vidéo) | produit absent de sa fiche | **confirmer que le client vend ce produit, et son prix** |
+| `…6.41.05_PM` | logo 3D, déjà utilisé | — |
+| `WhatsApp Unknown 2026-11-30 at 6.42.48 PM.zip` et `6.49.33 PM.zip` (Téléchargements) | archives arrivées en même temps, non ouvertes (contenu inconnu) | que contiennent-elles ? |
+
+**Noms des modèles HEPU à confirmer sur WhatsApp** : les visuels disent **H639** et **HP-685**, alors que l'ancienne boutique Oumistore affichait **H649** et **H685**. Rien n'a été renommé sur le site.
+
+### Vidéo d'atelier
+
+`public/photos/videos/atelier-reparation.mp4` / `.webm` (9 s, muette, 680 et 750 Ko) et son aperçu : prête sur /reparation, **masquée** (`config/site.ts → features.workshopVideo: false`). **Obtenir l'accord du technicien filmé (son visage est visible) et du client avant publication**, le noter ici, puis passer le réglage à `true`.
+
+Accord pour la vidéo d'atelier : *pas encore obtenu.*
 
 Une photo qui ne se charge plus (fichier supprimé, lien erroné) est remplacée automatiquement par un visuel neutre : le site n'affiche jamais d'image cassée.
 

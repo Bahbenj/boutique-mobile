@@ -12,6 +12,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { IconCheck, IconPhone, IconPin, IconPlay, IconTiktok, IconWhatsApp } from "@/components/ui/icons";
 import { RepairQuoteForm } from "@/components/sections/RepairQuoteForm";
+import { WorkshopVideo } from "@/components/sections/WorkshopVideo";
 import { ServiceGrid } from "@/components/sections/ServiceGrid";
 import { getStoreInfo } from "@/lib/storefront";
 import { storeAddressOf, tiktokHandleOf } from "@/lib/store-info";
@@ -162,7 +163,26 @@ export default async function RepairPage() {
           <Reveal>
             <SectionHeading id="videos-title" index={4} kicker={t.repair.videosKicker} title={t.repair.videosTitle} />
           </Reveal>
-          {repairVideos.length > 0 ? (
+          {siteConfig.features.workshopVideo ? (
+            // Vidéo d'atelier (accord du technicien et du client requis : config/site.ts)
+            <div className="mt-10 grid items-center gap-6 sm:grid-cols-[18rem_minmax(0,1fr)] sm:gap-10">
+              <WorkshopVideo
+                mp4="/photos/videos/atelier-reparation.mp4"
+                webm="/photos/videos/atelier-reparation.webm"
+                poster="/photos/videos/atelier-reparation-apercu.webp"
+                label="Un technicien de Mobile Empire répare un téléphone à l'atelier"
+              />
+              <div>
+                <p className="max-w-xl text-muted">{t.repair.videosMore}</p>
+                {store.social.tiktok && (
+                  <Button href={store.social.tiktok} variant="light" size="md" className="mt-4">
+                    <IconTiktok size={16} />
+                    {tiktokHandleOf(store.social.tiktok)}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : repairVideos.length > 0 ? (
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {repairVideos.map((v) => (
                 <li key={v.src} className="overflow-hidden rounded-card bg-surface shadow-soft">

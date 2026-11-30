@@ -80,9 +80,14 @@ const indent = (s: string) =>
  * Versions de l'import (marqueur settings.import_fiche_client.version) :
  *  1. fiche du 30/11/2026 (upsert complet) ;
  *  2. réponses de suivi du même jour : seulement des ajouts ciblés, appliqués aussi
- *     à une base déjà importée en version 1, sans toucher au stock ni aux prix.
+ *     à une base déjà importée en version 1, sans toucher au stock ni aux prix ;
+ *  3. visuels provisoires de fournisseurs (public/photos/fournisseurs), posés seulement
+ *     sur un produit qui n'a encore que le dessin provisoire ou une ancienne photo connue.
  */
-const IMPORT_VERSION = 2;
+const IMPORT_VERSION = 3;
+
+/** Anciennes photos d'exemple, remplaçables par la version 3 (jamais une photo de l'admin). */
+const OLD_SAMPLE_PHOTOS = ["/photos/ecouteurs-conduction-yesido-640.webp", "/photos/station-charge-3en1-627.webp"];
 
 const importBody: string[] = [
   "-- Catégories qui avaient des produits en vente avant l'import",
@@ -188,7 +193,21 @@ const body: string[] = [
   "end if;",
   "",
   "-- Version 2 : réponses de suivi (aussi sur une base déjà importée)",
-  ...followUp,
+  "if v_version < 2 then",
+  indent(followUp.join("\n")),
+  "end if;",
+  "",
+  "-- Version 3 : visuels de fournisseurs, seulement à la place d'un dessin provisoire ou d'une",
+  "-- ancienne photo d'exemple (une photo déposée dans l'admin n'est jamais remplacée)",
+  ...products
+    .filter((p) => p.images.some((i) => i.src.startsWith("/photos/fournisseurs/")))
+    .flatMap((p) => [
+      `update public.products set images = ${arr(p.images.map((i) => i.src))}, image_bg = coalesce(image_bg, ${q(p.imageBg ?? "#ffffff")})`,
+      `  where slug = ${q(p.slug)} and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (${arr(OLD_SAMPLE_PHOTOS)}));`,
+    ]),
+  "-- Écouteurs à conduction d'air : produit vendu blanc, sans marque visible (la marque Yesido",
+  "-- ne venait que de l'ancienne photo noire) ; seulement si la valeur d'exemple est restée",
+  "update public.products set brand = '' where slug = 'ecouteurs-conduction-air-yesido' and brand = 'Yesido';",
   "",
   "-- Marqueur : un second passage ne modifie plus rien",
   `insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', ${q(IMPORT_LABEL)}, 'version', ${IMPORT_VERSION}))`,

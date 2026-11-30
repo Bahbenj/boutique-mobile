@@ -218,6 +218,7 @@ export const fr = {
     stepsTitle: "Trois étapes, sans surprise.",
     videosKicker: "En vidéo",
     videosTitle: "L'atelier en action.",
+    videosMore: "Un aperçu de l'atelier. D'autres vidéos de réparation sont sur notre TikTok.",
     videosEmpty: "Nos vidéos de réparation arrivent bientôt sur cette page. En attendant, retrouvez-les sur notre TikTok.",
     ctaTitle: "Une panne ? Décrivez-la-nous.",
     ctaText: "Envoyez le modèle et une photo sur WhatsApp : nous vous répondons avec un devis.",

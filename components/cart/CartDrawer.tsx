@@ -131,7 +131,7 @@ export function CartDrawer({ onlyCod, closed = null }: { onlyCod: boolean; close
                         onClick={close}
                         className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-raised"
                       >
-                        <SafeImage src={item.image} alt="" fill sizes="80px" className="object-cover" />
+                        <SafeImage src={item.image} alt="" fill sizes="80px" className="object-contain" />
                       </Link>
                       <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex items-start gap-2">

@@ -103,6 +103,12 @@ export const siteConfig = {
   // --- Activité -----------------------------------------------------------
   features: {
     services: true, // affiche la section « Nos services » (réparation, SAV…)
+    /**
+     * Vidéo d'atelier de /reparation (public/photos/videos/atelier-reparation.*). Masquée
+     * tant que l'accord du technicien filmé et du client n'est pas noté dans
+     * A-FAIRE-AVANT-LANCEMENT.md ; passer à true pour l'afficher.
+     */
+    workshopVideo: false as boolean,
   },
   // Garantie : propre à chaque produit (1 mois, 3 mois ou aucune selon la fiche du
   // client), écrite dans ses points forts (« Garantie 1 mois », « Sans garantie »).

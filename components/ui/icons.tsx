@@ -287,6 +287,11 @@ export const IconPlay = (p: IconProps) => (
     <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />
   </Svg>
 );
+export const IconPause = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 5.5v13M15 5.5v13" />
+  </Svg>
+);
 export const IconHelp = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="9" />

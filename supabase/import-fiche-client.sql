@@ -27,7 +27,7 @@ begin
     when not exists (select 1 from public.settings where key = 'import_fiche_client') then 0
     else coalesce((select (value ->> 'version')::integer from public.settings where key = 'import_fiche_client'), 1)
   end;
-  if v_version >= 2 then
+  if v_version >= 3 then
     raise notice 'Fiche client déjà importée (%) : rien n''a été modifié.', (select value ->> 'applied_at' from public.settings where key = 'import_fiche_client');
     return;
   end if;
@@ -54,7 +54,7 @@ begin
     --    couleurs, options, points forts, caractéristiques, catégorie) ; photos, fond, pastille,
     --    livraison offerte, mise en avant et « Nouveau » gardés s'ils existent déjà.
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Samsung Galaxy A07 128 Go', 'samsung-galaxy-a07-128go', 'Samsung Galaxy A07 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 75000, null, 4, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Garantie 1 mois']::text[], '[["Écran","6,7 pouces"],["Appareil photo arrière","50 MP (principal) et 2 MP (secondaire)"],["Caméra frontale","8 MP"],["Vidéo","Full HD 1080p"],["Batterie","5 000 mAh, non amovible"],["Recharge","USB Type-C"],["Processeur","MediaTek Helio G99, octa-core, gravure 6 nm"],["Processeur graphique","Mali-G57 MC2"],["Wi-Fi","2,4 GHz et 5 GHz"],["Bluetooth","5.3"],["GPS","Oui"],["Prise écouteurs","Jack 3,5 mm"],["Lecteur d''empreinte","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '0 milliseconds'
+    select 'Samsung Galaxy A07 128 Go', 'samsung-galaxy-a07-128go', 'Samsung Galaxy A07 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 75000, null, 4, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp', '/photos/fournisseurs/samsung-galaxy-a07-vert.webp']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Garantie 1 mois']::text[], '[["Écran","6,7 pouces"],["Appareil photo arrière","50 MP (principal) et 2 MP (secondaire)"],["Caméra frontale","8 MP"],["Vidéo","Full HD 1080p"],["Batterie","5 000 mAh, non amovible"],["Recharge","USB Type-C"],["Processeur","MediaTek Helio G99, octa-core, gravure 6 nm"],["Processeur graphique","Mali-G57 MC2"],["Wi-Fi","2,4 GHz et 5 GHz"],["Bluetooth","5.3"],["GPS","Oui"],["Prise écouteurs","Jack 3,5 mm"],["Lecteur d''empreinte","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '0 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -63,7 +63,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Samsung Galaxy A07 64 Go', 'samsung-galaxy-a07-64go', 'Samsung Galaxy A07 neuf, 64 Go de stockage et 3 Go de RAM, en noir ou en gris. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 62500, null, 2, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['64 Go de stockage, 3 Go de RAM', 'Noir ou gris', 'Garantie 1 mois']::text[], '[["Écran","6,7 pouces"],["Appareil photo arrière","50 MP (principal) et 2 MP (secondaire)"],["Caméra frontale","8 MP"],["Vidéo","Full HD 1080p"],["Batterie","5 000 mAh, non amovible"],["Recharge","USB Type-C"],["Processeur","MediaTek Helio G99, octa-core, gravure 6 nm"],["Processeur graphique","Mali-G57 MC2"],["Wi-Fi","2,4 GHz et 5 GHz"],["Bluetooth","5.3"],["GPS","Oui"],["Prise écouteurs","Jack 3,5 mm"],["Lecteur d''empreinte","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '1 milliseconds'
+    select 'Samsung Galaxy A07 64 Go', 'samsung-galaxy-a07-64go', 'Samsung Galaxy A07 neuf, 64 Go de stockage et 3 Go de RAM, en noir ou en gris. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 62500, null, 2, 'neuf', null, null, false, false, true, null, false, '#ffffff', array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['64 Go de stockage, 3 Go de RAM', 'Noir ou gris', 'Garantie 1 mois']::text[], '[["Écran","6,7 pouces"],["Appareil photo arrière","50 MP (principal) et 2 MP (secondaire)"],["Caméra frontale","8 MP"],["Vidéo","Full HD 1080p"],["Batterie","5 000 mAh, non amovible"],["Recharge","USB Type-C"],["Processeur","MediaTek Helio G99, octa-core, gravure 6 nm"],["Processeur graphique","Mali-G57 MC2"],["Wi-Fi","2,4 GHz et 5 GHz"],["Bluetooth","5.3"],["GPS","Oui"],["Prise écouteurs","Jack 3,5 mm"],["Lecteur d''empreinte","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '1 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -90,7 +90,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Samsung Galaxy Z Fold 8', 'samsung-galaxy-z-fold-8', 'Samsung Galaxy Z Fold 8 neuf, 512 Go de stockage et 16 Go de RAM. Couleur selon arrivage. Garantie 3 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 930000, null, 1, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['512 Go de stockage, 16 Go de RAM', 'Couleur selon arrivage', 'Garantie 3 mois']::text[], '[]'::jsonb, now() + interval '4 milliseconds'
+    select 'Samsung Galaxy Z Fold 8', 'samsung-galaxy-z-fold-8', 'Samsung Galaxy Z Fold 8 neuf, 512 Go de stockage et 16 Go de RAM. Couleur selon arrivage. Garantie 3 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 930000, null, 1, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/fournisseurs/samsung-galaxy-z-fold-8-gris.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-profil.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-blanc.webp']::text[], '{}'::jsonb, array['512 Go de stockage, 16 Go de RAM', 'Couleur selon arrivage', 'Garantie 3 mois']::text[], '[]'::jsonb, now() + interval '4 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -99,7 +99,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Tecno Pop 20', 'tecno-pop-20', 'Tecno Pop 20 neuf, 64 Go de stockage et 4 Go de RAM, en noir ou en gris. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 70000, null, 5, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['64 Go de stockage, 4 Go de RAM', 'Écran 6,75 pouces, 120 Hz', 'Batterie 5 000 mAh', 'Sans garantie']::text[], '[["Écran","6,75 pouces, LCD, 720 × 1600 pixels (HD+), 120 Hz"],["Appareil photo arrière","13 MP, double flash"],["Caméra frontale","8 MP"],["Batterie","5 000 mAh"],["Charge rapide","15 W"],["Port de charge","USB Type-C"],["Processeur","UNISOC T7250, octa-core"],["Processeur graphique","Mali-G57"],["Connexions","Wi-Fi, Bluetooth, GPS, radio FM, OTG"],["Lecteur d''empreinte","Latéral"],["Télécommande infrarouge","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '5 milliseconds'
+    select 'Tecno Pop 20', 'tecno-pop-20', 'Tecno Pop 20 neuf, 64 Go de stockage et 4 Go de RAM, en noir ou en gris. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 70000, null, 5, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/fournisseurs/tecno-pop-20-noir.webp']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['64 Go de stockage, 4 Go de RAM', 'Écran 6,75 pouces, 120 Hz', 'Batterie 5 000 mAh', 'Sans garantie']::text[], '[["Écran","6,75 pouces, LCD, 720 × 1600 pixels (HD+), 120 Hz"],["Appareil photo arrière","13 MP, double flash"],["Caméra frontale","8 MP"],["Batterie","5 000 mAh"],["Charge rapide","15 W"],["Port de charge","USB Type-C"],["Processeur","UNISOC T7250, octa-core"],["Processeur graphique","Mali-G57"],["Connexions","Wi-Fi, Bluetooth, GPS, radio FM, OTG"],["Lecteur d''empreinte","Latéral"],["Télécommande infrarouge","Oui"],["Double SIM","Oui"]]'::jsonb, now() + interval '5 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -162,7 +162,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Casque Bluetooth Super Bass', 'casque-bluetooth-super-bass', 'Casque Bluetooth aux basses renforcées, en noir ou en orange.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 10, 'neuf', null, null, false, true, true, 'Promo', false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Orange","hex":"#e8772e"}]}'::jsonb, array['Bluetooth', 'Super Bass', 'Noir ou orange', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '12 milliseconds'
+    select 'Casque Bluetooth Super Bass', 'casque-bluetooth-super-bass', 'Casque Bluetooth aux basses renforcées, en noir ou en orange.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 10, 'neuf', null, null, false, true, true, 'Promo', false, '#ffffff', array['/photos/fournisseurs/casque-super-bass-noir-orange.webp']::text[], '{}'::jsonb, array['Bluetooth', 'Super Bass', 'Noir ou orange', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '12 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -180,7 +180,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Écouteurs à conduction d''air', 'ecouteurs-conduction-air-yesido', 'Le son sans rien dans l''oreille, dans un format léger.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Yesido', 4000, null, 15, 'neuf', null, null, true, true, true, null, false, null, array['/photos/ecouteurs-conduction-yesido-640.webp']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['Hors de l''oreille', 'Bluetooth 5.3', '10 h d''autonomie', 'Garantie et retour : 24 h']::text[], '[["Type","Conduction d''air, hors de l''oreille"],["Connexion","Bluetooth 5.3"],["Autonomie","10 h"]]'::jsonb, now() + interval '14 milliseconds'
+    select 'Écouteurs à conduction d''air', 'ecouteurs-conduction-air-yesido', 'Le son sans rien dans l''oreille, dans un format léger.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 4000, null, 15, 'neuf', null, null, true, true, true, null, false, '#ffffff', array['/photos/fournisseurs/ecouteurs-conduction-air-blanc.webp']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['Hors de l''oreille', 'Bluetooth 5.3', '10 h d''autonomie', 'Garantie et retour : 24 h']::text[], '[["Type","Conduction d''air, hors de l''oreille"],["Connexion","Bluetooth 5.3"],["Autonomie","10 h"]]'::jsonb, now() + interval '14 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -243,7 +243,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Station de charge sans fil 3 en 1', 'station-charge-sans-fil-3-en-1', 'Rechargez plusieurs appareils au même endroit, montre comprise, sur une seule station. Vérifiez avec nous la compatibilité avec vos appareils.', (select id from public.categories where slug = 'accessoires'), '', 17500, null, 3, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/station-charge-3en1-627.webp']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['Charge sans fil', 'Support de montre', '3 en 1', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '21 milliseconds'
+    select 'Station de charge sans fil 3 en 1', 'station-charge-sans-fil-3-en-1', 'Rechargez plusieurs appareils au même endroit, montre comprise, sur une seule station. Vérifiez avec nous la compatibilité avec vos appareils.', (select id from public.categories where slug = 'accessoires'), '', 17500, null, 3, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/fournisseurs/station-charge-3-en-1-noire.webp', '/photos/fournisseurs/station-charge-3-en-1-appareils.webp', '/photos/fournisseurs/station-charge-3-en-1-schema.webp', '/photos/station-charge-3en1-627.webp']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['Charge sans fil', 'Support de montre', '3 en 1', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '21 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -340,21 +340,43 @@ begin
   end if;
 
   -- Version 2 : réponses de suivi (aussi sur une base déjà importée)
-  -- Toujours en vente (réponse du client) : réaffichés en « prix sur demande », commande sur
-  -- WhatsApp ; prix et stock déjà en base gardés (ni affichés ni commandables)
-  update public.products set is_active = true, variants = variants || '{"price_on_request": true}'::jsonb
-    where slug in ('montre-connectee-yesido-io22', 'loupe-ecran');
-  update public.categories c set is_active = true where c.slug in ('montres', 'gadgets')
-    and exists (select 1 from public.products p where p.category_id = c.id and p.is_active);
+  if v_version < 2 then
+    -- Toujours en vente (réponse du client) : réaffichés en « prix sur demande », commande sur
+    -- WhatsApp ; prix et stock déjà en base gardés (ni affichés ni commandables)
+    update public.products set is_active = true, variants = variants || '{"price_on_request": true}'::jsonb
+      where slug in ('montre-connectee-yesido-io22', 'loupe-ecran');
+    update public.categories c set is_active = true where c.slug in ('montres', 'gadgets')
+      and exists (select 1 from public.products p where p.category_id = c.id and p.is_active);
 
-  -- Accessoires (et occasion) : garantie et retour 24 h, ajouté aux points forts s'il manque
-  update public.products set highlights = array_append(highlights, 'Garantie et retour : 24 h')
-    where slug in ('casque-bluetooth-super-bass', 'casque-bluetooth-hepu', 'ecouteurs-conduction-air-yesido', 'ecouteurs-sans-fil', 'casque-p47', 'ecouteurs-toutes-marques', 'casque-bluetooth-anc-yesido', 'casque-anc-ep07', 'montre-connectee-yesido-io22', 'chargeur-45w-iphone', 'chargeur-original-type-c', 'station-charge-sans-fil-3-en-1', 'mini-batterie-porte-cles', 'chargeurs-hepu-hoyando-super', 'cable-3-tetes', 'batteries-externes', 'coques-samsung', 'coques-tecno', 'verre-trempe', 'loupe-ecran')
-      and not ('Garantie et retour : 24 h' = any(highlights));
+    -- Accessoires (et occasion) : garantie et retour 24 h, ajouté aux points forts s'il manque
+    update public.products set highlights = array_append(highlights, 'Garantie et retour : 24 h')
+      where slug in ('casque-bluetooth-super-bass', 'casque-bluetooth-hepu', 'ecouteurs-conduction-air-yesido', 'ecouteurs-sans-fil', 'casque-p47', 'ecouteurs-toutes-marques', 'casque-bluetooth-anc-yesido', 'casque-anc-ep07', 'montre-connectee-yesido-io22', 'chargeur-45w-iphone', 'chargeur-original-type-c', 'station-charge-sans-fil-3-en-1', 'mini-batterie-porte-cles', 'chargeurs-hepu-hoyando-super', 'cable-3-tetes', 'batteries-externes', 'coques-samsung', 'coques-tecno', 'verre-trempe', 'loupe-ecran')
+        and not ('Garantie et retour : 24 h' = any(highlights));
+  end if;
+
+  -- Version 3 : visuels de fournisseurs, seulement à la place d'un dessin provisoire ou d'une
+  -- ancienne photo d'exemple (une photo déposée dans l'admin n'est jamais remplacée)
+  update public.products set images = array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp', '/photos/fournisseurs/samsung-galaxy-a07-vert.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'samsung-galaxy-a07-128go' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'samsung-galaxy-a07-64go' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/fournisseurs/samsung-galaxy-z-fold-8-gris.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-profil.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-blanc.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'samsung-galaxy-z-fold-8' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/fournisseurs/tecno-pop-20-noir.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'tecno-pop-20' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/fournisseurs/casque-super-bass-noir-orange.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'casque-bluetooth-super-bass' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/fournisseurs/ecouteurs-conduction-air-blanc.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'ecouteurs-conduction-air-yesido' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/fournisseurs/station-charge-3-en-1-noire.webp', '/photos/fournisseurs/station-charge-3-en-1-appareils.webp', '/photos/fournisseurs/station-charge-3-en-1-schema.webp', '/photos/station-charge-3en1-627.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'station-charge-sans-fil-3-en-1' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  -- Écouteurs à conduction d'air : produit vendu blanc, sans marque visible (la marque Yesido
+  -- ne venait que de l'ancienne photo noire) ; seulement si la valeur d'exemple est restée
+  update public.products set brand = '' where slug = 'ecouteurs-conduction-air-yesido' and brand = 'Yesido';
 
   -- Marqueur : un second passage ne modifie plus rien
-  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 2))
-  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 2, 'updated_at', now());
+  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 3))
+  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 3, 'updated_at', now());
   if v_version < 1 then
     raise notice 'Fiche client importée : 30 produits en vente, 2 masqués.';
   else

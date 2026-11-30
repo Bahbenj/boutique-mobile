@@ -162,6 +162,12 @@ const img = (slug: CategorySlug, alt: string): ProductImage => ({ src: placehold
 // npm run photos:optimize) ; à défaut, visuel provisoire du rayon.
 const photo = (file: string, alt: string): ProductImage => ({ src: `/photos/${file}`, alt });
 
+/**
+ * Visuels de marques ou de fournisseurs envoyés par le client (public/photos/fournisseurs,
+ * `node scripts/photos-fournisseurs.mjs`) : provisoires, à remplacer par ses vraies photos.
+ */
+const supplier = (file: string, alt: string): ProductImage => ({ src: `/photos/fournisseurs/${file}`, alt });
+
 // Couleurs des pastilles (teinte indicative du coloris annoncé par le client)
 const NOIR = { name: "Noir", hex: "#1c1c1e" };
 const GRIS = { name: "Gris", hex: "#8e8e93" };
@@ -216,7 +222,11 @@ const productInputs: ProductInput[] = [
     brand: "Samsung",
     category: "smartphones",
     price: 75_000,
-    images: [img("smartphones", "Samsung Galaxy A07")],
+    images: [
+      supplier("samsung-galaxy-a07-noir.webp", "Samsung Galaxy A07 noir, de dos et de face"),
+      supplier("samsung-galaxy-a07-vert.webp", "Samsung Galaxy A07 vert, de dos et de face"),
+    ],
+    imageBg: "#ffffff",
     stock: 4,
     highlights: [`128${NBSP}Go de stockage, 4${NBSP}Go de RAM`, RANDOM_COLOR, "Garantie 1 mois"],
     specs: galaxyA07Specs,
@@ -230,7 +240,10 @@ const productInputs: ProductInput[] = [
     brand: "Samsung",
     category: "smartphones",
     price: 62_500,
-    images: [img("smartphones", "Samsung Galaxy A07")],
+    images: [
+      supplier("samsung-galaxy-a07-noir.webp", "Samsung Galaxy A07 noir, de dos et de face"),
+    ],
+    imageBg: "#ffffff",
     colors: [NOIR, GRIS],
     stock: 2,
     highlights: [`64${NBSP}Go de stockage, 3${NBSP}Go de RAM`, "Noir ou gris", "Garantie 1 mois"],
@@ -271,7 +284,12 @@ const productInputs: ProductInput[] = [
     brand: "Samsung",
     category: "smartphones",
     price: 930_000,
-    images: [img("smartphones", "Samsung Galaxy Z Fold 8")],
+    images: [
+      supplier("samsung-galaxy-z-fold-8-gris.webp", "Samsung Galaxy Z Fold 8 gris, déplié, de dos et de face"),
+      supplier("samsung-galaxy-z-fold-8-profil.webp", "Samsung Galaxy Z Fold 8 gris, de profil"),
+      supplier("samsung-galaxy-z-fold-8-blanc.webp", "Samsung Galaxy Z Fold 8 blanc, déplié"),
+    ],
+    imageBg: "#ffffff",
     stock: 1,
     highlights: [`512${NBSP}Go de stockage, 16${NBSP}Go de RAM`, RANDOM_COLOR, "Garantie 3 mois"],
     specs: [],
@@ -285,7 +303,10 @@ const productInputs: ProductInput[] = [
     brand: "Tecno",
     category: "smartphones",
     price: 70_000,
-    images: [img("smartphones", "Tecno Pop 20")],
+    images: [
+      supplier("tecno-pop-20-noir.webp", "Tecno Pop 20 noir, de dos et de face"),
+    ],
+    imageBg: "#ffffff",
     colors: [NOIR, GRIS],
     stock: 5,
     highlights: [`64${NBSP}Go de stockage, 4${NBSP}Go de RAM`, `Écran 6,75${NBSP}pouces, 120${NBSP}Hz`, `Batterie 5${NBSP}000${NBSP}mAh`, "Sans garantie"],
@@ -350,8 +371,10 @@ const productInputs: ProductInput[] = [
     brand: "",
     category: "ecouteurs-casques",
     price: 10_000,
-    images: [img("ecouteurs-casques", "Casque Bluetooth Super Bass")], // TODO client : photo du produit seul (l'affiche n'est pas publiable)
-    colors: [NOIR, ORANGE],
+    images: [
+      supplier("casque-super-bass-noir-orange.webp", "Casque Bluetooth Super Bass noir et orange"),
+    ],
+    imageBg: "#ffffff",
     stock: 10,
     // Pastille : affiche « Super promo ». TODO client : à confirmer. Livraison jamais offerte (réponse du client)
     tag: "Promo",
@@ -378,11 +401,15 @@ const productInputs: ProductInput[] = [
     id: "p-ecouteurs-conduction",
     slug: "ecouteurs-conduction-air-yesido",
     name: "Écouteurs à conduction d'air",
-    brand: "Yesido",
+    // Marque retirée : seule la photo d'un modèle Yesido noir l'indiquait ; le produit vendu
+    // est blanc (visuel du client, sans marque). TODO client : marque et modèle exacts
+    brand: "",
     category: "ecouteurs-casques",
     price: 4_000,
-    // TODO client : la photo montre un modèle noir, la fiche annonce du blanc
-    images: [photo("ecouteurs-conduction-yesido-640.webp", "Écouteurs Yesido à conduction d'air, tour de nuque noir")],
+    images: [
+      supplier("ecouteurs-conduction-air-blanc.webp", "Écouteurs à conduction d'air blancs, tour de nuque"),
+    ],
+    imageBg: "#ffffff",
     colors: [BLANC],
     stock: 15,
     highlights: ["Hors de l'oreille", "Bluetooth 5.3", `10${NBSP}h d'autonomie`],
@@ -541,7 +568,12 @@ const productInputs: ProductInput[] = [
     brand: "",
     category: "accessoires",
     price: 17_500,
-    images: [photo("station-charge-3en1-627.webp", "Station de charge 3 en 1 argentée avec support de montre et câble USB")],
+    images: [
+      supplier("station-charge-3-en-1-noire.webp", "Station de charge sans fil 3 en 1 noire"),
+      supplier("station-charge-3-en-1-appareils.webp", "Station de charge 3 en 1 noire avec une montre, des écouteurs et des téléphones"),
+      supplier("station-charge-3-en-1-schema.webp", "Station de charge 3 en 1 : emplacements montre, écouteurs et téléphone"),
+      photo("station-charge-3en1-627.webp", "Station de charge 3 en 1 argentée avec support de montre et câble USB"),
+    ],
     imageBg: "#ffffff",
     colors: [NOIR, GRIS],
     stock: 3,
