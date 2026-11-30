@@ -44,7 +44,12 @@ type DbRow = {
   is_featured: boolean;
   is_active: boolean;
   images: string[];
-  variants: { colors?: { name: string; hex: string }[]; storage?: { label: string; price: number; old_price?: number | null }[] } | null;
+  variants: {
+    colors?: { name: string; hex: string }[];
+    storage?: { label: string; price: number; old_price?: number | null }[];
+    option_label?: string;
+    price_from?: boolean;
+  } | null;
   highlights: string[];
   specs: [string, string][];
   promo_price: number | null;
@@ -102,6 +107,8 @@ function toProduct(r: DbRow, now: number, campaigns: Campaign[]): Product {
           }),
         }
       : {}),
+    ...(r.variants?.storage?.length && r.variants.option_label ? { optionLabel: r.variants.option_label } : {}),
+    ...(r.variants?.price_from === true ? { priceFrom: true } : {}),
     stock: r.stock,
     ...(r.grade ? { grade: r.grade as Product["grade"] } : {}),
     ...(r.battery != null ? { battery: r.battery } : {}),
@@ -117,7 +124,15 @@ function toProduct(r: DbRow, now: number, campaigns: Campaign[]): Product {
   };
 }
 
-const staticCatalog = (): Catalog => ({ categories: staticCategories, products: staticProducts, source: "static" });
+// Secours : comme la RLS en base, ni catégorie masquée ni ses produits
+const staticCatalog = (): Catalog => {
+  const hidden = new Set(staticCategories.filter((c) => c.isActive === false).map((c) => c.slug));
+  return {
+    categories: staticCategories.filter((c) => !hidden.has(c.slug)),
+    products: staticProducts.filter((p) => !hidden.has(p.category)),
+    source: "static",
+  };
+};
 
 type Life = "max" | "minutes" | { stale: number; revalidate: number; expire: number };
 

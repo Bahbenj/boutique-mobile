@@ -1,6 +1,6 @@
 -- =============================================================================
 -- TOUT-EN-UN · généré par scripts/build-all-in-one.mjs : ne pas modifier à la main.
--- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, seed.sql.
+-- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, migrations/20261130003300_price_from.sql, seed.sql.
 --
 -- À coller en une seule fois dans Supabase → SQL Editor → Run.
 -- • Une seule transaction : en cas d'erreur, rien n'est appliqué.
@@ -5650,6 +5650,50 @@ $$;
 
 revoke all on function public.staff_login_record(text, uuid, text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.staff_login_record(text, uuid, text, text, text, text, text) to service_role;
+
+
+-- #############################################################################
+-- # migrations/20261130003300_price_from.sql
+-- #############################################################################
+-- =============================================================================
+-- 33 · Prix « à partir de » : commande sur WhatsApp seulement
+-- =============================================================================
+-- Rejouable. Aucune colonne nouvelle : deux clés facultatives de products.variants
+-- (déjà libre, écrites par l'admin comme les couleurs et capacités) :
+--   "price_from": true       prix le plus bas, affiché « dès … » ; le prix exact
+--                            dépend du modèle (verre trempé de 500 à 1 000 FCFA…)
+--   "option_label": "…"      titre du choix d'option sur la fiche (« Modèle
+--                            compatible » pour une coque) ; absent = « Capacité »
+-- Un produit « à partir de » ne se commande pas en ligne : le montant d'une
+-- commande ne se corrige pas après coup (l'admin ne modifie que le statut). Le
+-- site le retire du panier ; ce déclencheur le refuse aussi en base, par tout
+-- chemin (place_order, place_order_once, appel direct), et tout est annulé.
+
+create or replace function public.orders_price_from_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(new.items, '[]'::jsonb)) i
+    join public.products p on p.id::text = i ->> 'product_id'
+    where p.variants -> 'price_from' = 'true'::jsonb
+  ) then
+    raise exception 'price_on_request' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.orders_price_from_guard() from public, anon, authenticated;
+
+drop trigger if exists orders_price_from_guard on public.orders;
+create trigger orders_price_from_guard
+  before insert on public.orders
+  for each row execute function public.orders_price_from_guard();
 
 
 -- #############################################################################

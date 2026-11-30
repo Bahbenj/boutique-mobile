@@ -9,7 +9,8 @@ import { IconPlus } from "@/components/ui/icons";
 
 /**
  * Action sous une carte produit : « Ajouter » si aucun choix n'est requis,
- * « Choisir » (vers la fiche) s'il faut une couleur / capacité, désactivé en rupture.
+ * « Choisir » (vers la fiche) s'il faut une couleur / capacité ou si le prix
+ * dépend du modèle (« dès »), désactivé en rupture.
  */
 export function QuickAdd({ product: p }: { product: Product }) {
   const addToCart = useAddToCart();
@@ -22,7 +23,8 @@ export function QuickAdd({ product: p }: { product: Product }) {
       </button>
     );
   }
-  if ((p.colors?.length ?? 0) > 1 || (p.storage?.length ?? 0) > 1) {
+  // Choix à faire, ou prix « à partir de » (commande sur WhatsApp depuis la fiche)
+  if ((p.colors?.length ?? 0) > 1 || (p.storage?.length ?? 0) > 1 || p.priceFrom) {
     return (
       <Link href={`/produit/${p.slug}`} className={cls} aria-label={`${t.product.choose} : ${p.name}`}>
         {t.product.choose}

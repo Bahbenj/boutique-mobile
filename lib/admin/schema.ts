@@ -124,6 +124,18 @@ export const productSchema = z
     variants: z.object({
       colors: z.array(colorSchema).max(12).optional(),
       storage: z.array(storageSchema).max(8).optional(),
+      /** Titre du choix sur la fiche (« Modèle compatible ») ; vide = « Capacité ». */
+      option_label: z
+        .string()
+        .trim()
+        .max(30, "30 caractères maximum.")
+        .optional()
+        .transform((v) => v || undefined),
+      /** Prix « à partir de » : affiché « dès », commandé sur WhatsApp seulement. */
+      price_from: z
+        .boolean()
+        .optional()
+        .transform((v) => v || undefined),
     }),
   })
   .refine((p) => p.old_price == null || p.old_price > p.price, {
@@ -217,7 +229,12 @@ export type DbProduct = {
   free_delivery: boolean;
   image_bg: string | null;
   images: string[];
-  variants: { colors?: { name: string; hex: string }[]; storage?: { label: string; price: number; old_price?: number | null }[] };
+  variants: {
+    colors?: { name: string; hex: string }[];
+    storage?: { label: string; price: number; old_price?: number | null }[];
+    option_label?: string;
+    price_from?: boolean;
+  };
   highlights: string[];
   specs: [string, string][];
   created_at: string;

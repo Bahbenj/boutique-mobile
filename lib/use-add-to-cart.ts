@@ -16,14 +16,16 @@ export function priceFor(p: Product, storage?: string) {
 
 /**
  * Ajout au panier avec retour visuel : ouvre le tiroir, fait pulser le
- * compteur et affiche une confirmation. Ne fait rien si le produit est en rupture.
+ * compteur et affiche une confirmation. Ne fait rien si le produit est en rupture
+ * ou à prix « à partir de ».
  */
 export function useAddToCart() {
   const add = useCart((s) => s.add);
   const { openCart, bumpCart, showToast } = useUI.getState();
 
   return (p: Product, selection: Selection = {}, qty = 1) => {
-    if (p.stock <= 0) return false;
+    // Rupture, ou prix « à partir de » : se commande sur WhatsApp, jamais dans le panier
+    if (p.stock <= 0 || p.priceFrom) return false;
     const color = selection.color ?? (p.colors?.length === 1 ? p.colors[0].name : undefined);
     const storage = selection.storage ?? p.storage?.[0]?.label;
     const variant = [color, storage].filter(Boolean).join(" · ") || undefined;

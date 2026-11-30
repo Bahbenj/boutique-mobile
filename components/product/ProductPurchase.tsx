@@ -27,11 +27,14 @@ export function ProductPurchase({ product: p }: { product: Product }) {
   const { price, oldPrice } = priceFor(p, storage);
   const stock = stockState(p.stock);
   const soldOut = stock === "out";
+  // Prix « à partir de » : commande sur WhatsApp seulement (le prix dépend du modèle)
+  const onRequest = Boolean(p.priceFrom);
 
   return (
     <div>
       <ProductBadges product={p} price={price} oldPrice={oldPrice} />
-      <Price price={price} oldPrice={oldPrice} size="lg" className="mt-4" />
+      <Price price={price} oldPrice={oldPrice} from={onRequest} size="lg" className="mt-4" />
+      {onRequest && <p className="mt-2 text-sm text-muted">{t.product.priceFromHint}</p>}
 
       {p.colors && p.colors.length > 0 && (
         <fieldset className="mt-7">
@@ -64,7 +67,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
 
       {p.storage && p.storage.length > 0 && (
         <fieldset className="mt-6">
-          <legend className="text-sm font-semibold">{t.product.storage}</legend>
+          <legend className="text-sm font-semibold">{p.optionLabel || t.product.storage}</legend>
           <div className="mt-3 flex flex-wrap gap-2">
             {p.storage.map((s) => (
               <label key={s.label} className="cursor-pointer">
@@ -91,23 +94,25 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         </fieldset>
       )}
 
-      <div className="mt-8 flex gap-2.5">
-        {!soldOut && <QtyStepper value={qty} max={p.stock} onChange={setQty} size="md" />}
-        <Button
-          size="lg"
-          className="min-w-0 flex-1 px-4 sm:px-7"
-          disabled={soldOut}
-          onClick={() => {
-            addToCart(p, { color, storage }, qty);
-            setQty(1);
-          }}
-        >
-          <IconBag size={20} className="max-[380px]:hidden" />
-          {soldOut ? t.product.unavailable : t.product.addToCart}
-        </Button>
-      </div>
+      {!onRequest && (
+        <div className="mt-8 flex gap-2.5">
+          {!soldOut && <QtyStepper value={qty} max={p.stock} onChange={setQty} size="md" />}
+          <Button
+            size="lg"
+            className="min-w-0 flex-1 px-4 sm:px-7"
+            disabled={soldOut}
+            onClick={() => {
+              addToCart(p, { color, storage }, qty);
+              setQty(1);
+            }}
+          >
+            <IconBag size={20} className="max-[380px]:hidden" />
+            {soldOut ? t.product.unavailable : t.product.addToCart}
+          </Button>
+        </div>
+      )}
 
-      <p className={cn("mt-3 flex items-center gap-2 text-sm font-medium", stock === "low" ? "text-fg" : "text-muted")}>
+      <p className={cn("flex items-center gap-2 text-sm font-medium", onRequest ? "mt-6" : "mt-3", stock === "low" ? "text-fg" : "text-muted")}>
         <span
           aria-hidden="true"
           className={cn("size-2 rounded-full", stock === "out" ? "bg-danger" : stock === "low" ? "bg-gold" : "bg-success")}
@@ -121,7 +126,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
           t.product.whatsappProduct({
             shop: siteConfig.name,
             name: [p.name, color, storage].filter(Boolean).join(" · "),
-            price: formatPrice(price),
+            price: onRequest ? `${t.product.from} ${formatPrice(price)}` : formatPrice(price),
             qty,
             url: `${siteUrl}/produit/${p.slug}`,
             soldOut,
@@ -132,7 +137,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         className="mt-6 w-full max-sm:h-auto max-sm:min-h-11 max-sm:py-2.5 max-sm:whitespace-normal"
       >
         <IconWhatsApp size={18} />
-        {soldOut ? t.product.askWhatsappSoldOut : t.product.askWhatsapp}
+        {soldOut ? t.product.askWhatsappSoldOut : onRequest ? t.product.askPriceWhatsapp : t.product.askWhatsapp}
       </Button>
     </div>
   );

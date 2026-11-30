@@ -1444,3 +1444,55 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("migration 32 rejouable : OK");
   console.log("TESTS JOURNAL DES CONNEXIONS : OK");
 }
+
+// =============================================================================
+// Migration 33 : prix « à partir de » (variants.price_from), commande sur WhatsApp
+// =============================================================================
+{
+  const U = "00000000-0000-0000-0000-0000000033c1";
+  await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'prixdes@test', now())", [U]);
+  const pid = (
+    await db.query(
+      `insert into public.products (name, slug, price, stock, images, variants)
+       values ('Verre trempé test', 'verre-trempe-test', 500, 10, '{/photos/x.webp}', '{"price_from": true}'::jsonb) returning id`,
+    )
+  ).rows[0].id;
+  const customer = JSON.stringify({ name: "Client Prix", phone: "66113344", zone_id: "bamako-commune-1", city: "Kalaban", address: "Rue 4" });
+  const items = (id) => `'[{"product_id":"${id}","qty":1}]'::jsonb`;
+  const direct = (id) => as("authenticated", U, `select * from public.place_order('${customer}'::jsonb, ${items(id)}, 'pickup', 'cod')`);
+  const once = (k, id) => as("authenticated", U, `select * from public.place_order_once('${k}', '${customer}'::jsonb, ${items(id)}, 'pickup', 'cod')`);
+  const stock = async () => (await db.query("select stock from public.products where id = $1", [pid])).rows[0].stock;
+
+  // Refusé par tout chemin, stock intact
+  await assert.rejects(direct(pid), /price_on_request/);
+  await assert.rejects(once("11111111-3333-4033-8033-000000000001", pid), /price_on_request/);
+  assert.equal(await stock(), 10, "stock intact");
+  // Panier mêlé : la commande entière est refusée (rien de réservé)
+  const other = (await db.query("insert into public.products (name, slug, price, stock, images) values ('Coque test', 'coque-test-33', 1000, 5, '{/photos/x.webp}') returning id")).rows[0].id;
+  await assert.rejects(
+    as("authenticated", U, `select * from public.place_order('${customer}'::jsonb, '[{"product_id":"${other}","qty":1},{"product_id":"${pid}","qty":1}]'::jsonb, 'pickup', 'cod')`),
+    /price_on_request/,
+  );
+  assert.equal((await db.query("select stock from public.products where id = $1", [other])).rows[0].stock, 5, "autre produit intact");
+  // Clé absente, false ou texte : commande normale
+  await db.query(`update public.products set variants = '{"price_from": "true"}'::jsonb where id = $1`, [pid]);
+  assert.ok((await direct(pid)).rows[0].order_id, "texte « true » : pas un prix à partir de");
+  await db.query(`update public.products set variants = '{"price_from": false}'::jsonb where id = $1`, [pid]);
+  assert.ok((await once("11111111-3333-4033-8033-000000000002", pid)).rows[0].order_id);
+  assert.equal(await stock(), 8);
+
+  // Le gérant règle les deux clés depuis l'admin (variants, droits existants) ; un client, non
+  await asJwt(MANAGER, "gerant27@test", `update public.products set variants = '{"price_from": true, "option_label": "Modèle compatible", "storage": [{"label": "Galaxy A17", "price": 500}]}'::jsonb where id = '${pid}'`);
+  const v = (await db.query("select variants from public.products where id = $1", [pid])).rows[0].variants;
+  assert.deepEqual([v.price_from, v.option_label], [true, "Modèle compatible"]);
+  await as("authenticated", U, `update public.products set variants = '{}'::jsonb where id = '${pid}'`);
+  assert.equal((await db.query("select variants -> 'price_from' as f from public.products where id = $1", [pid])).rows[0].f, true, "client sans effet (RLS)");
+  await assert.rejects(as("authenticated", U, "select public.orders_price_from_guard()"), /permission denied|trigger functions/);
+  console.log("prix « à partir de » : refusé par tout chemin (panier mêlé compris), stock intact, clé réglable par l'admin seulement : OK");
+
+  await db.query(`update public.products set variants = '{"price_from": true}'::jsonb where id = $1`, [pid]);
+  await load();
+  await assert.rejects(direct(pid), /price_on_request/);
+  console.log("migration 33 rejouable : OK");
+  console.log("TESTS PRIX À PARTIR DE : OK");
+}

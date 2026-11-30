@@ -51,6 +51,10 @@ type Draft = {
   images: string[];
   colors: Row[];
   storage: Row[];
+  /** Titre du choix (« Modèle compatible ») ; vide = « Capacité ». */
+  optionLabel: string;
+  /** Prix « à partir de » (commande sur WhatsApp). */
+  priceFrom: boolean;
 };
 
 const fromProduct = (p: DbProduct | null): Draft => ({
@@ -79,6 +83,8 @@ const fromProduct = (p: DbProduct | null): Draft => ({
   images: p?.images ?? [],
   colors: (p?.variants?.colors ?? []).map((c) => row(c.name, c.hex)),
   storage: (p?.variants?.storage ?? []).map((s) => row(s.label, amountText(s.price), amountText(s.old_price))),
+  optionLabel: p?.variants?.option_label ?? "",
+  priceFrom: p?.variants?.price_from === true,
 });
 
 /** Libellés des champs, pour le message « Il manque : … ». */
@@ -227,6 +233,9 @@ export function ProductForm({
     variants: {
       ...(d.colors.length ? { colors: d.colors.map((c) => ({ name: c.a, hex: c.b || "#000000" })) } : {}),
       ...(hasStorage ? { storage: d.storage.map((s) => ({ label: s.a, price: num(s.b) ?? NaN, old_price: num(s.c) })) } : {}),
+      // Brouillons enregistrés avant ces deux champs : valeurs absentes
+      ...(hasStorage && d.optionLabel?.trim() ? { option_label: d.optionLabel } : {}),
+      ...(d.priceFrom ? { price_from: true } : {}),
     },
   });
 
@@ -286,7 +295,7 @@ export function ProductForm({
       imageBg={d.imageBg}
       price={hasStorage ? num(d.storage[0]?.b ?? "") : priceValue}
       promoPrice={hasStorage ? null : promoValue}
-      fromPrice={d.storage.length > 1}
+      fromPrice={Boolean(d.priceFrom) || new Set(d.storage.map((s) => num(s.b))).size > 1}
       isNew={d.isNew}
       tag={d.tag}
       freeDelivery={d.freeDelivery}
@@ -386,7 +395,7 @@ export function ProductForm({
 
           <FormSection
             title="Prix et promotion"
-            description={hasStorage ? "Ce produit a des capacités : chaque capacité a son prix (voir « Plus d'options »)." : "En francs CFA, sans décimales."}
+            description={hasStorage ? "Ce produit a des options : chaque option a son prix (voir « Plus d'options »)." : "En francs CFA, sans décimales."}
           >
             {!hasStorage && (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -438,6 +447,13 @@ export function ProductForm({
               </div>
             )}
             <div className="mt-4 grid gap-1 border-t border-line pt-3">
+              <span className="flex items-center gap-2">
+                <Switch checked={Boolean(d.priceFrom)} onChange={(v) => set("priceFrom", v)} label="Prix « à partir de »" showLabel />
+                <HelpTip label="Aide : prix à partir de">
+                  Quand le prix dépend du modèle (ex. verre trempé de 500 à 1 000 FCFA) : saisissez le prix le plus bas. Le site affiche « dès » ce prix
+                  et le client commande sur WhatsApp, où vous lui confirmez le prix exact. Ce produit ne va pas dans le panier.
+                </HelpTip>
+              </span>
               <span className="flex items-center gap-2">
                 <Switch checked={d.freeDelivery} onChange={(v) => set("freeDelivery", v)} label="Livraison offerte avec ce produit" showLabel />
                 <HelpTip label="Aide : livraison offerte">
@@ -583,14 +599,28 @@ export function ProductForm({
               </div>
 
               <div>
-                <h3 className="text-sm font-bold">Capacités (téléphones)</h3>
-                <p className="text-xs text-muted">Chaque capacité a son prix. Le site affiche « dès » le prix de la première.</p>
+                <h3 className="text-sm font-bold">Capacités ou modèles</h3>
+                <p className="text-xs text-muted">
+                  Chaque option a son prix (capacité d&apos;un téléphone, modèle compatible d&apos;une coque…). Le client choisit sur la fiche.
+                </p>
+                {hasStorage && (
+                  <Field
+                    label="Titre du choix"
+                    value={d.optionLabel ?? ""}
+                    onChange={(ev) => set("optionLabel", ev.target.value)}
+                    placeholder="Capacité"
+                    maxLength={30}
+                    error={e("variants.option_label")}
+                    hint="Vide : « Capacité ». Ex. « Modèle compatible » pour une coque."
+                    className="mt-2 max-w-sm"
+                  />
+                )}
                 <ul className="mt-2 space-y-3">
                   {d.storage.map((s, i) => (
                     <li key={s.key} className="rounded-2xl bg-canvas/60 p-3">
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                         <Field
-                          label="Capacité"
+                          label="Option"
                           value={s.a}
                           placeholder="128 Go"
                           onChange={(ev) =>
@@ -628,7 +658,7 @@ export function ProductForm({
                         />
                         <div className="col-span-2 flex justify-end gap-1 sm:col-span-1">
                           <IconButton
-                            label={`Monter la capacité ${i + 1}`}
+                            label={`Monter l'option ${i + 1}`}
                             disabled={i === 0}
                             onClick={() => {
                               const next = [...d.storage];
@@ -639,7 +669,7 @@ export function ProductForm({
                             <IconChevron dir="up" size={16} />
                           </IconButton>
                           <IconButton
-                            label={`Retirer la capacité ${i + 1}`}
+                            label={`Retirer l'option ${i + 1}`}
                             onClick={() =>
                               set(
                                 "storage",
@@ -661,7 +691,7 @@ export function ProductForm({
                   onClick={() => set("storage", [...d.storage, row("", d.storage.length ? "" : d.price)])}
                 >
                   <IconPlus size={16} />
-                  Ajouter une capacité
+                  Ajouter une option
                 </Button>
               </div>
 

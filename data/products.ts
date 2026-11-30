@@ -21,6 +21,8 @@ export type Category = {
   description: string;
   image: string;
   alt: string;
+  /** false : catégorie masquée (absente du site avec ses produits). */
+  isActive?: boolean;
 };
 
 /** Visuel provisoire d'un rayon (à remplacer par une vraie photo de public/photos). */
@@ -99,6 +101,14 @@ export type Product = {
   images: ProductImage[];
   colors?: { name: string; hex: string }[];
   storage?: StorageOption[];
+  /** Titre du choix d'option sur la fiche (« Modèle compatible » pour une coque) ; défaut « Capacité ». */
+  optionLabel?: string;
+  /**
+   * Prix « à partir de » : le prix exact dépend du modèle. Affiché « dès … »,
+   * commandé sur WhatsApp seulement (jamais dans le panier : le montant
+   * d'une commande ne se corrige pas après coup).
+   */
+  priceFrom?: boolean;
   /** ≤ 3 : « Stock limité » ; 0 : « Rupture » (ajout au panier désactivé). */
   stock: number;
   /** Occasion / reconditionné : état esthétique et santé de batterie (%). */

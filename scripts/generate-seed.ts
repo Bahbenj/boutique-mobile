@@ -15,11 +15,11 @@ const json = (v: unknown) => `${q(JSON.stringify(v))}::jsonb`;
 const lines: string[] = [
   "-- Généré par scripts/generate-seed.ts depuis data/products.ts : ne pas modifier à la main.",
   "-- Produits et catégories d'exemple : photos du client (public/photos) ou visuels provisoires.",
-  "-- Nécessite la migration 11 (colonnes tag, free_delivery, image_bg).",
+  "-- Nécessite les migrations 11 (tag, free_delivery, image_bg) et 16 (catégories masquées).",
   "",
-  "insert into public.categories (name, slug, description, image, position) values",
+  "insert into public.categories (name, slug, description, image, position, is_active) values",
   categories
-    .map((c, i) => `  (${q(c.title)}, ${q(c.slug)}, ${q(c.description)}, ${q(c.image)}, ${i})`)
+    .map((c, i) => `  (${q(c.title)}, ${q(c.slug)}, ${q(c.description)}, ${q(c.image)}, ${i}, ${c.isActive !== false})`)
     .join(",\n") + "\non conflict (slug) do nothing;",
   "",
 ];
@@ -30,6 +30,8 @@ for (const p of products) {
     ...(p.storage?.length
       ? { storage: p.storage.map((s) => ({ label: s.label, price: s.price, ...(s.oldPrice ? { old_price: s.oldPrice } : {}) })) }
       : {}),
+    ...(p.storage?.length && p.optionLabel ? { option_label: p.optionLabel } : {}),
+    ...(p.priceFrom ? { price_from: true } : {}),
   };
   lines.push(
     `insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs)

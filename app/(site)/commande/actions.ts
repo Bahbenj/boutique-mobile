@@ -93,6 +93,7 @@ const messages: Record<string, string> = {
   promo_code_min_order: "Le montant minimum pour ce code promo n'est pas atteint.",
   account_suspended: "Ce compte est suspendu. Pour en savoir plus, écrivez-nous sur WhatsApp.",
   too_many_orders: "Vous avez passé plusieurs commandes en peu de temps. Pour une commande de plus, réessayez dans une heure ou écrivez-nous sur WhatsApp.",
+  price_on_request: "Un produit de votre panier a un prix selon le modèle : il se commande sur WhatsApp. Retirez-le du panier puis réessayez.",
   store_closed: `${MAINTENANCE_TITLE} : les commandes en ligne sont suspendues. Votre panier est gardé, réessayez plus tard ou écrivez-nous sur WhatsApp.`,
   email_not_confirmed: "Confirmez d'abord votre adresse e-mail : ouvrez le lien reçu par e-mail, puis validez à nouveau.",
 };

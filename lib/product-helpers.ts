@@ -14,8 +14,9 @@ export function discountPercent(price: number, oldPrice?: number) {
   return Math.round((1 - price / oldPrice) * 100);
 }
 
-/** Plusieurs capacités = prix « à partir de ». */
-export const hasPriceRange = (p: Product) => (p.storage?.length ?? 0) > 1;
+/** Prix « à partir de » : réglé sur le produit, ou options à des prix différents. */
+export const hasPriceRange = (p: Pick<Product, "storage" | "priceFrom">) =>
+  Boolean(p.priceFrom) || new Set(p.storage?.map((s) => s.price)).size > 1;
 
 export type StockState = "out" | "low" | "ok";
 export function stockState(stock: number): StockState {
