@@ -12,7 +12,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { categories, products, retiredProductSlugs, type Product } from "../data/products";
+import { ACCESSORY_WARRANTY, categories, products, retiredProductSlugs, type Product } from "../data/products";
 
 const q = (v: string | null | undefined) => (v == null ? "null" : `'${v.replace(/'/g, "''")}'`);
 const num = (v: number | null | undefined) => (v == null ? "null" : String(v));
@@ -75,18 +75,15 @@ const indent = (s: string) =>
     .map((l) => (l ? `  ${l}` : l))
     .join("\n");
 
+/**
+ * Versions de l'import (marqueur settings.import_fiche_client.version) :
+ *  1. fiche du 30/11/2026 (upsert complet) ;
+ *  2. réponses de suivi du même jour : seulement des ajouts ciblés, appliqués aussi
+ *     à une base déjà importée en version 1, sans toucher au stock ni aux prix.
+ */
+const IMPORT_VERSION = 2;
+
 const importBody: string[] = [
-  "if to_regprocedure('public.orders_price_from_guard()') is null then",
-  "  raise exception 'Base pas à jour : collez d''abord supabase/all-in-one.sql (migration 33), puis ce fichier.';",
-  "end if;",
-  "if exists (select 1 from public.settings where key = 'import_fiche_client') then",
-  "  raise notice 'Fiche client déjà importée (%) : rien n''a été modifié.', (select value ->> 'applied_at' from public.settings where key = 'import_fiche_client');",
-  "  return;",
-  "end if;",
-  "",
-  "-- Historique du stock : motif des ajustements",
-  `perform set_config('app.stock_note', ${q(IMPORT_LABEL)}, true);`,
-  "",
   "-- Catégories qui avaient des produits en vente avant l'import",
   "create temp table import_categories_avant on commit drop as",
   "  select distinct category_id from public.products where is_active and category_id is not null;",
@@ -149,11 +146,50 @@ importBody.push(
   "where c.is_active and c.id in (select category_id from import_categories_avant)",
   "  and not exists (select 1 from public.products p where p.category_id = c.id and p.is_active);",
   "",
-  "-- 6. Marqueur : un second passage ne modifie plus rien",
-  `insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', ${q(IMPORT_LABEL)}))`,
-  "on conflict (key) do nothing;",
-  `raise notice 'Fiche client importée : ${products.filter((p) => p.isActive).length} produits en vente, ${hidden.length} masqués.';`,
 );
+
+// --- Version 2 : réponses de suivi (ajouts ciblés, rejouables) -------------------------------
+const followUp: string[] = [
+  "-- Accessoires (et occasion) : garantie et retour 24 h, ajouté aux points forts s'il manque",
+  `update public.products set highlights = array_append(highlights, ${q(ACCESSORY_WARRANTY)})`,
+  `  where slug in (${list(products.filter((p) => p.highlights.includes(ACCESSORY_WARRANTY)).map((p) => p.slug))})`,
+  `    and not (${q(ACCESSORY_WARRANTY)} = any(highlights));`,
+];
+
+const onSale = products.filter((p) => p.isActive).length;
+const body: string[] = [
+  "if to_regprocedure('public.orders_price_from_guard()') is null or to_regprocedure('public.orders_cod_region_guard()') is null then",
+  "  raise exception 'Base pas à jour : collez d''abord supabase/all-in-one.sql (migrations 33 à 36), puis ce fichier.';",
+  "end if;",
+  "v_version := case",
+  "  when not exists (select 1 from public.settings where key = 'import_fiche_client') then 0",
+  "  else coalesce((select (value ->> 'version')::integer from public.settings where key = 'import_fiche_client'), 1)",
+  "end;",
+  `if v_version >= ${IMPORT_VERSION} then`,
+  "  raise notice 'Fiche client déjà importée (%) : rien n''a été modifié.', (select value ->> 'applied_at' from public.settings where key = 'import_fiche_client');",
+  "  return;",
+  "end if;",
+  "",
+  "-- Historique du stock : motif des ajustements",
+  `perform set_config('app.stock_note', ${q(IMPORT_LABEL)}, true);`,
+  "",
+  "-- Version 1 : import complet de la fiche (base jamais importée)",
+  "if v_version < 1 then",
+  indent(importBody.join("\n")),
+  "end if;",
+  "",
+  "-- Version 2 : réponses de suivi (aussi sur une base déjà importée)",
+  ...followUp,
+  "",
+  "-- Marqueur : un second passage ne modifie plus rien",
+  `insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', ${q(IMPORT_LABEL)}, 'version', ${IMPORT_VERSION}))`,
+  `on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', ${IMPORT_VERSION}, 'updated_at', now());`,
+  "if v_version < 1 then",
+  `  raise notice 'Fiche client importée : ${onSale} produits en vente, ${hidden.length} masqués.';`,
+  "else",
+  `  raise notice 'Mise à jour de suivi appliquée : ${onSale} produits en vente, ${hidden.length} masqués.';`,
+  "end if;",
+];
 
 const importSql = [
   "-- Généré par scripts/generate-seed.ts depuis data/products.ts : ne pas modifier à la main.",
@@ -165,16 +201,20 @@ const importSql = [
   "-- • Une seule transaction : en cas d'erreur, rien n'est appliqué.",
   "-- • Upsert par slug : un produit existant est mis à jour, sinon créé.",
   "-- • Rejouable : une fois appliqué, un second passage ne modifie rien (marqueur",
-  "--   settings « import_fiche_client »), pour ne jamais écraser le stock ni un prix",
-  "--   changé ensuite dans l'admin. Le stock modifié est inscrit dans l'historique.",
+  "--   settings « import_fiche_client », avec sa version), pour ne jamais écraser le",
+  "--   stock ni un prix changé ensuite dans l'admin. Une base importée dans une",
+  "--   version précédente ne reçoit que les ajouts ciblés des versions suivantes.",
+  "--   Le stock modifié est inscrit dans l'historique.",
   "-- • Aucun produit commandé n'est supprimé ; les infos de la boutique (WhatsApp,",
   "--   frais de livraison…) ne sont pas touchées par cette partie.",
   "",
   "begin;",
   "",
   "do $import$",
+  "declare",
+  "  v_version integer;",
   "begin",
-  indent(importBody.join("\n")),
+  indent(body.join("\n")),
   "end",
   "$import$;",
   "",
@@ -183,4 +223,4 @@ const importSql = [
 ].join("\n");
 
 writeFileSync(join(process.cwd(), "supabase", "import-fiche-client.sql"), importSql);
-console.log(`supabase/import-fiche-client.sql : ${products.filter((p) => p.isActive).length} produits en vente, ${hidden.length} masqués, ${retiredProductSlugs.length} anciens exemples retirés`);
+console.log(`supabase/import-fiche-client.sql (version ${IMPORT_VERSION}) : ${onSale} produits en vente, ${hidden.length} masqués, ${retiredProductSlugs.length} anciens exemples retirés`);

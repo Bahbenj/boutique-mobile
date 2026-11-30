@@ -56,8 +56,9 @@ export default async function TermsPage() {
       <section>
         <h2>3. Prix</h2>
         <p>
-          Les prix sont indiqués en francs CFA (FCFA). Les frais de livraison sont affichés avant la validation de la commande et
-          dépendent de la zone. Le prix applicable est celui affiché au moment de la commande, sauf erreur manifeste.
+          Les prix sont indiqués en francs CFA (FCFA). La livraison est payante : son prix dépend de votre quartier et vous est
+          confirmé sur WhatsApp avant l&apos;envoi. Le prix applicable est celui affiché au moment de la commande, sauf erreur
+          manifeste.
         </p>
       </section>
 
@@ -65,22 +66,26 @@ export default async function TermsPage() {
         <h2>4. Paiement</h2>
         <p>
           Aucun paiement en ligne n&apos;est demandé sur le site. À Bamako, vous payez à la livraison, après avoir vérifié le colis,
-          ou au magasin. Le paiement à la livraison n&apos;est pas proposé dans les régions : nous convenons du paiement avec vous
-          au moment de la confirmation. D&apos;autres moyens de paiement peuvent être proposés à ce moment-là.
+          ou au magasin. Dans les régions, le paiement à la livraison n&apos;est pas proposé : vous payez par Orange Money après le
+          dépôt du colis, et nous vous envoyons la photo du bordereau d&apos;expédition.
         </p>
       </section>
 
       <section>
         <h2>5. Livraison</h2>
         <p>
-          Nous livrons dans tout le Mali, par nos propres livreurs. Les délais sont indicatifs et dépendent de la zone. Vérifiez votre
-          colis devant le livreur : un produit abîmé ou non conforme doit nous être signalé sous 48 heures. Le retrait au magasin est
-          gratuit.
+          Nous livrons dans tout le Mali, par nos propres livreurs. La livraison est payante ; son prix dépend de votre quartier et
+          vous est confirmé sur WhatsApp avant l&apos;envoi. Les délais sont indicatifs et dépendent de la zone. Vérifiez votre colis
+          devant le livreur : un produit abîmé ou non conforme doit nous être signalé sous 48 heures. Le retrait au magasin est gratuit.
         </p>
       </section>
 
       <section>
         <h2>6. Retours et garantie</h2>
+        <p>
+          Accessoires (casques, écouteurs, chargeurs, coques, montres…) et téléphones d&apos;occasion : garantie et retour sous{" "}
+          <strong>24 heures</strong>. Smartphones neufs : garantie indiquée sur la fiche de chaque produit.
+        </p>
         <p>
           Les échanges, retours et la garantie sont décrits sur la page{" "}
           <Link href="/retours-garantie" className="font-semibold text-accent underline-offset-4 hover:underline">
@@ -93,7 +98,8 @@ export default async function TermsPage() {
       <section>
         <h2>7. Réparation et déblocage</h2>
         <p>
-          Toute réparation est précédée d&apos;un devis. Le déblocage ne concerne que votre propre appareil (compte oublié, verrouillage
+          Toute réparation est précédée d&apos;un devis. Le diagnostic coûte <strong>2 000 FCFA</strong>, payable même si vous ne
+          faites pas faire la réparation. Le déblocage ne concerne que votre propre appareil (compte oublié, verrouillage
           d&apos;entreprise) et se fait sur présentation d&apos;une preuve d&apos;achat ou de propriété. Nous nous réservons le droit de
           refuser une demande. Pensez à sauvegarder vos données avant toute intervention : nous ne pouvons pas être tenus
           responsables de leur perte.

@@ -1,6 +1,6 @@
 -- =============================================================================
 -- TOUT-EN-UN · généré par scripts/build-all-in-one.mjs : ne pas modifier à la main.
--- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, migrations/20261130003300_price_from.sql, migrations/20261130003400_fiche_boutique.sql, migrations/20261130003500_ban_date_finie.sql, seed.sql.
+-- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, migrations/20261130003300_price_from.sql, migrations/20261130003400_fiche_boutique.sql, migrations/20261130003500_ban_date_finie.sql, migrations/20261130003600_fiche_suivi.sql, seed.sql.
 --
 -- À coller en une seule fois dans Supabase → SQL Editor → Run.
 -- • Une seule transaction : en cas d'erreur, rien n'est appliqué.
@@ -5829,6 +5829,112 @@ update auth.users set banned_until = public.customer_ban_until() where banned_un
 
 
 -- #############################################################################
+-- # migrations/20261130003600_fiche_suivi.sql
+-- #############################################################################
+-- =============================================================================
+-- 36 · Réponses de suivi du client (30 novembre 2026)
+-- =============================================================================
+-- Rejouable. Comme les migrations 9, 10 et 34 : une valeur n'est remplacée que
+-- si elle est encore celle d'exemple (ou celle posée par la migration 34) ; une
+-- saisie du commerçant dans Admin → Paramètres n'est jamais écrasée.
+--   • livraison jamais gratuite, prix selon le quartier confirmé sur WhatsApp :
+--     frais d'exemple des zones à 0 (aucun montant affiché ni facturé), plus de
+--     seuil de livraison offerte, plus de « livraison offerte » sur le casque Super Bass
+--   • régions : pas de paiement à la livraison (Orange Money après dépôt du colis),
+--     refusé en base par le déclencheur orders_cod_region_guard
+--   • horaires : dimanche 9 h – 20 h ; ni Facebook ni Instagram ; TikTok ;
+--     itinéraire Apple Plans et position exacte du magasin
+--   • plus aucun numéro Mobile Money d'exemple (les modes restent désactivés
+--     tant que le vrai numéro n'est pas saisi : refus de l'admin, migration 26)
+-- Inchangés : numéro WhatsApp et téléphones (déjà 63 51 55 82), droits, place_order.
+
+-- Frais d'exemple (config/site.ts d'origine) → 0
+update public.delivery_zones z
+  set fee = 0
+  from (values
+    ('bamako-commune-1', 1500), ('bamako-commune-2', 1500), ('bamako-commune-3', 1500), ('bamako-commune-4', 1500),
+    ('bamako-commune-5', 2000), ('bamako-commune-6', 2000), ('kayes', 5000), ('koulikoro', 3000), ('sikasso', 4000),
+    ('segou', 4000), ('mopti', 5000), ('tombouctou', 7500), ('gao', 7500), ('kidal', 10000), ('menaka', 10000),
+    ('taoudenit', 10000)
+  ) as d(id, fee)
+  where z.id = d.id and z.fee = d.fee;
+
+update public.settings
+  set value = jsonb_set(value, '{free_from}', 'null'::jsonb)
+  where key = 'delivery' and value -> 'free_from' = '100000'::jsonb;
+
+update public.products set free_delivery = false where slug = 'casque-bluetooth-super-bass' and free_delivery;
+
+-- Boutique : horaires, réseaux, itinéraire
+update public.settings
+  set value = value
+    || case
+         when value -> 'hours' = '[{ "days": "Tous les jours", "time": "Toujours ouvert" }]'::jsonb
+         then '{ "hours": [{ "days": "Lundi – Samedi", "time": "Toujours ouvert" }, { "days": "Dimanche", "time": "9 h – 20 h" }] }'::jsonb
+         else '{}'::jsonb
+       end
+    || jsonb_build_object('social',
+         coalesce(value -> 'social', '{}'::jsonb)
+         || case when coalesce(value -> 'social' ->> 'facebook', '') = 'https://www.facebook.com/share/14yBZGGk9Mi/?mibextid=wwXIfr'
+                 then '{ "facebook": "" }'::jsonb else '{}'::jsonb end
+         || case when coalesce(value -> 'social' ->> 'tiktok', '') = ''
+                 then '{ "tiktok": "https://www.tiktok.com/@mobile__empire" }'::jsonb else '{}'::jsonb end)
+    -- Lien vide ou recherche du quartier posée par la migration 20 → lien Apple Plans du client
+    || case when coalesce(value ->> 'map_url', '') in ('', 'https://maps.google.com/?q=N%27Tabacoro%2C+Bamako%2C+Mali')
+            then '{ "map_url": "https://maps.apple/p/DQN2v3ADe0Yw55" }'::jsonb else '{}'::jsonb end
+    || case when coalesce(value ->> 'map_position', '') = '' then '{ "map_position": "12.558590, -7.854281" }'::jsonb else '{}'::jsonb end
+  where key = 'store';
+
+-- Paiement : textes posés par les migrations 8 et 34 → réponses du client ; numéros d'exemple retirés
+update public.settings s
+  set value = jsonb_set(
+    s.value,
+    '{methods}',
+    (
+      select jsonb_agg(
+        case
+          when m ->> 'id' = 'cod' and m ->> 'instructions' = 'Vous payez en espèces au livreur, après avoir vérifié le colis. À Bamako seulement : pour une livraison en région, nous convenons du paiement avec vous sur WhatsApp.'
+            then m || '{ "instructions": "Vous payez en espèces au livreur, après avoir vérifié le colis. À Bamako seulement : en région, paiement par Orange Money après le dépôt du colis, avec la photo du bordereau d''expédition." }'::jsonb
+          when m ->> 'id' = 'orange_money' and m ->> 'instructions' = 'Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.'
+            then m || jsonb_build_object(
+              'instructions', 'Régions hors Bamako : paiement par Orange Money après le dépôt du colis ; nous vous envoyons la photo du bordereau d''expédition et le numéro par WhatsApp.',
+              'account', case when m ->> 'account' in ('+223 70 00 00 00', '+223 60 00 00 00') then '' else m ->> 'account' end)
+          when m ->> 'account' in ('+223 70 00 00 00', '+223 60 00 00 00') and not coalesce((m ->> 'enabled')::boolean, false)
+            then m || '{ "account": "" }'::jsonb
+          else m
+        end
+        order by i
+      )
+      from jsonb_array_elements(s.value -> 'methods') with ordinality as e(m, i)
+    )
+  )
+  where s.key = 'payment' and jsonb_typeof(s.value -> 'methods') = 'array' and jsonb_array_length(s.value -> 'methods') > 0;
+
+-- Paiement à la livraison refusé pour une zone « région », par tout chemin
+create or replace function public.orders_cod_region_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.payment_method = 'cod' and new.delivery_method = 'home'
+     and exists (select 1 from public.delivery_zones z where z.name = new.region and z.zone_group = 'region') then
+    raise exception 'cod_not_in_region' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.orders_cod_region_guard() from public, anon, authenticated;
+
+drop trigger if exists orders_cod_region_guard on public.orders;
+create trigger orders_cod_region_guard
+  before insert on public.orders
+  for each row execute function public.orders_cod_region_guard();
+
+
+-- #############################################################################
 -- # seed.sql
 -- #############################################################################
 -- Généré par scripts/generate-seed.ts depuis data/products.ts : ne pas modifier à la main.
@@ -5896,83 +6002,83 @@ select 'Tecno T528', 'tecno-t528', 'Tecno T528 neuf, téléphone à touches, noi
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Casque Bluetooth Super Bass', 'casque-bluetooth-super-bass', 'Casque Bluetooth aux basses renforcées, en noir ou en orange.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 10, 'neuf', null, null, false, true, true, 'Promo', true, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Orange","hex":"#e8772e"}]}'::jsonb, array['Bluetooth', 'Super Bass', 'Noir ou orange']::text[], '[]'::jsonb, now() + interval '12 milliseconds'
+select 'Casque Bluetooth Super Bass', 'casque-bluetooth-super-bass', 'Casque Bluetooth aux basses renforcées, en noir ou en orange.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 10, 'neuf', null, null, false, true, true, 'Promo', false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Orange","hex":"#e8772e"}]}'::jsonb, array['Bluetooth', 'Super Bass', 'Noir ou orange', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '12 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Casque Bluetooth Hepu', 'casque-bluetooth-hepu', 'Casque Bluetooth Hepu, noir.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 7, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Bluetooth', 'Noir']::text[], '[]'::jsonb, now() + interval '13 milliseconds'
+select 'Casque Bluetooth Hepu', 'casque-bluetooth-hepu', 'Casque Bluetooth Hepu, noir.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 10000, null, 7, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Bluetooth', 'Noir', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '13 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Écouteurs à conduction d''air', 'ecouteurs-conduction-air-yesido', 'Le son sans rien dans l''oreille, dans un format léger.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Yesido', 4000, null, 15, 'neuf', null, null, true, true, true, null, false, null, array['/photos/ecouteurs-conduction-yesido-640.webp']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['Hors de l''oreille', 'Bluetooth 5.3', '10 h d''autonomie']::text[], '[["Type","Conduction d''air, hors de l''oreille"],["Connexion","Bluetooth 5.3"],["Autonomie","10 h"]]'::jsonb, now() + interval '14 milliseconds'
+select 'Écouteurs à conduction d''air', 'ecouteurs-conduction-air-yesido', 'Le son sans rien dans l''oreille, dans un format léger.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Yesido', 4000, null, 15, 'neuf', null, null, true, true, true, null, false, null, array['/photos/ecouteurs-conduction-yesido-640.webp']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['Hors de l''oreille', 'Bluetooth 5.3', '10 h d''autonomie', 'Garantie et retour : 24 h']::text[], '[["Type","Conduction d''air, hors de l''oreille"],["Connexion","Bluetooth 5.3"],["Autonomie","10 h"]]'::jsonb, now() + interval '14 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Écouteurs sans fil', 'ecouteurs-sans-fil', 'Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 3000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 3 000 FCFA à 10 000 FCFA selon le modèle', 'Couleur selon arrivage']::text[], '[]'::jsonb, now() + interval '15 milliseconds'
+select 'Écouteurs sans fil', 'ecouteurs-sans-fil', 'Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 3000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 3 000 FCFA à 10 000 FCFA selon le modèle', 'Couleur selon arrivage', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '15 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Casque P47', 'casque-p47', 'Casque P47, en noir ou en blanc et rose.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 2500, null, 7, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Blanc et rose","hex":"#f4d3da"}]}'::jsonb, array['Noir, ou blanc et rose']::text[], '[]'::jsonb, now() + interval '16 milliseconds'
+select 'Casque P47', 'casque-p47', 'Casque P47, en noir ou en blanc et rose.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 2500, null, 7, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Blanc et rose","hex":"#f4d3da"}]}'::jsonb, array['Noir, ou blanc et rose', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '16 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Écouteurs toutes marques', 'ecouteurs-toutes-marques', 'Écouteurs de plusieurs marques. Prix selon le modèle : demandez-nous ceux qui sont disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 1000, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 1 000 FCFA à 2 000 FCFA selon le modèle']::text[], '[]'::jsonb, now() + interval '17 milliseconds'
+select 'Écouteurs toutes marques', 'ecouteurs-toutes-marques', 'Écouteurs de plusieurs marques. Prix selon le modèle : demandez-nous ceux qui sont disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 1000, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 1 000 FCFA à 2 000 FCFA selon le modèle', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '17 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Casque Bluetooth ANC Yesido', 'casque-bluetooth-anc-yesido', 'Casque Bluetooth Yesido à réduction de bruit active.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Yesido', 25000, null, 5, 'neuf', null, null, false, false, false, null, false, '#ffffff', array['/photos/casque-anc-yesido-640.webp']::text[], '{}'::jsonb, array['Réduction de bruit active (ANC)', 'Bluetooth']::text[], '[]'::jsonb, now() + interval '18 milliseconds'
+select 'Casque Bluetooth ANC Yesido', 'casque-bluetooth-anc-yesido', 'Casque Bluetooth Yesido à réduction de bruit active.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Yesido', 25000, null, 5, 'neuf', null, null, false, false, false, null, false, '#ffffff', array['/photos/casque-anc-yesido-640.webp']::text[], '{}'::jsonb, array['Réduction de bruit active (ANC)', 'Bluetooth', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '18 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Casque ANC EP07', 'casque-anc-ep07', 'Casque à réduction de bruit active : coupez-vous du bruit et profitez de votre musique.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 20000, null, 10, 'neuf', null, null, false, false, false, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{}'::jsonb, array['Réduction de bruit 35 dB', 'Bluetooth 5.3', 'Jusqu''à 60 h d''autonomie']::text[], '[["Connexion","Bluetooth 5.3"],["Réduction de bruit","Active (ANC), jusqu''à 35 dB"],["Autonomie sans ANC","50 à 60 h"],["Autonomie avec ANC","30 à 40 h"]]'::jsonb, now() + interval '19 milliseconds'
+select 'Casque ANC EP07', 'casque-anc-ep07', 'Casque à réduction de bruit active : coupez-vous du bruit et profitez de votre musique.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 20000, null, 10, 'neuf', null, null, false, false, false, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{}'::jsonb, array['Réduction de bruit 35 dB', 'Bluetooth 5.3', 'Jusqu''à 60 h d''autonomie', 'Garantie et retour : 24 h']::text[], '[["Connexion","Bluetooth 5.3"],["Réduction de bruit","Active (ANC), jusqu''à 35 dB"],["Autonomie sans ANC","50 à 60 h"],["Autonomie avec ANC","30 à 40 h"]]'::jsonb, now() + interval '19 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Montre connectée Yesido IO22', 'montre-connectee-yesido-io22', 'Une montre connectée légère et moderne : santé, sport et notifications au poignet, jusqu''à 5 jours sans recharge.', (select id from public.categories where slug = 'montres'), 'Yesido', 25000, null, 8, 'neuf', null, null, true, false, false, null, false, '#ffffff', array['/photos/montre-yesido-io22-600.webp']::text[], '{}'::jsonb, array['Deux bracelets', 'Jusqu''à 5 jours d''autonomie', 'Résistante à l''eau IP67']::text[], '[["Écran","Tactile HD, haute résolution, lisible même en plein soleil"],["Santé","Fréquence cardiaque, sommeil, pas et calories brûlées, entraînement multisports"],["Notifications","Appels, SMS et réseaux sociaux (WhatsApp, Facebook…)"],["Connexion","Bluetooth, compatible iOS et Android"],["Autonomie","Jusqu''à 5 jours d''utilisation, 30 jours en veille"],["Bracelet","Silicone ou métal, deux couleurs"],["Étanchéité","IP67"],["Autres","Contrôle de la musique, rappel de sédentarité, chronomètre et alarmes, localisation du téléphone"]]'::jsonb, now() + interval '20 milliseconds'
+select 'Montre connectée Yesido IO22', 'montre-connectee-yesido-io22', 'Une montre connectée légère et moderne : santé, sport et notifications au poignet, jusqu''à 5 jours sans recharge.', (select id from public.categories where slug = 'montres'), 'Yesido', 25000, null, 8, 'neuf', null, null, true, false, false, null, false, '#ffffff', array['/photos/montre-yesido-io22-600.webp']::text[], '{}'::jsonb, array['Deux bracelets', 'Jusqu''à 5 jours d''autonomie', 'Résistante à l''eau IP67', 'Garantie et retour : 24 h']::text[], '[["Écran","Tactile HD, haute résolution, lisible même en plein soleil"],["Santé","Fréquence cardiaque, sommeil, pas et calories brûlées, entraînement multisports"],["Notifications","Appels, SMS et réseaux sociaux (WhatsApp, Facebook…)"],["Connexion","Bluetooth, compatible iOS et Android"],["Autonomie","Jusqu''à 5 jours d''utilisation, 30 jours en veille"],["Bracelet","Silicone ou métal, deux couleurs"],["Étanchéité","IP67"],["Autres","Contrôle de la musique, rappel de sédentarité, chronomètre et alarmes, localisation du téléphone"]]'::jsonb, now() + interval '20 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Chargeur 45 W pour iPhone', 'chargeur-45w-iphone', 'Chargeur 45 W pour iPhone, blanc.', (select id from public.categories where slug = 'accessoires'), '', 5000, null, 12, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['45 W', 'Pour iPhone', 'Blanc']::text[], '[]'::jsonb, now() + interval '21 milliseconds'
+select 'Chargeur 45 W pour iPhone', 'chargeur-45w-iphone', 'Chargeur 45 W pour iPhone, blanc.', (select id from public.categories where slug = 'accessoires'), '', 5000, null, 12, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"colors":[{"name":"Blanc","hex":"#f2f2f0"}]}'::jsonb, array['45 W', 'Pour iPhone', 'Blanc', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '21 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Chargeur original Type-C', 'chargeur-original-type-c', 'Chargeur original Type-C, noir.', (select id from public.categories where slug = 'accessoires'), '', 3000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Type-C', 'Noir']::text[], '[]'::jsonb, now() + interval '22 milliseconds'
+select 'Chargeur original Type-C', 'chargeur-original-type-c', 'Chargeur original Type-C, noir.', (select id from public.categories where slug = 'accessoires'), '', 3000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Type-C', 'Noir', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '22 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Station de charge sans fil 3 en 1', 'station-charge-sans-fil-3-en-1', 'Rechargez plusieurs appareils au même endroit, montre comprise, sur une seule station. Vérifiez avec nous la compatibilité avec vos appareils.', (select id from public.categories where slug = 'accessoires'), '', 17500, null, 3, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/station-charge-3en1-627.webp']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['Charge sans fil', 'Support de montre', '3 en 1']::text[], '[]'::jsonb, now() + interval '23 milliseconds'
+select 'Station de charge sans fil 3 en 1', 'station-charge-sans-fil-3-en-1', 'Rechargez plusieurs appareils au même endroit, montre comprise, sur une seule station. Vérifiez avec nous la compatibilité avec vos appareils.', (select id from public.categories where slug = 'accessoires'), '', 17500, null, 3, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/station-charge-3en1-627.webp']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['Charge sans fil', 'Support de montre', '3 en 1', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '23 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Mini batterie porte-clés', 'mini-batterie-porte-cles', 'Une batterie d''appoint qui tient sur votre trousseau de clés, pour Android comme pour iPhone.', (select id from public.categories where slug = 'accessoires'), '', 3500, null, 2, 'neuf', null, null, false, false, true, null, false, '#d9ebf5', array['/photos/batterie-porte-cles-640.webp']::text[], '{}'::jsonb, array['USB-C + Lightning', 'Format porte-clés', 'Couleur selon arrivage']::text[], '[["Connecteurs","USB-C et Lightning intégrés"]]'::jsonb, now() + interval '24 milliseconds'
+select 'Mini batterie porte-clés', 'mini-batterie-porte-cles', 'Une batterie d''appoint qui tient sur votre trousseau de clés, pour Android comme pour iPhone.', (select id from public.categories where slug = 'accessoires'), '', 3500, null, 2, 'neuf', null, null, false, false, true, null, false, '#d9ebf5', array['/photos/batterie-porte-cles-640.webp']::text[], '{}'::jsonb, array['USB-C + Lightning', 'Format porte-clés', 'Couleur selon arrivage', 'Garantie et retour : 24 h']::text[], '[["Connecteurs","USB-C et Lightning intégrés"]]'::jsonb, now() + interval '24 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Chargeurs Hepu, Hoyando et Super', 'chargeurs-hepu-hoyando-super', 'Chargeurs Hepu, Hoyando et Super. Prix selon le modèle : demandez-nous celui qui convient à votre téléphone.', (select id from public.categories where slug = 'accessoires'), '', 500, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 500 FCFA selon le modèle', 'Hepu, Hoyando ou Super']::text[], '[]'::jsonb, now() + interval '25 milliseconds'
+select 'Chargeurs Hepu, Hoyando et Super', 'chargeurs-hepu-hoyando-super', 'Chargeurs Hepu, Hoyando et Super. Prix selon le modèle : demandez-nous celui qui convient à votre téléphone.', (select id from public.categories where slug = 'accessoires'), '', 500, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 500 FCFA selon le modèle', 'Hepu, Hoyando ou Super', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '25 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Câble 3 têtes', 'cable-3-tetes', 'Câble de charge à trois têtes. Prix selon le modèle.', (select id from public.categories where slug = 'accessoires'), '', 500, null, 50, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle']::text[], '[]'::jsonb, now() + interval '26 milliseconds'
+select 'Câble 3 têtes', 'cable-3-tetes', 'Câble de charge à trois têtes. Prix selon le modèle.', (select id from public.categories where slug = 'accessoires'), '', 500, null, 50, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '26 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Batteries externes Tecno, Itel et Samsung', 'batteries-externes', 'Batteries externes Tecno, Itel et Samsung. Prix selon le modèle : demandez-nous celles qui sont disponibles.', (select id from public.categories where slug = 'accessoires'), '', 1000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 1 000 FCFA à 5 000 FCFA selon le modèle', 'Tecno, Itel ou Samsung']::text[], '[]'::jsonb, now() + interval '27 milliseconds'
+select 'Batteries externes Tecno, Itel et Samsung', 'batteries-externes', 'Batteries externes Tecno, Itel et Samsung. Prix selon le modèle : demandez-nous celles qui sont disponibles.', (select id from public.categories where slug = 'accessoires'), '', 1000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/accessoires.svg']::text[], '{"price_from":true}'::jsonb, array['De 1 000 FCFA à 5 000 FCFA selon le modèle', 'Tecno, Itel ou Samsung', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '27 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Coques Samsung Galaxy', 'coques-samsung', 'Coques pour Samsung Galaxy A17, A16, A15, A05 et A06. Choisissez le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 1000, null, 30, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"storage":[{"label":"Galaxy A17","price":1000},{"label":"Galaxy A16","price":1000},{"label":"Galaxy A15","price":1000},{"label":"Galaxy A05","price":1000},{"label":"Galaxy A06","price":1000}],"option_label":"Modèle compatible"}'::jsonb, array['Galaxy A17, A16, A15, A05 et A06', 'Couleur selon arrivage']::text[], '[]'::jsonb, now() + interval '28 milliseconds'
+select 'Coques Samsung Galaxy', 'coques-samsung', 'Coques pour Samsung Galaxy A17, A16, A15, A05 et A06. Choisissez le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 1000, null, 30, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"storage":[{"label":"Galaxy A17","price":1000},{"label":"Galaxy A16","price":1000},{"label":"Galaxy A15","price":1000},{"label":"Galaxy A05","price":1000},{"label":"Galaxy A06","price":1000}],"option_label":"Modèle compatible"}'::jsonb, array['Galaxy A17, A16, A15, A05 et A06', 'Couleur selon arrivage', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '28 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Coques Tecno', 'coques-tecno', 'Coques pour Tecno Pop 20, Pop 10, Pop 9, Pop 7 et BG6. Choisissez le modèle de votre téléphone et la couleur.', (select id from public.categories where slug = 'protections'), '', 1000, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"},{"name":"Orange","hex":"#e8772e"},{"name":"Bleu","hex":"#1f5fbf"}],"storage":[{"label":"Pop 20","price":1000},{"label":"Pop 10","price":1000},{"label":"Pop 9","price":1000},{"label":"Pop 7","price":1000},{"label":"BG6","price":1000}],"option_label":"Modèle compatible"}'::jsonb, array['Pop 20, Pop 10, Pop 9, Pop 7 et BG6', 'Noir, gris, orange ou bleu']::text[], '[]'::jsonb, now() + interval '29 milliseconds'
+select 'Coques Tecno', 'coques-tecno', 'Coques pour Tecno Pop 20, Pop 10, Pop 9, Pop 7 et BG6. Choisissez le modèle de votre téléphone et la couleur.', (select id from public.categories where slug = 'protections'), '', 1000, null, 70, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"},{"name":"Gris","hex":"#8e8e93"},{"name":"Orange","hex":"#e8772e"},{"name":"Bleu","hex":"#1f5fbf"}],"storage":[{"label":"Pop 20","price":1000},{"label":"Pop 10","price":1000},{"label":"Pop 9","price":1000},{"label":"Pop 7","price":1000},{"label":"BG6","price":1000}],"option_label":"Modèle compatible"}'::jsonb, array['Pop 20, Pop 10, Pop 9, Pop 7 et BG6', 'Noir, gris, orange ou bleu', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '29 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 500, null, 200, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Toutes marques']::text[], '[]'::jsonb, now() + interval '30 milliseconds'
+select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 500, null, 200, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Toutes marques', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '30 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Loupe d''écran', 'loupe-ecran', 'Loupe d''écran pour smartphone : l''image de votre téléphone en plus grand, pour vos vidéos.', (select id from public.categories where slug = 'gadgets'), '', 7000, null, 10, 'neuf', null, null, false, false, false, null, false, null, array['/photos/provisoire/gadgets.svg']::text[], '{}'::jsonb, '{}'::text[], '[]'::jsonb, now() + interval '31 milliseconds'
+select 'Loupe d''écran', 'loupe-ecran', 'Loupe d''écran pour smartphone : l''image de votre téléphone en plus grand, pour vos vidéos.', (select id from public.categories where slug = 'gadgets'), '', 7000, null, 10, 'neuf', null, null, false, false, false, null, false, null, array['/photos/provisoire/gadgets.svg']::text[], '{}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '31 milliseconds'
 on conflict (slug) do nothing;
 
 commit;

@@ -20,10 +20,14 @@ const db = new PGlite();
 // Les séries historiques passent des dizaines de commandes avec le même compte :
 // la limite de la migration 26 est coupée pour elles, puis testée à part (fin du fichier).
 let rateGuard = false;
+// Même chose pour le refus du paiement à la livraison en région (migration 36) : les séries
+// historiques paient à la livraison vers Kayes ; il est testé à part (série migration 36).
+let codRegionGuard = false;
 const load = async () => {
   await db.exec(migrationsSql);
   await db.exec(historique);
   if (!rateGuard) await db.exec("alter table public.orders disable trigger orders_rate_guard");
+  if (!codRegionGuard) await db.exec("alter table public.orders disable trigger orders_cod_region_guard");
 };
 
 await db.exec(supabaseMock);
@@ -1653,16 +1657,17 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   let store = await setting("store");
   assert.deepEqual(store.legal, { form: "Entreprise individuelle", rccm: "MA.kti.2025.A421", nif: "025054653L" });
   assert.deepEqual(store.address, { street: "Marché de N'Tabacoro", district: "N'Tabacoro", city: "Bamako" });
-  assert.deepEqual(store.hours, [{ days: "Tous les jours", time: "Toujours ouvert" }]);
+  // Horaires de la migration 34, complétés par la migration 36 (dimanche)
+  assert.deepEqual(store.hours, [{ days: "Lundi – Samedi", time: "Toujours ouvert" }, { days: "Dimanche", time: "9 h – 20 h" }]);
   // Non fournis ou non confirmés par le client : inchangés
   assert.equal(store.whatsapp, "22363515582", "WhatsApp inchangé");
   assert.deepEqual(store.phones, ["+223 63 51 55 82", "+223 74 05 86 18"], "téléphones inchangés");
   let payment = await setting("payment");
-  assert.match(cod(payment).instructions, /À Bamako seulement : pour une livraison en région/);
+  assert.match(cod(payment).instructions, /À Bamako seulement : en région, paiement par Orange Money/);
   assert.equal(payment.methods[0].id, "cod", "ordre des modes de paiement gardé");
   assert.equal(payment.methods.filter((m) => m.enabled).length, 1, "aucun mode de paiement activé en plus");
-  assert.equal((await setting("delivery")).free_from, 100000, "seuil de livraison offerte inchangé");
-  console.log("mentions légales, adresse, horaires et texte du paiement à la livraison posés ; WhatsApp, téléphones, paiements et livraison inchangés : OK");
+  // Seuil de livraison offerte : retiré par la migration 36, puis remis par le catalogue historique
+  console.log("mentions légales, adresse, horaires et texte du paiement à la livraison posés ; WhatsApp, téléphones et paiements inchangés : OK");
 
   // Saisies du commerçant dans l'admin : jamais écrasées en rejouant
   await db.query(
@@ -1721,4 +1726,89 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   assert.equal((await ban(C)).vide, true);
   console.log("suspension : fin du ban dans 100 ans (lisible par Supabase Auth), anciens 'infinity' convertis et toujours refusés, droits inchangés, réactivation : OK");
   console.log("TESTS SUSPENSION LISIBLE : OK");
+}
+
+// =============================================================================
+// Migration 36 et import version 2 : réponses de suivi du client
+// =============================================================================
+{
+  const importSql = readFileSync(new URL("../import-fiche-client.sql", import.meta.url), "utf8");
+  const d = new PGlite();
+  await d.exec(supabaseMock);
+  await d.exec(sql);
+  const one = async (q, params = []) => (await d.query(q, params)).rows[0];
+  const n = async (q) => Number((await d.query(q)).rows[0].n);
+  const setting = async (key) => (await one("select value from public.settings where key = $1", [key])).value;
+
+  // Livraison jamais offerte, aucun montant
+  assert.equal(await n("select count(*) as n from public.delivery_zones where fee <> 0"), 0, "frais d'exemple à 0");
+  assert.equal((await setting("delivery")).free_from, null, "plus de seuil de livraison offerte");
+  assert.equal(await n("select count(*) as n from public.products where free_delivery"), 0, "aucun produit à livraison offerte");
+  // Boutique
+  const store = await setting("store");
+  assert.deepEqual(store.hours, [{ days: "Lundi – Samedi", time: "Toujours ouvert" }, { days: "Dimanche", time: "9 h – 20 h" }]);
+  assert.deepEqual([store.social.facebook, store.social.tiktok], ["", "https://www.tiktok.com/@mobile__empire"]);
+  assert.deepEqual([store.map_url, store.map_position], ["https://maps.apple/p/DQN2v3ADe0Yw55", "12.558590, -7.854281"]);
+  assert.equal(store.whatsapp, "22363515582", "WhatsApp : 63 51 55 82");
+  const methods = (await setting("payment")).methods;
+  assert.equal(methods.filter((m) => /00 00 00/.test(m.account)).length, 0, "plus aucun numéro d'exemple");
+  assert.match(methods.find((m) => m.id === "orange_money").instructions, /après le dépôt du colis/);
+  assert.equal(methods.filter((m) => m.enabled).map((m) => m.id).join(), "cod", "aucun mode activé en plus");
+  console.log("livraison sans montant ni gratuité, horaires du dimanche, sans Facebook, itinéraire Apple Plans, plus de numéro d'exemple : OK");
+
+  // Paiement à la livraison refusé en région (réponse claire), accepté à Bamako et au retrait
+  const U = "00000000-0000-0000-0000-0000000036c1";
+  await d.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'region36@test', now())", [U]);
+  await d.exec(`select set_config('test.uid', '${U}', false)`);
+  const pid = (await one("select id from public.products where slug = 'casque-p47'")).id;
+  const order = (zone, delivery = "home") =>
+    d.query("select * from public.place_order($1::jsonb, $2::jsonb, $3, 'cod')", [
+      JSON.stringify({ name: "Client Région", phone: "66115566", zone_id: zone, city: "Kayes", address: "Rue 7" }),
+      JSON.stringify([{ product_id: pid, qty: 1, color: "Noir" }]),
+      delivery,
+    ]);
+  const stock = async () => (await one("select stock from public.products where id = $1", [pid])).stock;
+  const before = await stock();
+  await assert.rejects(order("kayes"), /cod_not_in_region/);
+  await assert.rejects(order("mopti"), /cod_not_in_region/);
+  assert.equal(await stock(), before, "stock intact");
+  const ok = (await order("bamako-commune-4")).rows[0];
+  assert.equal(Number((await one("select delivery_fee from public.orders where id = $1", [ok.order_id])).delivery_fee), 0, "aucun frais facturé");
+  assert.ok((await order("kayes", "pickup")).rows[0].order_id, "retrait au magasin : paiement sur place accepté");
+  await assert.rejects(d.query("select public.orders_cod_region_guard()"), /trigger functions/);
+  console.log("paiement à la livraison : refusé en région (stock intact), accepté à Bamako sans frais et au retrait : OK");
+
+  // Saisies du commerçant jamais écrasées en rejouant
+  await d.query("update public.delivery_zones set fee = 2500 where id = 'bamako-commune-1'");
+  await d.query(`update public.settings set value = value || '{"map_url": "https://maps.app.goo.gl/abc", "hours": [{"days": "Tous les jours", "time": "8 h – 22 h"}]}'::jsonb where key = 'store'`);
+  await d.query("update public.settings set value = jsonb_set(value, '{free_from}', '50000') where key = 'delivery'");
+  await d.exec(sql);
+  assert.equal(Number((await one("select fee from public.delivery_zones where id = 'bamako-commune-1'")).fee), 2500);
+  assert.equal((await setting("store")).map_url, "https://maps.app.goo.gl/abc");
+  assert.equal((await setting("store")).hours[0].time, "8 h – 22 h");
+  assert.equal((await setting("delivery")).free_from, 50000);
+  console.log("migration 36 rejouable sans écraser les saisies de l'admin : OK");
+
+  // Import : une base importée en version 1 reçoit les ajouts de la version 2, sans toucher au stock
+  const b = new PGlite();
+  await b.exec(supabaseMock);
+  await b.exec(migrationsSql);
+  await b.exec(historique);
+  await b.exec(importSql);
+  const marker = async () => (await b.query("select value from public.settings where key = 'import_fiche_client'")).rows[0].value;
+  assert.equal((await marker()).version, 2);
+  const hl = async (slug) => (await b.query("select highlights, stock from public.products where slug = $1", [slug])).rows[0];
+  assert.ok((await hl("casque-p47")).highlights.includes("Garantie et retour : 24 h"), "accessoire : garantie 24 h");
+  assert.ok(!(await hl("samsung-galaxy-a17")).highlights.includes("Garantie et retour : 24 h"), "smartphone neuf : non");
+  // Simule une base importée avant la version 2
+  await b.query("update public.settings set value = value - 'version' where key = 'import_fiche_client'");
+  await b.query("update public.products set highlights = array_remove(highlights, 'Garantie et retour : 24 h'), stock = 1 where slug = 'casque-p47'");
+  await b.exec(importSql);
+  const p47 = await hl("casque-p47");
+  assert.deepEqual([p47.highlights.filter((h) => h === "Garantie et retour : 24 h").length, p47.stock], [1, 1], "ajout ciblé, stock vendu gardé");
+  assert.equal((await marker()).version, 2);
+  await b.exec(importSql);
+  assert.equal((await hl("casque-p47")).highlights.filter((h) => h === "Garantie et retour : 24 h").length, 1, "pas de doublon");
+  console.log("import : version 1 → 2 par ajouts ciblés (stock gardé), rejouable sans doublon : OK");
+  console.log("TESTS SUIVI DU CLIENT : OK");
 }

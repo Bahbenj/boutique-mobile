@@ -352,9 +352,8 @@ const productInputs: ProductInput[] = [
     images: [img("ecouteurs-casques", "Casque Bluetooth Super Bass")], // TODO client : photo du produit seul (l'affiche n'est pas publiable)
     colors: [NOIR, ORANGE],
     stock: 10,
-    // Pastille et livraison offerte : affiche « Super promo ». TODO client : à confirmer
+    // Pastille : affiche « Super promo ». TODO client : à confirmer. Livraison jamais offerte (réponse du client)
     tag: "Promo",
-    freeDelivery: true,
     highlights: ["Bluetooth", "Super Bass", "Noir ou orange"],
     specs: [],
     description: "Casque Bluetooth aux basses renforcées, en noir ou en orange.",
@@ -669,7 +668,15 @@ const productInputs: ProductInput[] = [
   },
 ];
 
-export const products: Product[] = productInputs.map(withDefaults);
+/** Rayons d'accessoires (fiche du client : « casques, chargeurs, montres »). */
+const ACCESSORY_CATEGORIES = new Set(["ecouteurs-casques", "montres", "accessoires", "protections", "gadgets"]);
+/** Accessoires et téléphones d'occasion : garantie et retour 24 h (réponse du client, 30/11/2026). */
+export const ACCESSORY_WARRANTY = "Garantie et retour : 24 h";
+export const isAccessory = (p: Pick<Product, "category">) => ACCESSORY_CATEGORIES.has(p.category);
+
+export const products: Product[] = productInputs.map(withDefaults).map((p) =>
+  (isAccessory(p) || p.condition === "occasion") && !p.highlights.includes(ACCESSORY_WARRANTY) ? { ...p, highlights: [...p.highlights, ACCESSORY_WARRANTY] } : p,
+);
 
 /**
  * Anciens produits d'exemple remplacés par la fiche du client : supprimés de la

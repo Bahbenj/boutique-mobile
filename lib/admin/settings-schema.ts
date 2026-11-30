@@ -135,7 +135,10 @@ export const storeSchema = z.object({
   street: z.string().trim().max(120, "120 caractères maximum."),
   district: z.string().trim().min(2, "Indiquez le quartier.").max(80),
   city: z.string().trim().min(2, "Indiquez la ville.").max(80),
-  map_url: optionalUrl(/(^|\.)(google\.[a-z.]+|goo\.gl|maps\.app\.goo\.gl)$/i, "Collez le lien « Partager » de Google Maps (https://maps.app.goo.gl/…)."),
+  map_url: optionalUrl(
+    /(^|\.)(google\.[a-z.]+|goo\.gl|maps\.app\.goo\.gl|maps\.apple|maps\.apple\.com)$/i,
+    "Collez le lien « Partager » de Google Maps (https://maps.app.goo.gl/…) ou d'Apple Plans (https://maps.apple/…).",
+  ),
   map_position: z
     .string()
     .trim()

@@ -55,3 +55,17 @@ on conflict (slug) do nothing;
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs)
 select 'Loupe d''écran', 'loupe-ecran', 'Loupe d''écran pour smartphone : l''image de votre téléphone en plus grand, pour vos vidéos.', (select id from public.categories where slug = 'gadgets'), '', 7000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/gadgets.svg']::text[], '{}'::jsonb, '{}'::text[], '[]'::jsonb
 on conflict (slug) do nothing;
+
+-- Conditions de livraison historiques (avant la migration 36 : frais par zone, livraison
+-- offerte dès 100 000 FCFA et avec le casque Super Bass), sur lesquelles reposent les
+-- montants des séries historiques. Rejoué après les migrations à chaque chargement.
+update public.delivery_zones z set fee = d.fee
+  from (values
+    ('bamako-commune-1', 1500), ('bamako-commune-2', 1500), ('bamako-commune-3', 1500), ('bamako-commune-4', 1500),
+    ('bamako-commune-5', 2000), ('bamako-commune-6', 2000), ('kayes', 5000), ('koulikoro', 3000), ('sikasso', 4000),
+    ('segou', 4000), ('mopti', 5000), ('tombouctou', 7500), ('gao', 7500), ('kidal', 10000), ('menaka', 10000),
+    ('taoudenit', 10000)
+  ) as d(id, fee)
+  where z.id = d.id;
+update public.settings set value = jsonb_set(value, '{free_from}', '100000'::jsonb) where key = 'delivery';
+update public.products set free_delivery = true where slug = 'casque-bluetooth-super-bass';

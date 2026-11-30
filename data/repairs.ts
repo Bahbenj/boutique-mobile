@@ -37,15 +37,12 @@ export const repairPriceLabel = (p: Pick<RepairPrice, "min" | "max">) =>
 /** Marques et appareils réparés (fiche du client). */
 export const repairBrands = ["Tecno", "Samsung", "Itel", "iPhone", "Redmi", "Xiaomi", "Tablettes", "Téléphones à touches"];
 
-/**
- * Diagnostic : 2 000 FCFA selon la fiche. TODO client : préciser s'il est
- * déduit du prix de la réparation (ne rien promettre d'ici là).
- */
+/** Diagnostic : 2 000 FCFA, payant même sans réparation (réponse du client, 30/11/2026). */
 export const repairDiagnosticPrice = 2_000;
 
 /** Autres réponses de la fiche du client. */
 export const repairFacts = [
   "Pièces d'origine et pièces compatibles",
   "Réparation sur place, possible le jour même",
-  `Diagnostic : ${formatPrice(repairDiagnosticPrice)}`,
+  `Diagnostic : ${formatPrice(repairDiagnosticPrice)}, payant même sans réparation`,
 ];

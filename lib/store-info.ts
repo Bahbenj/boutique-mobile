@@ -38,8 +38,8 @@ export const fallbackStoreInfo = (): StoreInfo => ({
   address: { street: siteConfig.address.street, district: siteConfig.address.district, city: siteConfig.address.city },
   hours: siteConfig.hours.map((h) => ({ ...h })),
   social: { facebook: siteConfig.social.facebook, tiktok: siteConfig.social.tiktok, instagram: "" },
-  mapUrl: "",
-  mapPosition: "",
+  mapUrl: siteConfig.mapUrl,
+  mapPosition: siteConfig.mapPosition,
   legal: { ...siteConfig.legal },
 });
 
@@ -73,8 +73,8 @@ export function mergeStoreInfo(raw: unknown): StoreInfo {
       tiktok: "tiktok" in social ? str(social.tiktok) : base.social.tiktok,
       instagram: str(social.instagram),
     },
-    mapUrl: str(v.map_url),
-    mapPosition: parseLatLng(str(v.map_position)) ? str(v.map_position) : "",
+    mapUrl: str(v.map_url) || base.mapUrl,
+    mapPosition: parseLatLng(str(v.map_position)) ? str(v.map_position) : base.mapPosition,
     // Champ vide : valeur de config/site.ts (fiche du client)
     legal: { form: str(legal.form) || base.legal.form, rccm: str(legal.rccm) || base.legal.rccm, nif: str(legal.nif) || base.legal.nif },
   };

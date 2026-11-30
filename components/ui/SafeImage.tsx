@@ -11,12 +11,13 @@ export const IMAGE_FALLBACK = "/photos/provisoire/produit.svg";
  * retiré du stockage, lien erroné saisi dans l'admin) est remplacée par le visuel
  * neutre. Le style de recadrage reste celui demandé par la page.
  */
-export function SafeImage({ src, fallback = IMAGE_FALLBACK, ...props }: ImageProps & { fallback?: string }) {
+export function SafeImage({ src, alt, fallback = IMAGE_FALLBACK, ...props }: ImageProps & { fallback?: string }) {
   const [failed, setFailed] = useState<ImageProps["src"] | null>(null);
   const broken = failed === src;
   return (
     <Image
       {...props}
+      alt={alt}
       src={broken ? fallback : src}
       onError={(e) => {
         if (!broken) setFailed(src);

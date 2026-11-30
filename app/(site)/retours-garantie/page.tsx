@@ -27,10 +27,12 @@ export default async function ReturnsPage() {
       updated="novembre 2026"
     >
       <section>
-        <h2>1. Échange ou retour sous 7 jours</h2>
+        <h2>1. Échange ou retour</h2>
         <p>
-          Vous disposez de <strong>7 jours</strong> après la réception pour demander un échange ou un retour, si le produit est dans
-          son état d&apos;origine : non utilisé, complet (boîte, accessoires, notices) et non endommagé.
+          <strong>Accessoires et téléphones d&apos;occasion</strong> : vous disposez de <strong>24 heures</strong> après la réception
+          pour demander un échange ou un retour, si le produit est dans son état d&apos;origine : non utilisé, complet (boîte,
+          accessoires, notices) et non endommagé. Pour un smartphone neuf, contactez-nous : nous vous indiquons les conditions
+          d&apos;échange.
         </p>
         <ul>
           <li>Contactez-nous d&apos;abord sur WhatsApp ou par téléphone avec votre numéro de commande.</li>
@@ -55,7 +57,8 @@ export default async function ReturnsPage() {
         <h2>3. Garantie</h2>
         <p>
           La durée de garantie dépend du produit et figure sur sa fiche : par exemple <strong>1 mois</strong> ou{" "}
-          <strong>3 mois</strong> selon le smartphone. Certains produits sont vendus <strong>sans garantie</strong>, ce qui est
+          <strong>3 mois</strong> selon le smartphone, <strong>24 heures</strong> pour les accessoires et les téléphones
+          d&apos;occasion. Certains produits sont vendus <strong>sans garantie</strong>, ce qui est
           aussi indiqué sur leur fiche. La garantie court à compter de l&apos;achat et couvre les défauts de fabrication.
         </p>
         <p>La garantie ne couvre pas :</p>

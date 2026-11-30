@@ -20,10 +20,10 @@ import { QtyStepper } from "./QtyStepper";
 
 /**
  * Tiroir panier latéral (pleine hauteur, pleine largeur sur mobile).
- * `freeFrom` : seuil de livraison offerte réglé dans l'admin (null = jamais) ;
+ * Livraison jamais offerte : son prix (selon le quartier) est confirmé sur WhatsApp.
  * `onlyCod` : seul le paiement à la livraison est proposé.
  */
-export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: number | null; onlyCod: boolean; closed?: Maintenance | null }) {
+export function CartDrawer({ onlyCod, closed = null }: { onlyCod: boolean; closed?: Maintenance | null }) {
   const open = useUI((s) => s.cartOpen);
   const close = useUI((s) => s.closeCart);
   const toast = useUI((s) => s.toast);
@@ -37,10 +37,7 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
 
   const count = cartCount(items);
   const subtotal = cartSubtotal(items);
-  const offered = items.some((i) => i.freeDelivery);
   const discount = codeDiscount(subtotal, promo);
-  // Même règle que place_order : le seuil porte sur le montant après remise
-  const left = freeFrom == null || offered ? 0 : Math.max(0, freeFrom - (subtotal - discount));
 
   return createPortal(
     <AnimatePresence>
@@ -120,21 +117,11 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
               </div>
             ) : (
               <>
-                {/* Progression vers la livraison offerte (masquée si jamais offerte) */}
-                {(freeFrom != null || offered) && (
-                  <div className="mx-5 rounded-2xl bg-surface p-3.5 shadow-soft">
-                    <p className="flex items-center gap-2 text-sm font-semibold">
-                      <IconTruck size={18} className="shrink-0 text-muted" />
-                      {left > 0 ? t.cart.freeDeliveryLeft(formatPrice(left)) : t.cart.freeDeliveryReached}
-                    </p>
-                    <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-raised">
-                      <div
-                        className="h-full origin-left rounded-full bg-accent transition-transform duration-500 ease-out-expo rtl:origin-right"
-                        style={{ transform: `scaleX(${!offered && freeFrom ? Math.min(1, (subtotal - discount) / freeFrom) : 1})` }}
-                      />
-                    </div>
-                  </div>
-                )}
+                {/* Livraison : jamais offerte, prix confirmé sur WhatsApp */}
+                <p className="mx-5 flex items-start gap-2 rounded-2xl bg-surface p-3.5 text-sm shadow-soft">
+                  <IconTruck size={18} className="mt-0.5 shrink-0 text-muted" />
+                  {t.cart.deliveryNote}
+                </p>
 
                 <ul className="mt-2 flex-1 divide-y divide-line overflow-y-auto overscroll-contain px-5">
                   {items.map((item) => (
@@ -184,6 +171,7 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
                     <span className="text-2xl font-extrabold tracking-tight tabular-nums">{formatPrice(subtotal - discount)}</span>
                   </p>
                   <p className="mt-1 text-sm text-muted">{onlyCod ? t.cart.codNote : t.cart.payNote}</p>
+                  <p className="mt-1 text-sm text-muted">{t.cart.warrantyNote}</p>
                   {closed ? (
                     // Mode maintenance : panier gardé, commande impossible pour le moment
                     <p role="status" className="mt-4 rounded-2xl bg-accent-soft p-3 text-sm ring-1 ring-accent/30">

@@ -4,7 +4,6 @@
  * son README). Ne jamais charger d'image depuis Facebook.
  */
 import { siteConfig, type DeliveryZone, type PaymentMethod } from "@/config/site";
-import { formatPrice } from "@/lib/utils";
 
 export const unsplash = (id: string, w = 1600) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
@@ -121,7 +120,7 @@ export function buildOrderSteps(payments: Pick<PaymentMethod, "id">[]) {
       title: "Payez à la réception",
       // Fiche du client : pas de paiement à la livraison dans les régions
       text: isOnlyCod(payments)
-        ? "À Bamako, le livreur vous remet le colis : vous vérifiez, puis vous payez en espèces. En région, nous convenons du paiement sur WhatsApp."
+        ? "À Bamako, le livreur vous remet le colis : vous vérifiez, puis vous payez en espèces. En région : Orange Money après le dépôt du colis."
         : "À Bamako, le livreur vous remet le colis : vous vérifiez, puis vous payez en espèces. Ou réglez par Mobile Money.",
     },
   ];
@@ -152,19 +151,12 @@ export type ShopTerms = {
   pickup: { enabled: boolean };
 };
 
-const minFee = (zones: ShopTerms["zones"], group: DeliveryZone["group"]) => {
-  const fees = zones.filter((z) => z.group === group).map((z) => z.fee);
-  return fees.length ? Math.min(...fees) : null;
-};
-
-function deliveryAnswer({ zones, freeFrom, pickup }: ShopTerms) {
-  const bamako = minFee(zones, "bamako");
-  const region = minFee(zones, "region");
+// Fiche de suivi du client : livraison jamais gratuite, aucun montant affiché
+function deliveryAnswer({ zones, pickup }: ShopTerms) {
   return [
-    zones.length ? "Oui, dans tout le Mali, par nos propres livreurs. Les frais dépendent de la zone :" : "La livraison est momentanément suspendue.",
-    bamako != null ? `à Bamako, dès ${formatPrice(bamako)} selon la commune, livré en 24 h.` : "",
-    region != null ? `Dans les régions, dès ${formatPrice(region)}, en 2 à 7 jours selon la distance.` : "",
-    freeFrom != null && zones.length ? `La livraison est offerte dès ${formatPrice(freeFrom)} d'achat.` : "",
+    zones.length
+      ? "Oui, dans tout le Mali, par nos propres livreurs. Livraison payante, le prix dépend de votre quartier, confirmé avec vous sur WhatsApp avant l'envoi."
+      : "La livraison est momentanément suspendue.",
     pickup.enabled ? `Le retrait au magasin de ${siteConfig.address.district} est gratuit.` : "",
   ]
     .filter(Boolean)
@@ -178,8 +170,8 @@ export function buildFaqs(terms: ShopTerms): Faq[] {
       q: "Comment puis-je payer ?",
       // Fiche du client : paiement à la livraison accepté, sauf dans les régions
       a: isOnlyCod(terms.payments)
-        ? "Vous ne payez rien en ligne. À Bamako, vous payez en espèces à la livraison, après avoir vérifié le téléphone devant le livreur. Dans les régions, le paiement à la livraison n'est pas proposé : nous convenons du paiement avec vous sur WhatsApp."
-        : "Vous ne payez rien en ligne. Au choix : en espèces à la livraison à Bamako (vous vérifiez le téléphone devant le livreur, puis vous payez), ou par Mobile Money : nous vous envoyons les instructions par WhatsApp après confirmation. Dans les régions, le paiement à la livraison n'est pas proposé.",
+        ? "Vous ne payez rien en ligne. À Bamako, vous payez en espèces à la livraison, après avoir vérifié le téléphone devant le livreur. En région, pas de paiement à la livraison : vous payez par Orange Money après le dépôt du colis, et nous vous envoyons la photo du bordereau d'expédition."
+        : "Vous ne payez rien en ligne. Au choix : en espèces à la livraison à Bamako (vous vérifiez le téléphone devant le livreur, puis vous payez), ou par Mobile Money : nous vous envoyons les instructions par WhatsApp après confirmation. En région, pas de paiement à la livraison : vous payez par Orange Money après le dépôt du colis, et nous vous envoyons la photo du bordereau d'expédition.",
     },
     { q: "Livrez-vous partout au Mali ?", a: deliveryAnswer(terms) },
     {
@@ -191,8 +183,9 @@ export function buildFaqs(terms: ShopTerms): Faq[] {
       a: "Oui. Apportez-le en magasin : nous l'estimons sur place et le montant est déduit du prix de votre nouveau téléphone.",
     },
     {
+      // Fiche de suivi : 24 h pour les accessoires et l'occasion ; délai des smartphones neufs à confirmer (TODO client)
       q: "Puis-je échanger ou retourner un produit ?",
-      a: "Oui, sous 7 jours si le produit est dans son état d'origine, avec sa boîte et ses accessoires. Contactez-nous sur WhatsApp pour organiser l'échange.",
+      a: "Accessoires et téléphones d'occasion : garantie et retour sous 24 h, produit dans son état d'origine. Pour un smartphone neuf, sa garantie est indiquée sur sa fiche : contactez-nous sur WhatsApp pour un échange.",
     },
   ];
 }

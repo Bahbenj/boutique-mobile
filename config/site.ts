@@ -66,7 +66,7 @@ export const siteConfig = {
   // --- Contact ------------------------------------------------------------
   /** Indicatif du Mali ; les numéros locaux ont 8 chiffres. */
   phonePrefix: "223",
-  /** TODO client : confirmer que ce numéro est bien celui de WhatsApp (format international, sans « + » ni espaces). */
+  /** WhatsApp de la boutique, confirmé par le client le 30/11/2026 (format international, sans « + » ni espaces). */
   whatsapp: "22363515582",
   /** Numéro principal (appels, barre mobile). */
   phone: "+223 63 51 55 82",
@@ -82,12 +82,19 @@ export const siteConfig = {
     city: "Bamako",
     country: "ML",
   },
-  /** Fiche du client : « Toujours ouvert ». TODO client : à confirmer (dimanche et jours fériés compris ?). */
-  hours: [{ days: "Tous les jours", time: "Toujours ouvert" }],
+  /** Fiche du client : « Toujours ouvert » en semaine ; dimanche 9 h – 20 h (réponse du 30/11/2026). */
+  hours: [
+    { days: "Lundi – Samedi", time: "Toujours ouvert" },
+    { days: "Dimanche", time: "9 h – 20 h" },
+  ],
+  /** Itinéraire : lien Apple Maps partagé par le client, et sa position exacte (carte du site). */
+  mapUrl: "https://maps.apple/p/DQN2v3ADe0Yw55",
+  mapPosition: "12.558590, -7.854281",
   /** Mentions légales (CGV, pied de page), fiche du client du 30/11/2026. */
   legal: { form: "Entreprise individuelle", rccm: "MA.kti.2025.A421", nif: "025054653L" },
+  // Ni Facebook ni Instagram (réponse du client) : les icônes ne s'affichent pas
   social: {
-    facebook: "https://www.facebook.com/share/14yBZGGk9Mi/?mibextid=wwXIfr",
+    facebook: "",
     tiktok: "https://www.tiktok.com/@mobile__empire",
     tiktokHandle: "@mobile__empire",
   },
@@ -102,7 +109,7 @@ export const siteConfig = {
   // --- Livraison (FCFA) -------------------------------------------------------
   // Fiche du client : livraison par ses propres livreurs, retrait gratuit en boutique.
   delivery: {
-    freeFrom: 100_000, // TODO client : livraison offerte dès ce montant (null = jamais)
+    freeFrom: null, // Livraison jamais offerte (réponse du client) : prix selon le quartier, confirmé sur WhatsApp
     pickup: { label: "Retrait en magasin", delay: "Sous 2 h" },
   },
 } as const;
@@ -111,8 +118,8 @@ export type SiteConfig = typeof siteConfig;
 
 /**
  * Zones de livraison : District de Bamako (communes) puis régions.
- * Valeurs d'exemple, reprises par la migration Supabase et modifiables dans
- * l'admin (frais, délai, activation). TODO client : tarifs réels.
+ * Frais à 0 : le prix de la livraison dépend du quartier et se confirme sur
+ * WhatsApp (réponse du client, 30/11/2026) ; le site n'affiche aucun montant.
  * Kidal, Ménaka et Taoudénit sont désactivées par défaut (souvent non desservies).
  */
 export type DeliveryZone = {
@@ -125,22 +132,22 @@ export type DeliveryZone = {
 };
 
 export const deliveryZones: DeliveryZone[] = [
-  { id: "bamako-commune-1", name: "Bamako – Commune I", group: "bamako", fee: 1_500, delay: "24 h", active: true },
-  { id: "bamako-commune-2", name: "Bamako – Commune II", group: "bamako", fee: 1_500, delay: "24 h", active: true },
-  { id: "bamako-commune-3", name: "Bamako – Commune III", group: "bamako", fee: 1_500, delay: "24 h", active: true },
-  { id: "bamako-commune-4", name: "Bamako – Commune IV", group: "bamako", fee: 1_500, delay: "24 h", active: true },
-  { id: "bamako-commune-5", name: "Bamako – Commune V", group: "bamako", fee: 2_000, delay: "24 h", active: true },
-  { id: "bamako-commune-6", name: "Bamako – Commune VI", group: "bamako", fee: 2_000, delay: "24 h", active: true },
-  { id: "kayes", name: "Région de Kayes", group: "region", fee: 5_000, delay: "3 à 5 jours", active: true },
-  { id: "koulikoro", name: "Région de Koulikoro", group: "region", fee: 3_000, delay: "1 à 2 jours", active: true },
-  { id: "sikasso", name: "Région de Sikasso", group: "region", fee: 4_000, delay: "2 à 4 jours", active: true },
-  { id: "segou", name: "Région de Ségou", group: "region", fee: 4_000, delay: "2 à 4 jours", active: true },
-  { id: "mopti", name: "Région de Mopti", group: "region", fee: 5_000, delay: "3 à 5 jours", active: true },
-  { id: "tombouctou", name: "Région de Tombouctou", group: "region", fee: 7_500, delay: "5 à 7 jours", active: true },
-  { id: "gao", name: "Région de Gao", group: "region", fee: 7_500, delay: "5 à 7 jours", active: true },
-  { id: "kidal", name: "Région de Kidal", group: "region", fee: 10_000, delay: "Sur demande", active: false },
-  { id: "menaka", name: "Région de Ménaka", group: "region", fee: 10_000, delay: "Sur demande", active: false },
-  { id: "taoudenit", name: "Région de Taoudénit", group: "region", fee: 10_000, delay: "Sur demande", active: false },
+  { id: "bamako-commune-1", name: "Bamako – Commune I", group: "bamako", fee: 0, delay: "24 h", active: true },
+  { id: "bamako-commune-2", name: "Bamako – Commune II", group: "bamako", fee: 0, delay: "24 h", active: true },
+  { id: "bamako-commune-3", name: "Bamako – Commune III", group: "bamako", fee: 0, delay: "24 h", active: true },
+  { id: "bamako-commune-4", name: "Bamako – Commune IV", group: "bamako", fee: 0, delay: "24 h", active: true },
+  { id: "bamako-commune-5", name: "Bamako – Commune V", group: "bamako", fee: 0, delay: "24 h", active: true },
+  { id: "bamako-commune-6", name: "Bamako – Commune VI", group: "bamako", fee: 0, delay: "24 h", active: true },
+  { id: "kayes", name: "Région de Kayes", group: "region", fee: 0, delay: "3 à 5 jours", active: true },
+  { id: "koulikoro", name: "Région de Koulikoro", group: "region", fee: 0, delay: "1 à 2 jours", active: true },
+  { id: "sikasso", name: "Région de Sikasso", group: "region", fee: 0, delay: "2 à 4 jours", active: true },
+  { id: "segou", name: "Région de Ségou", group: "region", fee: 0, delay: "2 à 4 jours", active: true },
+  { id: "mopti", name: "Région de Mopti", group: "region", fee: 0, delay: "3 à 5 jours", active: true },
+  { id: "tombouctou", name: "Région de Tombouctou", group: "region", fee: 0, delay: "5 à 7 jours", active: true },
+  { id: "gao", name: "Région de Gao", group: "region", fee: 0, delay: "5 à 7 jours", active: true },
+  { id: "kidal", name: "Région de Kidal", group: "region", fee: 0, delay: "Sur demande", active: false },
+  { id: "menaka", name: "Région de Ménaka", group: "region", fee: 0, delay: "Sur demande", active: false },
+  { id: "taoudenit", name: "Région de Taoudénit", group: "region", fee: 0, delay: "Sur demande", active: false },
 ];
 
 /**
@@ -160,11 +167,11 @@ export type PaymentMethod = {
 };
 
 export const paymentMethods: PaymentMethod[] = [
-  { id: "cod", label: "Paiement à la livraison", account: "", instructions: "Vous payez en espèces au livreur, après avoir vérifié le colis. À Bamako seulement : pour une livraison en région, nous convenons du paiement avec vous sur WhatsApp.", enabled: true },
-  { id: "orange_money", label: "Orange Money", account: "+223 70 00 00 00", instructions: "Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.", enabled: false },
-  { id: "moov_money", label: "Moov Money", account: "+223 60 00 00 00", instructions: "Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.", enabled: false },
-  { id: "wave", label: "Wave", account: "+223 70 00 00 00", instructions: "Nous vous envoyons le lien ou le numéro Wave par WhatsApp après confirmation.", enabled: false },
-  { id: "sama_money", label: "Sama Money", account: "+223 70 00 00 00", instructions: "Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.", enabled: false },
+  { id: "cod", label: "Paiement à la livraison", account: "", instructions: "Vous payez en espèces au livreur, après avoir vérifié le colis. À Bamako seulement : en région, paiement par Orange Money après le dépôt du colis, avec la photo du bordereau d'expédition.", enabled: true },
+  { id: "orange_money", label: "Orange Money", account: "", instructions: "Régions hors Bamako : paiement par Orange Money après le dépôt du colis ; nous vous envoyons la photo du bordereau d'expédition et le numéro par WhatsApp.", enabled: false },
+  { id: "moov_money", label: "Moov Money", account: "", instructions: "Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.", enabled: false },
+  { id: "wave", label: "Wave", account: "", instructions: "Nous vous envoyons le lien ou le numéro Wave par WhatsApp après confirmation.", enabled: false },
+  { id: "sama_money", label: "Sama Money", account: "", instructions: "Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.", enabled: false },
   { id: "virement", label: "Virement bancaire", account: "", instructions: "Nous vous envoyons nos coordonnées bancaires par WhatsApp après confirmation.", enabled: false },
 ];
 
@@ -185,8 +192,8 @@ export function formatStoreAddress(a: { street: string; district: string; city: 
 
 export const storeAddress = formatStoreAddress(siteConfig.address);
 
-/** Lien Google Maps « itinéraire » vers le magasin. */
-export const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${siteConfig.address.district}, ${siteConfig.address.city}, Mali`)}`;
+/** Itinéraire vers le magasin : lien Apple Maps du client. */
+export const directionsUrl = siteConfig.mapUrl;
 
 /** « +223 63 51 55 82 » → « tel:+22363515582 » */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;

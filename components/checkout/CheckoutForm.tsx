@@ -138,7 +138,12 @@ export function CheckoutForm({
   const offered = items.some((i) => i.freeDelivery);
   const discount = codeDiscount(subtotal, promo);
   const fee = deliveryFee(mode, zone, subtotal - discount, freeFrom, offered);
-  const selectedPayment = payments.find((m) => m.id === payment);
+  // Régions : jamais de paiement à la livraison (la base le refuse aussi, cod_not_in_region)
+  const inRegion = mode === "home" && zone?.group === "region";
+  const usablePayments = inRegion ? payments.filter((m) => m.id !== "cod") : payments;
+  // Aucun autre mode actif (Orange Money sans numéro) : la commande se finit sur WhatsApp
+  const whatsappOnly = inRegion && usablePayments.length === 0;
+  const selectedPayment = usablePayments.find((m) => m.id === payment) ?? usablePayments[0];
   const zoneGroups = [
     { label: "District de Bamako", zones: zones.filter((z) => z.group === "bamako") },
     { label: "Régions", zones: zones.filter((z) => z.group === "region") },
@@ -163,6 +168,32 @@ export function CheckoutForm({
     setServerError(null);
     if (Object.keys(next).length || !phone) {
       formEl.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      return;
+    }
+
+    // Région sans mode de paiement en ligne : récapitulatif WhatsApp, rien d'enregistré
+    if (whatsappOnly) {
+      const message = orderWhatsappMessage({
+        lines: items.map((i) => ({ name: i.name, variant: i.variant, qty: i.qty, price: i.price })),
+        customer: {
+          name: get("name"),
+          phone,
+          region: zone?.name ?? "",
+          city: get("city"),
+          address: get("address"),
+          note: get("note") || undefined,
+          instructions: get("instructions") || undefined,
+          position: geo.position,
+        },
+        delivery: `livraison en région, ${zone?.delay}`,
+        payment: "orange_money",
+        paymentNote: t.checkout.regionPayMethod,
+        subtotal,
+        discount,
+        promoCode: discount > 0 && promo ? promo.code : null,
+        fee: 0,
+      });
+      window.open(waLink(message), "_blank", "noopener,noreferrer");
       return;
     }
 
@@ -199,7 +230,7 @@ export function CheckoutForm({
         },
         items: items.map((i) => ({ product_id: i.productId, qty: i.qty, color: i.color, storage: i.storage })),
         delivery: mode,
-        payment,
+        payment: selectedPayment?.id ?? payment,
         website: get("website") || undefined,
         turnstile: get("cf-turnstile-response") || undefined,
         save_address: addressId === "new" && saveAddress,
@@ -244,7 +275,8 @@ export function CheckoutForm({
         position: mode === "home" ? geo.position : null,
       },
       delivery: mode === "pickup" ? pickup.label : `livraison, ${zone?.delay}`,
-      payment,
+      pickup: mode === "pickup",
+      payment: selectedPayment?.id ?? payment,
       subtotal: placed?.subtotal ?? subtotal,
       discount: placed ? placed.discount : 0,
       promoCode: placed?.promoCode,
@@ -337,7 +369,7 @@ export function CheckoutForm({
                 <input type="radio" name="mode" checked={mode === "home"} onChange={() => setMode("home")} className="size-5 accent-[var(--accent)]" />
                 <span className="flex-1">
                   <span className="block font-semibold">{t.checkout.homeDelivery}</span>
-                  <span className="block text-sm text-muted">{zone ? `${zone.delay} · ${fee ? formatPrice(fee) : t.checkout.free}` : t.checkout.chooseZone}</span>
+                  <span className="block text-sm text-muted">{zone ? `${zone.delay} · ${fee ? formatPrice(fee) : t.checkout.deliveryQuote}` : t.checkout.chooseZone}</span>
                 </span>
               </label>
             )}
@@ -348,7 +380,7 @@ export function CheckoutForm({
                   <span className="block font-semibold">{pickup.label}</span>
                   <span className="block text-sm text-muted">
                     {pickup.delay ? `${pickup.delay} · ` : ""}
-                    {t.checkout.free}
+                    {t.checkout.pickupFree}
                   </span>
                 </span>
               </label>
@@ -373,7 +405,7 @@ export function CheckoutForm({
                   <optgroup key={g.label} label={g.label}>
                     {g.zones.map((z) => (
                       <option key={z.id} value={z.id}>
-                        {z.name} · {formatPrice(z.fee)}
+                        {z.fee ? `${z.name} · ${formatPrice(z.fee)}` : z.name}
                       </option>
                     ))}
                   </optgroup>
@@ -437,22 +469,26 @@ export function CheckoutForm({
               )}
             </div>
           )}
-          {mode === "home" && offered && <p className="mt-3 text-sm font-semibold text-success">{t.checkout.offeredByProduct}</p>}
-          {mode === "home" && !offered && freeFrom != null && <p className="mt-3 text-sm text-muted">{t.checkout.freeFrom(formatPrice(freeFrom))}</p>}
+          {mode === "home" && <p className="mt-3 text-sm text-muted">{t.checkout.deliveryNote}</p>}
         </fieldset>
 
         <fieldset className="rounded-card bg-surface p-5 shadow-soft sm:p-7">
           <legend className="sr-only">{t.checkout.payment}</legend>
           <h2 className="text-xl font-extrabold">{t.checkout.payment}</h2>
-          {payments.length > 1 ? (
+          {whatsappOnly ? (
+            <div role="status" className="mt-5 rounded-2xl bg-accent-soft p-4 text-sm ring-1 ring-accent/30">
+              <p className="font-semibold">{t.checkout.regionPayTitle}</p>
+              <p className="mt-1">{t.checkout.regionPay}</p>
+            </div>
+          ) : usablePayments.length > 1 ? (
             <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-              {payments.map((m) => (
-                <label key={m.id} className={radioCard(payment === m.id)}>
+              {usablePayments.map((m) => (
+                <label key={m.id} className={radioCard(selectedPayment?.id === m.id)}>
                   <input
                     type="radio"
                     name="payment"
                     value={m.id}
-                    checked={payment === m.id}
+                    checked={selectedPayment?.id === m.id}
                     onChange={() => setPayment(m.id)}
                     className="size-5 accent-[var(--accent)]"
                   />
@@ -468,7 +504,8 @@ export function CheckoutForm({
               </p>
             )
           )}
-          {selectedPayment?.instructions && <p className="mt-3 rounded-2xl bg-raised p-3 text-sm">{selectedPayment.instructions}</p>}
+          {!whatsappOnly && selectedPayment?.instructions && <p className="mt-3 rounded-2xl bg-raised p-3 text-sm">{selectedPayment.instructions}</p>}
+          {inRegion && !whatsappOnly && <p className="mt-3 text-sm text-muted">{t.checkout.regionPay}</p>}
         </fieldset>
       </div>
 
@@ -506,11 +543,11 @@ export function CheckoutForm({
             <div className="flex justify-between gap-3">
               <dt className="text-muted">{t.checkout.delivery}</dt>
               <dd className="font-semibold whitespace-nowrap">
-                {mode === "home" && !zone ? t.checkout.chooseZoneShort : fee ? formatPrice(fee) : t.checkout.free}
+                {mode === "pickup" ? t.checkout.pickupFree : fee ? formatPrice(fee) : t.checkout.chooseZoneShort}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3">
-              <dt className="font-bold">{t.checkout.total}</dt>
+              <dt className="font-bold">{mode === "home" && !fee ? t.checkout.totalExclDelivery : t.checkout.total}</dt>
               <dd className="text-2xl font-extrabold tracking-tight whitespace-nowrap">{formatPrice(subtotal - discount + fee)}</dd>
             </div>
           </dl>
@@ -521,10 +558,17 @@ export function CheckoutForm({
               {serverError}
             </p>
           )}
-          <Button type="submit" size="lg" className="mt-5 w-full" disabled={pending} aria-busy={pending || undefined}>
-            {pending && <IconSpinner size={18} />}
-            {pending ? t.checkout.submitting : t.checkout.submit}
-          </Button>
+          {whatsappOnly ? (
+            <Button type="submit" variant="whatsapp" size="lg" className="mt-5 w-full max-sm:h-auto max-sm:min-h-14 max-sm:py-3 max-sm:whitespace-normal">
+              <IconWhatsApp size={20} />
+              {t.checkout.regionPayCta}
+            </Button>
+          ) : (
+            <Button type="submit" size="lg" className="mt-5 w-full" disabled={pending} aria-busy={pending || undefined}>
+              {pending && <IconSpinner size={18} />}
+              {pending ? t.checkout.submitting : t.checkout.submit}
+            </Button>
+          )}
           <p className="mt-3 text-center text-sm text-muted">{t.checkout.noOnlinePayment}</p>
         </div>
       </aside>

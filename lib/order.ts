@@ -46,6 +46,8 @@ export function orderWhatsappMessage({
   discount = 0,
   promoCode,
   fee,
+  pickup = false,
+  paymentNote,
 }: {
   number?: string;
   lines: OrderLine[];
@@ -56,6 +58,10 @@ export function orderWhatsappMessage({
   discount?: number;
   promoCode?: string | null;
   fee: number;
+  /** Retrait en magasin (gratuit) ; sinon livraison, au prix confirmé sur WhatsApp. */
+  pickup?: boolean;
+  /** Libellé du paiement à la place de celui du mode (ex. Orange Money après dépôt, en région). */
+  paymentNote?: string;
 }) {
   const rows = lines.map((l) => `• ${l.qty} × ${l.name}${l.variant ? ` (${l.variant})` : ""} : ${formatPrice(l.price * l.qty)}`);
   return [
@@ -65,9 +71,10 @@ export function orderWhatsappMessage({
     "",
     `Sous-total : ${formatPrice(subtotal)}`,
     ...(discount > 0 ? [`Code promo${promoCode ? ` ${promoCode}` : ""} : −${formatPrice(discount)}`] : []),
-    `Livraison (${delivery}) : ${fee ? formatPrice(fee) : "offerte"}`,
-    `Total : ${formatPrice(subtotal - discount + fee)}`,
-    `Paiement : ${paymentLabel(payment)}`,
+    // Livraison jamais offerte : sans frais enregistrés, le prix se confirme sur WhatsApp
+    `${pickup ? "Retrait" : "Livraison"} (${delivery}) : ${fee ? formatPrice(fee) : pickup ? "gratuit" : "prix selon le quartier, à confirmer"}`,
+    `${fee || pickup ? "Total" : "Total hors livraison"} : ${formatPrice(subtotal - discount + fee)}`,
+    `Paiement : ${paymentNote ?? paymentLabel(payment)}`,
     "",
     `Nom : ${customer.name}`,
     `Téléphone : ${formatMlPhoneIntl(customer.phone)}`,

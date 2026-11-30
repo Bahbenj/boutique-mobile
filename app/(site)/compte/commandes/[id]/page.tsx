@@ -88,7 +88,7 @@ async function Order({ params }: Pick<PageProps<"/compte/commandes/[id]">, "para
             )}
             <div className="flex justify-between gap-3">
               <dt className="text-muted">{deliveryLabel(o.delivery_method)}</dt>
-              <dd className="tabular-nums">{o.delivery_fee ? formatPrice(o.delivery_fee) : "Offerte"}</dd>
+              <dd className="tabular-nums">{o.delivery_fee ? formatPrice(o.delivery_fee) : o.delivery_method === "pickup" ? "Gratuit" : "Selon le quartier"}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2">
               <dt className="font-bold">Total</dt>
