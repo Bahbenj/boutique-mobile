@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { useState } from "react";
 import type { ProductImage } from "@/data/products";
 import { imageBg, imageFit } from "@/lib/product-helpers";
@@ -15,7 +15,7 @@ export function ProductGallery({ images, soldOut, imageBg: bg }: { images: Produ
   return (
     <div className="lg:sticky lg:top-28">
       <div className="relative aspect-square overflow-hidden rounded-card-lg bg-raised sm:aspect-[5/4] lg:aspect-square">
-        <Image
+        <SafeImage
           key={current.src}
           src={current.src}
           alt={current.alt}
@@ -43,7 +43,7 @@ export function ProductGallery({ images, soldOut, imageBg: bg }: { images: Produ
                   i === index ? "ring-fg" : "ring-transparent hover:ring-line",
                 )}
               >
-                <Image src={img.src} alt="" fill sizes="80px" style={imageBg(look)} className={imageFit(look)} />
+                <SafeImage src={img.src} alt="" fill sizes="80px" style={imageBg(look)} className={imageFit(look)} />
               </button>
             </li>
           ))}

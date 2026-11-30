@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/SafeImage";
 import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { useId } from "react";
@@ -144,7 +144,7 @@ export function CartDrawer({ freeFrom, onlyCod, closed = null }: { freeFrom: num
                         onClick={close}
                         className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-raised"
                       >
-                        <Image src={item.image} alt="" fill sizes="80px" className="object-cover" />
+                        <SafeImage src={item.image} alt="" fill sizes="80px" className="object-cover" />
                       </Link>
                       <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex items-start gap-2">

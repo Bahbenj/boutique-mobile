@@ -21,15 +21,49 @@ Dans Supabase → **SQL Editor** : coller **tout** `supabase/all-in-one.sql` →
 | # | Quoi | Où | État actuel |
 | --- | --- | --- | --- |
 | 6 | **Photos déjà envoyées par WhatsApp** (fiche : « Photo réelle envoyée : oui ») | Admin → Produits → la fiche → Photos | À récupérer et déposer : Casque Super Bass, Écouteurs sans fil, Casque P47, Chargeur 45 W pour iPhone, Chargeur original Type-C, Écouteurs à conduction d'air, Station 3 en 1, Mini batterie porte-clés (ces trois derniers ont déjà une photo du client, à remplacer si la nouvelle est meilleure). |
-| 7 | **Photos manquantes** (dessin provisoire aujourd'hui) | Admin → Produits | Les 7 smartphones (Galaxy A07 128 Go et 64 Go, A17, A16, Z Fold 8, Tecno Pop 20, Spark 40), les 5 téléphones à touches, Casque Hepu, Écouteurs toutes marques, Chargeurs Hepu / Hoyando / Super, Câble 3 têtes, Batteries externes, Coques Samsung, Coques Tecno, Verre trempé. |
+| 7 | **Photos manquantes** : 27 produits sur 32 n'ont qu'un dessin provisoire (sans texte, pictogramme du rayon) | Admin → Produits → la fiche → Photos | La fiche PDF du client ne contient **aucune photo** (vérifié : ni image ni pièce jointe) ; détail et demande au client dans la section « Photos à demander » ci-dessous. |
 | 8 | **Photo des Écouteurs à conduction d'air** | Admin → Produits | La photo actuelle montre un modèle **noir**, la fiche annonce du **blanc** à 4 000 FCFA (l'ancien prix d'exemple était 15 000) : même produit ? |
-| 9 | **Photos des catégories** | Admin → Catégories | Smartphones, Téléphones à touches (dessin de smartphone), Coques et protections : dessins provisoires. |
+| 9 | **Photos des catégories** | Admin → Catégories | Smartphones, Téléphones à touches, Coques et protections : dessins provisoires (une photo de rayon en magasin suffit). |
 | 10 | **Horaires** | Admin → Paramètres → Boutique | « Tous les jours · Toujours ouvert » d'après la fiche, à confirmer ; ligne « dimanche et jours fériés » vide. |
 | 11 | **Second numéro, e-mail, réseaux** | Admin → Paramètres → Boutique | Vides dans la fiche : le site garde `74 05 86 18`, l'e-mail Gmail actuel, Facebook et TikTok. Instagram : aucun. |
 | 12 | **Épingle Google Maps** | Admin → Paramètres → Boutique | Vide dans la fiche : la carte montre le quartier, l'adresse affichée est « Marché de N'Tabacoro, Bamako ». |
 | 13 | **Orange Money** | Admin → Paramètres → Paiement | Utilisé par le client, **numéro à venir** : à saisir puis activer (l'admin refuse l'activation sans vrai numéro). |
 | 14 | **Paiement en région** | Admin → Paramètres → Paiement (texte), FAQ, CGV | Fiche : paiement à la livraison accepté « sauf les régions ». Le site l'**indique** (texte du paiement à la livraison, FAQ, CGV) mais ne le **bloque pas** : un client en région peut encore choisir le paiement à la livraison. À décider avec le client une fois Orange Money actif. |
 | 15 | **Visuels de l'accueil et de la page Réparation** | `data/home.ts` (code) | 5 photos de banque d'images (Unsplash) à remplacer par des photos de la boutique (partie 8 de la fiche : rien coché). |
+
+## Photos à demander au client
+
+À demander sur WhatsApp, **une photo par produit, de face, sur fond clair et uni, bien nette** (2 ou 3 de plus si possible : dos, côté, dans la boîte). Un fichier par produit, avec son nom en légende. Aucune photo trouvée sur Internet n'est utilisée. À déposer dans **Admin → Produits → la fiche → Photos** : le dessin provisoire disparaît dès la première photo.
+
+| Produit | Photos aujourd'hui | À demander |
+| --- | --- | --- |
+| Samsung Galaxy A07 128 Go | 0 (dessin) | le téléphone, de face et de dos (couleur reçue) |
+| Samsung Galaxy A07 64 Go | 0 (dessin) | noir et gris, de face et de dos |
+| Samsung Galaxy A17 | 0 (dessin) | de face et de dos |
+| Samsung Galaxy A16 | 0 (dessin) | de face et de dos |
+| Samsung Galaxy Z Fold 8 | 0 (dessin) | plié et déplié |
+| Tecno Pop 20 | 0 (dessin) | noir et gris, de face et de dos |
+| Tecno Spark 40 | 0 (dessin) | « blanc sale » et gris (confirme aussi le nom du coloris) |
+| Itel T5606, Itel 2167, Itel 2160, Tecno T302, Tecno T528 | 0 (dessin) | chaque modèle de face (5 photos) |
+| Casque Bluetooth Super Bass | 0 (dessin) | noir et orange (marqué « envoyée » dans la fiche : à retrouver dans WhatsApp) |
+| Casque Bluetooth Hepu | 0 (dessin) | le casque noir |
+| Écouteurs sans fil | 0 (dessin) | les modèles en stock avec leur boîtier (marqué « envoyée ») |
+| Casque P47 | 0 (dessin) | noir, et blanc et rose (marqué « envoyée ») |
+| Écouteurs toutes marques | 0 (dessin) | les modèles en stock |
+| Chargeur 45 W pour iPhone | 0 (dessin) | chargeur et câble (marqué « envoyée ») |
+| Chargeur original Type-C | 0 (dessin) | chargeur et câble (marqué « envoyée ») |
+| Chargeurs Hepu, Hoyando et Super | 0 (dessin) | un modèle de chaque marque |
+| Câble 3 têtes | 0 (dessin) | le câble déplié, les 3 embouts visibles |
+| Batteries externes Tecno, Itel et Samsung | 0 (dessin) | une de chaque marque |
+| Coques Samsung Galaxy | 0 (dessin) | une coque, idéalement posée sur le téléphone |
+| Coques Tecno | 0 (dessin) | les 4 couleurs |
+| Verre trempé toutes marques | 0 (dessin) | le verre dans son emballage |
+| Écouteurs à conduction d'air | 1 (photo client, modèle **noir**) | le modèle **blanc** vendu à 4 000 FCFA |
+| Station de charge 3 en 1, Mini batterie porte-clés | 1 (photo client) | une photo plus grande sur fond clair (actuelles : 600 à 800 px) |
+| *Masqués* : Casque ANC EP07, Loupe d'écran | 0 (dessin) | seulement s'ils sont remis en vente |
+| *Masqués* : Casque ANC Yesido, Montre Yesido IO22 | 1 (photo client) | — |
+
+Une photo qui ne se charge plus (fichier supprimé, lien erroné) est remplacée automatiquement par un visuel neutre : le site n'affiche jamais d'image cassée.
 
 ## 3. Questions au client sur le catalogue
 

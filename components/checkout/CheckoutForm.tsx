@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -479,7 +479,7 @@ export function CheckoutForm({
             {items.map((i) => (
               <li key={i.key} className="flex items-center gap-3 py-3">
                 <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-raised">
-                  <Image src={i.image} alt="" fill sizes="56px" className="object-cover" />
+                  <SafeImage src={i.image} alt="" fill sizes="56px" className="object-cover" />
                   <span className="absolute end-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[0.65rem] font-bold text-on-accent">
                     {i.qty}
                   </span>

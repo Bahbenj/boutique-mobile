@@ -5839,7 +5839,7 @@ update auth.users set banned_until = public.customer_ban_until() where banned_un
 
 insert into public.categories (name, slug, description, image, position, is_active) values
   ('Smartphones', 'smartphones', 'Samsung, Tecno et autres marques.', '/photos/provisoire/smartphones.svg', 0, true),
-  ('Téléphones à touches', 'telephones-touches', 'Téléphones à touches Itel et Tecno.', '/photos/provisoire/smartphones.svg', 1, true),
+  ('Téléphones à touches', 'telephones-touches', 'Téléphones à touches Itel et Tecno.', '/photos/provisoire/telephones-touches.svg', 1, true),
   ('Écouteurs et casques', 'ecouteurs-casques', 'Écouteurs sans fil et casques Bluetooth.', '/photos/casque-anc-yesido-640.webp', 2, true),
   ('Montres connectées', 'montres', 'Montres connectées pour tous les jours.', '/photos/montre-yesido-io22-600.webp', 3, false),
   ('Chargeurs et câbles', 'accessoires', 'Chargeurs, câbles, batteries externes et stations de charge.', '/photos/station-charge-3en1-627.webp', 4, true),
@@ -5876,23 +5876,23 @@ select 'Tecno Spark 40', 'tecno-spark-40', 'Tecno Spark 40 neuf, 128 Go de stoc
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Itel T5606', 'itel-t5606', 'Itel T5606 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 8000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '7 milliseconds'
+select 'Itel T5606', 'itel-t5606', 'Itel T5606 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 8000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '7 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Itel 2167', 'itel-2167', 'Itel 2167 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7500, null, 5, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '8 milliseconds'
+select 'Itel 2167', 'itel-2167', 'Itel 2167 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7500, null, 5, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '8 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Itel 2160', 'itel-2160', 'Itel 2160 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7000, null, 11, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '9 milliseconds'
+select 'Itel 2160', 'itel-2160', 'Itel 2160 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7000, null, 11, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '9 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Tecno T302', 'tecno-t302', 'Tecno T302 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 8500, null, 6, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '10 milliseconds'
+select 'Tecno T302', 'tecno-t302', 'Tecno T302 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 8500, null, 6, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '10 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Tecno T528', 'tecno-t528', 'Tecno T528 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 10000, null, 2, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '11 milliseconds'
+select 'Tecno T528', 'tecno-t528', 'Tecno T528 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 10000, null, 2, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '11 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)

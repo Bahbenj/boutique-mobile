@@ -35,7 +35,7 @@ begin
   if not exists (select 1 from public.categories where slug = 'telephones-touches') then
     update public.categories set position = position + 1 where position > coalesce((select position from public.categories where slug = 'smartphones'), -1);
     insert into public.categories (name, slug, description, image, position, is_active)
-    values ('Téléphones à touches', 'telephones-touches', 'Téléphones à touches Itel et Tecno.', '/photos/provisoire/smartphones.svg', coalesce((select position from public.categories where slug = 'smartphones'), -1) + 1, true);
+    values ('Téléphones à touches', 'telephones-touches', 'Téléphones à touches Itel et Tecno.', '/photos/provisoire/telephones-touches.svg', coalesce((select position from public.categories where slug = 'smartphones'), -1) + 1, true);
   end if;
   update public.categories set description = 'Chargeurs, câbles, batteries externes et stations de charge.' where slug = 'accessoires' and description = 'Chargeurs, chargeurs sans fil et câbles.';
   update public.categories set description = 'Coques Samsung et Tecno, verres trempés.' where slug = 'protections' and description = 'Coques et protections d''écran.';
@@ -107,7 +107,7 @@ begin
     promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
     promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
   insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-  select 'Itel T5606', 'itel-t5606', 'Itel T5606 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 8000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '7 milliseconds'
+  select 'Itel T5606', 'itel-t5606', 'Itel T5606 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 8000, null, 10, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '7 milliseconds'
   on conflict (slug) do update set
     name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
     price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -116,7 +116,7 @@ begin
     promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
     promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
   insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-  select 'Itel 2167', 'itel-2167', 'Itel 2167 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7500, null, 5, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '8 milliseconds'
+  select 'Itel 2167', 'itel-2167', 'Itel 2167 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7500, null, 5, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '8 milliseconds'
   on conflict (slug) do update set
     name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
     price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -125,7 +125,7 @@ begin
     promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
     promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
   insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-  select 'Itel 2160', 'itel-2160', 'Itel 2160 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7000, null, 11, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '9 milliseconds'
+  select 'Itel 2160', 'itel-2160', 'Itel 2160 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Itel', 7000, null, 11, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '9 milliseconds'
   on conflict (slug) do update set
     name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
     price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -134,7 +134,7 @@ begin
     promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
     promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
   insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-  select 'Tecno T302', 'tecno-t302', 'Tecno T302 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 8500, null, 6, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '10 milliseconds'
+  select 'Tecno T302', 'tecno-t302', 'Tecno T302 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 8500, null, 6, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '10 milliseconds'
   on conflict (slug) do update set
     name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
     price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -143,7 +143,7 @@ begin
     promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
     promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
   insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-  select 'Tecno T528', 'tecno-t528', 'Tecno T528 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 10000, null, 2, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '11 milliseconds'
+  select 'Tecno T528', 'tecno-t528', 'Tecno T528 neuf, téléphone à touches, noir. Vendu sans garantie.', (select id from public.categories where slug = 'telephones-touches'), 'Tecno', 10000, null, 2, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/telephones-touches.svg']::text[], '{"colors":[{"name":"Noir","hex":"#1c1c1e"}]}'::jsonb, array['Téléphone à touches', 'Noir', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '11 milliseconds'
   on conflict (slug) do update set
     name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
     price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,

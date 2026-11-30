@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/SafeImage";
 import Link from "next/link";
 import type { Product } from "@/data/products";
 import { t } from "@/i18n";
@@ -23,7 +23,7 @@ export function ProductCard({ product: p, sizes, className, priority }: { produc
     <article className={cn("group flex h-full flex-col", className)}>
       {/* Le visuel duplique le lien du titre : retiré du clavier et des lecteurs d'écran */}
       <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block aspect-[4/5] overflow-hidden rounded-card bg-raised">
-        <Image
+        <SafeImage
           src={p.images[0].src}
           alt=""
           fill

@@ -8,5 +8,4 @@
 <polygon points="0,-118 102,-59 102,59 0,118 -102,59 -102,-59" fill="#111318" stroke="#c8956c" stroke-width="2.5" stroke-linejoin="round"/>
 <g fill="none" stroke="#c8956c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="scale(.8)"><rect x="-34" y="-58" width="68" height="116" rx="12"/><path d="M-10 44h20"/></g>
 </g>
-<text x="200" y="430" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" letter-spacing="3" fill="#a9a5a0">PHOTO À VENIR</text>
 </svg>
