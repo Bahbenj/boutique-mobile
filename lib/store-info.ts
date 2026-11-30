@@ -1,4 +1,4 @@
-import { siteConfig } from "@/config/site";
+import { formatStoreAddress, siteConfig } from "@/config/site";
 
 /**
  * Infos de la boutique affichées sur le site (contact, adresse, horaires,
@@ -20,7 +20,7 @@ export type StoreInfo = {
   mapUrl: string;
   /** Position exacte du magasin (« 12.6031, -7.9177 »), réglée dans l'admin ; vide = carte du quartier. */
   mapPosition: string;
-  /** Mentions légales (CGV) : vides tant que le commerçant ne les a pas saisies. */
+  /** Mentions légales (CGV, pied de page) : saisies dans l'admin, sinon celles de config/site.ts. */
   legal: { form: string; rccm: string; nif: string };
 };
 
@@ -40,7 +40,7 @@ export const fallbackStoreInfo = (): StoreInfo => ({
   social: { facebook: siteConfig.social.facebook, tiktok: siteConfig.social.tiktok, instagram: "" },
   mapUrl: "",
   mapPosition: "",
-  legal: { form: "", rccm: "", nif: "" },
+  legal: { ...siteConfig.legal },
 });
 
 /** Fusion des réglages en base (clé « store ») avec le repli : un champ vide ou invalide garde la valeur par défaut. */
@@ -75,12 +75,13 @@ export function mergeStoreInfo(raw: unknown): StoreInfo {
     },
     mapUrl: str(v.map_url),
     mapPosition: parseLatLng(str(v.map_position)) ? str(v.map_position) : "",
-    legal: { form: str(legal.form), rccm: str(legal.rccm), nif: str(legal.nif) },
+    // Champ vide : valeur de config/site.ts (fiche du client)
+    legal: { form: str(legal.form) || base.legal.form, rccm: str(legal.rccm) || base.legal.rccm, nif: str(legal.nif) || base.legal.nif },
   };
 }
 
-/** « N'Tabacoro, près de l'école fondamentale, Bamako » */
-export const storeAddressOf = (s: StoreInfo) => [s.address.district, s.address.street.toLowerCase(), s.address.city].filter(Boolean).join(", ");
+/** « Marché de N'Tabacoro, Bamako » (voir formatStoreAddress) */
+export const storeAddressOf = (s: StoreInfo) => formatStoreAddress(s.address);
 
 /** « 12.6031, -7.9177 » → [lat, lng] si la position est valide, sinon null. */
 export function parseLatLng(raw: string): [number, number] | null {

@@ -1643,3 +1643,39 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   console.log("import sur une base sans la migration 33 : refusé : OK");
   console.log("TESTS CATALOGUE DE LA FICHE CLIENT : OK");
 }
+
+// =============================================================================
+// Migration 34 : infos de la boutique d'après la fiche du client
+// =============================================================================
+{
+  const setting = async (key) => (await db.query("select value from public.settings where key = $1", [key])).rows[0].value;
+  const cod = (v) => v.methods.find((m) => m.id === "cod");
+  let store = await setting("store");
+  assert.deepEqual(store.legal, { form: "Entreprise individuelle", rccm: "MA.kti.2025.A421", nif: "025054653L" });
+  assert.deepEqual(store.address, { street: "Marché de N'Tabacoro", district: "N'Tabacoro", city: "Bamako" });
+  assert.deepEqual(store.hours, [{ days: "Tous les jours", time: "Toujours ouvert" }]);
+  // Non fournis ou non confirmés par le client : inchangés
+  assert.equal(store.whatsapp, "22363515582", "WhatsApp inchangé");
+  assert.deepEqual(store.phones, ["+223 63 51 55 82", "+223 74 05 86 18"], "téléphones inchangés");
+  let payment = await setting("payment");
+  assert.match(cod(payment).instructions, /À Bamako seulement : pour une livraison en région/);
+  assert.equal(payment.methods[0].id, "cod", "ordre des modes de paiement gardé");
+  assert.equal(payment.methods.filter((m) => m.enabled).length, 1, "aucun mode de paiement activé en plus");
+  assert.equal((await setting("delivery")).free_from, 100000, "seuil de livraison offerte inchangé");
+  console.log("mentions légales, adresse, horaires et texte du paiement à la livraison posés ; WhatsApp, téléphones, paiements et livraison inchangés : OK");
+
+  // Saisies du commerçant dans l'admin : jamais écrasées en rejouant
+  await db.query(
+    `update public.settings set value = value || '{"legal": {"form": "SARL", "rccm": "R-1", "nif": "N-1"}, "hours": [{"days": "Lundi – Samedi", "time": "8 h – 20 h"}]}'::jsonb
+       || jsonb_build_object('address', value -> 'address' || '{"street": "Rue 12, porte 4"}'::jsonb) where key = 'store'`,
+  );
+  await db.query(
+    `update public.settings set value = jsonb_set(value, '{methods,0,instructions}', '"Payez au livreur."') where key = 'payment'`,
+  );
+  await load();
+  store = await setting("store");
+  assert.deepEqual([store.legal.form, store.legal.rccm, store.address.street, store.hours[0].days], ["SARL", "R-1", "Rue 12, porte 4", "Lundi – Samedi"]);
+  assert.equal(cod(await setting("payment")).instructions, "Payez au livreur.");
+  console.log("migration 34 rejouable sans écraser les saisies de l'admin : OK");
+  console.log("TESTS INFOS DE LA BOUTIQUE : OK");
+}

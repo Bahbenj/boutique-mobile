@@ -103,9 +103,17 @@ export async function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col gap-2 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © <CurrentYear /> {siteConfig.name}. {t.footer.rights}
-          </p>
+          <div className="space-y-1">
+            <p>
+              © <CurrentYear /> {siteConfig.name}. {t.footer.rights}
+            </p>
+            {/* Mentions légales (Admin → Paramètres → Boutique, sinon config/site.ts) */}
+            {(store.legal.rccm || store.legal.nif) && (
+              <p className="text-xs">
+                {[store.legal.form, store.legal.rccm && `RCCM ${store.legal.rccm}`, store.legal.nif && `NIF ${store.legal.nif}`].filter(Boolean).join(" · ")}
+              </p>
+            )}
+          </div>
           <p>{t.footer.tagline}</p>
         </div>
       </Container>

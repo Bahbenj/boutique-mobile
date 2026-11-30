@@ -13,8 +13,9 @@ export const metadata: Metadata = {
 
 /**
  * Texte TYPE, à faire valider par le client et, idéalement, par un juriste
- * (TODO client) : droit applicable. Forme juridique, RCCM et NIF : réglés dans
- * Admin → Paramètres → Boutique (settings.store.legal).
+ * (TODO client) : droit applicable. Forme juridique, RCCM et NIF : fournis par
+ * le client (fiche du 30/11/2026), réglés dans Admin → Paramètres → Boutique
+ * (settings.store.legal) : le bandeau ne couvre plus que le reste du texte.
  */
 export default async function TermsPage() {
   const store = await getStoreInfo();
@@ -26,6 +27,12 @@ export default async function TermsPage() {
       title="Conditions générales de vente"
       lead={`Les règles qui s'appliquent à vos achats chez ${name}, en ligne et au magasin.`}
       updated="novembre 2026"
+      note={
+        <>
+          Forme juridique, RCCM et NIF communiqués par <strong>Mobile Empire</strong>. Le reste de ce texte est un texte type en cours
+          de validation : en cas de doute, contactez-nous avant de commander.
+        </>
+      }
     >
       <section>
         <h2>1. Le vendeur</h2>
@@ -57,16 +64,18 @@ export default async function TermsPage() {
       <section>
         <h2>4. Paiement</h2>
         <p>
-          Aucun paiement en ligne n&apos;est demandé sur le site. Vous payez à la livraison, après avoir vérifié le colis, ou au
-          magasin. D&apos;autres moyens de paiement peuvent être proposés au moment de la confirmation.
+          Aucun paiement en ligne n&apos;est demandé sur le site. À Bamako, vous payez à la livraison, après avoir vérifié le colis,
+          ou au magasin. Le paiement à la livraison n&apos;est pas proposé dans les régions : nous convenons du paiement avec vous
+          au moment de la confirmation. D&apos;autres moyens de paiement peuvent être proposés à ce moment-là.
         </p>
       </section>
 
       <section>
         <h2>5. Livraison</h2>
         <p>
-          Nous livrons dans tout le Mali. Les délais sont indicatifs et dépendent de la zone. Vérifiez votre colis devant le livreur :
-          un produit abîmé ou non conforme doit nous être signalé sous 48 heures. Le retrait au magasin est gratuit.
+          Nous livrons dans tout le Mali, par nos propres livreurs. Les délais sont indicatifs et dépendent de la zone. Vérifiez votre
+          colis devant le livreur : un produit abîmé ou non conforme doit nous être signalé sous 48 heures. Le retrait au magasin est
+          gratuit.
         </p>
       </section>
 

@@ -57,7 +57,7 @@ export const fr = {
   promises: {
     cod: { title: "Paiement à la livraison", text: "Vous vérifiez, puis vous payez." },
     delivery: { title: "Livraison dans tout le Mali", text: "Frais selon la zone, 24 h à Bamako." },
-    warranty: { title: "Garantie jusqu'à 12 mois", text: "Facture fournie avec chaque appareil." },
+    warranty: { title: "Garantie selon le modèle", text: "Durée indiquée sur la fiche de chaque produit." },
     afterSales: { title: "Service après-vente", text: "Réparation, déblocage, transfert." },
   },
   product: {
@@ -95,7 +95,6 @@ export const fr = {
         o.soldOut ? "Il est indiqué en rupture de stock\u00a0: pouvez-vous me prévenir de son retour\u00a0?" : "Est-il disponible\u00a0?",
       ].join("\n"),
     specs: "Caractéristiques",
-    warranty: (m: number) => `Garantie ${m} mois`,
     back: "Boutique",
   },
   shop: {

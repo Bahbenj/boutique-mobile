@@ -160,7 +160,7 @@ function deliveryAnswer({ zones, freeFrom, pickup }: ShopTerms) {
   const bamako = minFee(zones, "bamako");
   const region = minFee(zones, "region");
   return [
-    zones.length ? "Oui, dans tout le Mali. Les frais dépendent de la zone :" : "La livraison est momentanément suspendue.",
+    zones.length ? "Oui, dans tout le Mali, par nos propres livreurs. Les frais dépendent de la zone :" : "La livraison est momentanément suspendue.",
     bamako != null ? `à Bamako, dès ${formatPrice(bamako)} selon la commune, livré en 24 h.` : "",
     region != null ? `Dans les régions, dès ${formatPrice(region)}, en 2 à 7 jours selon la distance.` : "",
     freeFrom != null && zones.length ? `La livraison est offerte dès ${formatPrice(freeFrom)} d'achat.` : "",
@@ -175,9 +175,10 @@ export function buildFaqs(terms: ShopTerms): Faq[] {
   return [
     {
       q: "Comment puis-je payer ?",
+      // Fiche du client : paiement à la livraison accepté, sauf dans les régions
       a: isOnlyCod(terms.payments)
-        ? "Vous ne payez rien en ligne : vous payez en espèces à la livraison, après avoir vérifié le téléphone devant le livreur."
-        : "Vous ne payez rien en ligne. Au choix : en espèces à la livraison (vous vérifiez le téléphone devant le livreur, puis vous payez), ou par Mobile Money : nous vous envoyons les instructions par WhatsApp après confirmation.",
+        ? "Vous ne payez rien en ligne. À Bamako, vous payez en espèces à la livraison, après avoir vérifié le téléphone devant le livreur. Dans les régions, le paiement à la livraison n'est pas proposé : nous convenons du paiement avec vous sur WhatsApp."
+        : "Vous ne payez rien en ligne. Au choix : en espèces à la livraison à Bamako (vous vérifiez le téléphone devant le livreur, puis vous payez), ou par Mobile Money : nous vous envoyons les instructions par WhatsApp après confirmation. Dans les régions, le paiement à la livraison n'est pas proposé.",
     },
     { q: "Livrez-vous partout au Mali ?", a: deliveryAnswer(terms) },
     {

@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 
 /**
  * Texte TYPE, à faire valider par le client (TODO client) : délai de retour,
- * durée de garantie, conditions. La durée vient de config/site.ts → warrantyMonths.
+ * durée de garantie, conditions. La durée est propre à chaque produit (sa fiche).
  */
 export default async function ReturnsPage() {
   const store = await getStoreInfo();
-  const { warrantyMonths, name } = siteConfig;
+  const { name } = siteConfig;
   const { phone } = store;
   const storeAddress = storeAddressOf(store);
   return (
@@ -54,8 +54,9 @@ export default async function ReturnsPage() {
       <section>
         <h2>3. Garantie</h2>
         <p>
-          Les appareils neufs sont garantis <strong>{warrantyMonths.new} mois</strong> à compter de l&apos;achat, facture à l&apos;appui,
-          contre les défauts de fabrication. Les accessoires peuvent avoir une garantie plus courte, indiquée sur leur fiche.
+          La durée de garantie dépend du produit et figure sur sa fiche : par exemple <strong>1 mois</strong> ou{" "}
+          <strong>3 mois</strong> selon le smartphone. Certains produits sont vendus <strong>sans garantie</strong>, ce qui est
+          aussi indiqué sur leur fiche. La garantie court à compter de l&apos;achat et couvre les défauts de fabrication.
         </p>
         <p>La garantie ne couvre pas :</p>
         <ul>
@@ -68,8 +69,12 @@ export default async function ReturnsPage() {
       <section>
         <h2>4. Réparations</h2>
         <p>
-          Chaque réparation fait l&apos;objet d&apos;un devis accepté avant intervention. La pièce remplacée est garantie contre les défauts
-          pendant une durée indiquée sur le devis. Les dommages sans rapport avec la réparation effectuée ne sont pas couverts.
+          Chaque réparation fait l&apos;objet d&apos;un devis accepté avant intervention. Selon la réparation, elle est garantie ou non :
+          c&apos;est indiqué dans les{" "}
+          <Link href="/reparation" className="font-semibold text-accent underline-offset-4 hover:underline">
+            tarifs de la page Réparation
+          </Link>{" "}
+          et sur le devis. Les dommages sans rapport avec la réparation effectuée ne sont pas couverts.
         </p>
       </section>
 

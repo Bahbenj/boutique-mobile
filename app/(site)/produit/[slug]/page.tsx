@@ -34,12 +34,13 @@ export default async function ProductPage({ params }: PageProps<"/produit/[slug]
   const product = await findProductBySlug((await params).slug);
   if (!product) notFound();
   const category = await getCategory(product.category);
-  const warranty = product.condition === "neuf" ? siteConfig.warrantyMonths.new : siteConfig.warrantyMonths.used;
+  // Garantie propre au produit (« Garantie 1 mois », « Sans garantie »), écrite dans ses points forts
+  const warranty = product.highlights.find((h) => /^(sans )?garantie\b/i.test(h));
 
   const perks = [
     { Icon: IconCash, text: t.promises.cod.title },
     { Icon: IconTruck, text: t.promises.delivery.text },
-    { Icon: IconShield, text: t.product.warranty(warranty) },
+    ...(warranty ? [{ Icon: IconShield, text: warranty }] : []),
   ];
 
   // Données structurées (schema.org) : prix, disponibilité et note moyenne des avis publiés

@@ -77,13 +77,15 @@ export const siteConfig = {
   phones: ["+223 63 51 55 82", "+223 74 05 86 18"],
   email: "diarraousmane719@gmail.com",
   address: {
-    street: "Près de l'école fondamentale", // repère indiqué sur la page Facebook
+    street: "Marché de N'Tabacoro", // fiche du client (30/11/2026)
     district: "N'Tabacoro",
     city: "Bamako",
     country: "ML",
   },
-  /** TODO client : horaires à confirmer (valeur du premier questionnaire). */
-  hours: [{ days: "Tous les jours", time: "8h – 21h" }],
+  /** Fiche du client : « Toujours ouvert ». TODO client : à confirmer (dimanche et jours fériés compris ?). */
+  hours: [{ days: "Tous les jours", time: "Toujours ouvert" }],
+  /** Mentions légales (CGV, pied de page), fiche du client du 30/11/2026. */
+  legal: { form: "Entreprise individuelle", rccm: "MA.kti.2025.A421", nif: "025054653L" },
   social: {
     facebook: "https://www.facebook.com/share/14yBZGGk9Mi/?mibextid=wwXIfr",
     tiktok: "https://www.tiktok.com/@mobile__empire",
@@ -94,9 +96,11 @@ export const siteConfig = {
   features: {
     services: true, // affiche la section « Nos services » (réparation, SAV…)
   },
-  warrantyMonths: { new: 12, used: 3 },
+  // Garantie : propre à chaque produit (1 mois, 3 mois ou aucune selon la fiche du
+  // client), écrite dans ses points forts (« Garantie 1 mois », « Sans garantie »).
 
   // --- Livraison (FCFA) -------------------------------------------------------
+  // Fiche du client : livraison par ses propres livreurs, retrait gratuit en boutique.
   delivery: {
     freeFrom: 100_000, // TODO client : livraison offerte dès ce montant (null = jamais)
     pickup: { label: "Retrait en magasin", delay: "Sous 2 h" },
@@ -156,7 +160,7 @@ export type PaymentMethod = {
 };
 
 export const paymentMethods: PaymentMethod[] = [
-  { id: "cod", label: "Paiement à la livraison", account: "", instructions: "Vous payez en espèces au livreur, après avoir vérifié le colis.", enabled: true },
+  { id: "cod", label: "Paiement à la livraison", account: "", instructions: "Vous payez en espèces au livreur, après avoir vérifié le colis. À Bamako seulement : pour une livraison en région, nous convenons du paiement avec vous sur WhatsApp.", enabled: true },
   { id: "orange_money", label: "Orange Money", account: "+223 70 00 00 00", instructions: "Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.", enabled: false },
   { id: "moov_money", label: "Moov Money", account: "+223 60 00 00 00", instructions: "Nous vous envoyons le numéro et le montant exact par WhatsApp après confirmation.", enabled: false },
   { id: "wave", label: "Wave", account: "+223 70 00 00 00", instructions: "Nous vous envoyons le lien ou le numéro Wave par WhatsApp après confirmation.", enabled: false },
@@ -167,8 +171,19 @@ export const paymentMethods: PaymentMethod[] = [
 export const paymentMethodIds = paymentMethods.map((m) => m.id) as [PaymentMethod["id"], ...PaymentMethod["id"][]];
 export const paymentLabel = (id: string) => paymentMethods.find((m) => m.id === id)?.label ?? id;
 
-/** Adresse sur une ligne : « N'Tabacoro, près de l'école fondamentale, Bamako ». */
-export const storeAddress = [siteConfig.address.district, siteConfig.address.street.toLowerCase(), siteConfig.address.city].filter(Boolean).join(", ");
+/**
+ * Adresse sur une ligne : « Marché de N'Tabacoro, Bamako », ou « N'Tabacoro,
+ * près de l'école, Bamako » quand la rue ne cite pas le quartier.
+ */
+export function formatStoreAddress(a: { street: string; district: string; city: string }) {
+  const street = a.street.trim();
+  if (street && a.district && street.toLowerCase().includes(a.district.toLowerCase())) return [street, a.city].filter(Boolean).join(", ");
+  // Repère après le quartier : première lettre en minuscule (« près de… »), noms propres intacts
+  const after = street ? street.charAt(0).toLowerCase() + street.slice(1) : "";
+  return [a.district, after, a.city].filter(Boolean).join(", ");
+}
+
+export const storeAddress = formatStoreAddress(siteConfig.address);
 
 /** Lien Google Maps « itinéraire » vers le magasin. */
 export const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${siteConfig.address.district}, ${siteConfig.address.city}, Mali`)}`;
