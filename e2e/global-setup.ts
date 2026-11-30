@@ -10,7 +10,10 @@ export default async function globalSetup() {
   const gate = await sb.rpc("staff_gate");
   const session = await sb.rpc("staff_session_hours");
   const open = await sb.rpc("store_open"); // migration 31 (maintenance) ; 30 (anti-doublon) la précède
-  if (gate.error || session.error || open.error) {
+  // staff_gate n'est exécutable que par une session (GRANT à authenticated) : sur les projets
+  // Supabase récents, la clé de service reçoit « permission denied » (42501), preuve qu'elle existe.
+  const gateMissing = gate.error && gate.error.code !== "42501";
+  if (gateMissing || session.error || open.error) {
     throw new Error(
       "[e2e] La base Supabase de .env.local n'est pas à jour (dernières migrations absentes) : collez supabase/all-in-one.sql dans Supabase → SQL Editor → Run, puis relancez npm run test:e2e.",
     );

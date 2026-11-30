@@ -143,15 +143,20 @@ export default async function ProductPage({ params }: PageProps<"/produit/[slug]
             </ul>
           )}
 
-          <h2 className="mt-10 text-xl font-extrabold">{t.product.specs}</h2>
-          <dl className="mt-3 divide-y divide-line border-y border-line">
-            {product.specs.map(([label, value]) => (
-              <div key={label} className="flex gap-4 py-3 text-[0.9375rem]">
-                <dt className="w-32 shrink-0 text-muted">{label}</dt>
-                <dd className="font-medium">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          {/* Sans caractéristique écrite par le client : pas de titre vide */}
+          {product.specs.length > 0 && (
+            <>
+              <h2 className="mt-10 text-xl font-extrabold">{t.product.specs}</h2>
+              <dl className="mt-3 divide-y divide-line border-y border-line">
+                {product.specs.map(([label, value]) => (
+                  <div key={label} className="flex gap-4 py-3 text-[0.9375rem]">
+                    <dt className="w-32 shrink-0 text-muted">{label}</dt>
+                    <dd className="font-medium">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
         </div>
       </div>
 
