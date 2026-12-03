@@ -62,6 +62,7 @@ export const fr = {
   },
   product: {
     from: "dès",
+    illustrative: "Image illustrative",
     new: "Nouveau",
     used: "Occasion",
     refurbished: "Reconditionné",

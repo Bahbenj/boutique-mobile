@@ -74,6 +74,9 @@ const promoActive = (r: Pick<DbRow, "promo_price" | "promo_starts_at" | "promo_e
  * produit et la meilleure promotion en cours (produit, catégorie, tout le site),
  * le prix normal barré s'il y a une remise. Capacités : chacune remisée à part.
  */
+/** Images illustratives connues (data/products.ts) : une photo déposée dans l'admin n'en fait jamais partie. */
+const illustrativeSrcs = new Set(staticProducts.flatMap((p) => p.images.filter((i) => i.illustrative).map((i) => i.src)));
+
 function toProduct(r: DbRow, now: number, campaigns: Campaign[]): Product {
   const categorySlug = r.category?.slug ?? "";
   const target = { id: r.id, categoryId: r.category_id };
@@ -94,6 +97,7 @@ function toProduct(r: DbRow, now: number, campaigns: Campaign[]): Product {
     images: (images.length ? images : [placeholderFor(categorySlug)]).map((src, i) => ({
       src,
       alt: images.length ? (i === 0 ? r.name : `${r.name}, photo ${i + 1}`) : `${r.name} (visuel provisoire)`,
+      ...(illustrativeSrcs.has(src) ? { illustrative: true } : {}),
     })),
     ...(r.variants?.colors?.length ? { colors: r.variants.colors } : {}),
     ...(r.variants?.storage?.length

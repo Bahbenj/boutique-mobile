@@ -89,7 +89,17 @@ export const categories: Category[] = [
   },
 ];
 
-export type ProductImage = { src: string; alt: string };
+export type ProductImage = {
+  src: string;
+  alt: string;
+  /**
+   * Image qui n'est pas la photo du produit vendu (visuel de marque, de fournisseur ou de
+   * banque d'images) : mention « Image illustrative » sous la photo (fiche, grille, panier).
+   * Mettre `illustrative: true` sur une image pour l'activer ; une photo déposée dans
+   * l'admin ne l'a jamais (lib/catalog.ts : seules les images de ce fichier la gardent).
+   */
+  illustrative?: boolean;
+};
 
 
 export type StorageOption = { label: string; price: number; oldPrice?: number };
@@ -166,14 +176,21 @@ const photo = (file: string, alt: string): ProductImage => ({ src: `/photos/${fi
  * Visuels de marques ou de fournisseurs envoyés par le client (public/photos/fournisseurs,
  * `node scripts/photos-fournisseurs.mjs`) : provisoires, à remplacer par ses vraies photos.
  */
-const supplier = (file: string, alt: string): ProductImage => ({ src: `/photos/fournisseurs/${file}`, alt });
+const supplier = (file: string, alt: string): ProductImage => ({ src: `/photos/fournisseurs/${file}`, alt, illustrative: true });
 
 /**
  * Visuels officiels des marques trouvés sur Internet (public/photos/officielles,
  * `node scripts/photos-officielles.mjs`, provenance dans CREDITS-IMAGES.md) :
  * provisoires, à remplacer par les vraies photos du client.
  */
-const official = (file: string, alt: string): ProductImage => ({ src: `/photos/officielles/${file}`, alt });
+const official = (file: string, alt: string): ProductImage => ({ src: `/photos/officielles/${file}`, alt, illustrative: true });
+
+/**
+ * Images illustratives (public/photos/illustratives, `node scripts/photos-illustratives.mjs`,
+ * provenance et licence dans CREDITS-IMAGES.md) : le même modèle (visuel officiel) ou le même
+ * type de produit (banque d'images libre, sans marque visible). Provisoires.
+ */
+const illustration = (file: string, alt: string): ProductImage => ({ src: `/photos/illustratives/${file}`, alt, illustrative: true });
 
 // Couleurs des pastilles (teinte indicative du coloris annoncé par le client)
 const NOIR = { name: "Noir", hex: "#1c1c1e" };
@@ -351,7 +368,8 @@ const productInputs: ProductInput[] = [
     brand: "Tecno",
     category: "smartphones",
     price: 90_000,
-    images: [img("smartphones", "Tecno Spark 40")],
+    images: [illustration("tecno-spark-40.webp", "Tecno Spark 40 blanc, de dos")],
+    imageBg: "#111111",
     // « Blanc sale » dans la fiche du client. TODO client : confirmer le nom du coloris
     colors: [{ name: "Blanc cassé", hex: "#e9e4d8" }, GRIS],
     stock: 3,
@@ -446,7 +464,7 @@ const productInputs: ProductInput[] = [
     category: "ecouteurs-casques",
     price: 3_000,
     priceFrom: true,
-    images: [img("ecouteurs-casques", "Écouteurs sans fil")],
+    images: [illustration("ecouteurs-sans-fil.webp", "Écouteurs sans fil noirs et leur boîtier de charge")],
     stock: 20,
     highlights: [range("3 000", "10 000"), RANDOM_COLOR],
     specs: [],
@@ -695,7 +713,9 @@ const productInputs: ProductInput[] = [
     category: "protections",
     price: 500,
     priceFrom: true,
-    images: [img("protections", "Verre trempé")],
+    images: [illustration("verre-trempe.webp", "Verre trempé tenu à la main, bord noir")],
+    // Photo entière sur son propre fond bleu clair (aucun recadrage sur la fiche)
+    imageBg: "#a6bbc2",
     stock: 200,
     highlights: [range("500", "1 000"), "Toutes marques"],
     specs: [],

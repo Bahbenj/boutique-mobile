@@ -6014,7 +6014,7 @@ select 'Tecno Pop 20', 'tecno-pop-20', 'Tecno Pop 20 neuf, 64 Go de stockage et
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Tecno Spark 40', 'tecno-spark-40', 'Tecno Spark 40 neuf, 128 Go de stockage et 6 Go de RAM. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 90000, null, 3, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Blanc cassé","hex":"#e9e4d8"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['128 Go de stockage, 6 Go de RAM', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '6 milliseconds'
+select 'Tecno Spark 40', 'tecno-spark-40', 'Tecno Spark 40 neuf, 128 Go de stockage et 6 Go de RAM. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 90000, null, 3, 'neuf', null, null, false, true, true, null, false, '#111111', array['/photos/illustratives/tecno-spark-40.webp']::text[], '{"colors":[{"name":"Blanc cassé","hex":"#e9e4d8"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['128 Go de stockage, 6 Go de RAM', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '6 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
@@ -6050,7 +6050,7 @@ select 'Écouteurs à conduction d''air', 'ecouteurs-conduction-air-yesido', 'Le
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Écouteurs sans fil', 'ecouteurs-sans-fil', 'Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 3000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 3 000 FCFA à 10 000 FCFA selon le modèle', 'Couleur selon arrivage', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '15 milliseconds'
+select 'Écouteurs sans fil', 'ecouteurs-sans-fil', 'Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 3000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/illustratives/ecouteurs-sans-fil.webp']::text[], '{"price_from":true}'::jsonb, array['De 3 000 FCFA à 10 000 FCFA selon le modèle', 'Couleur selon arrivage', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '15 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
@@ -6110,7 +6110,7 @@ select 'Coques Tecno', 'coques-tecno', 'Coques pour Tecno Pop 20, Pop 10, Pop 9,
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 500, null, 200, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Toutes marques', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '30 milliseconds'
+select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 500, null, 200, 'neuf', null, null, false, false, true, null, false, '#a6bbc2', array['/photos/illustratives/verre-trempe.webp']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Toutes marques', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '30 milliseconds'
 on conflict (slug) do nothing;
 
 insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)

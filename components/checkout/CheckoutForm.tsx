@@ -525,6 +525,7 @@ export function CheckoutForm({
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold [overflow-wrap:anywhere]">{i.name}</span>
                   {i.variant && <span className="block text-sm text-muted [overflow-wrap:anywhere]">{i.variant}</span>}
+                  {i.imageIllustrative && <span className="block text-[0.6875rem] text-muted">{t.product.illustrative}</span>}
                 </span>
                 <span className="font-semibold whitespace-nowrap">{formatPrice(i.price * i.qty)}</span>
               </li>

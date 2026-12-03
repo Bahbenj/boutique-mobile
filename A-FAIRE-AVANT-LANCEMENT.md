@@ -48,7 +48,7 @@
 
 ## Photos à demander au client
 
-À demander sur WhatsApp, **une photo par produit, de face, sur fond clair et uni, bien nette** (2 ou 3 de plus si possible : dos, côté, dans la boîte), un fichier par produit avec son nom en légende. La fiche PDF ne contenait **aucune photo** (vérifié : ni image ni pièce jointe) ; aucune photo trouvée sur Internet n'est utilisée. À déposer dans **Admin → Produits → la fiche → Photos** : le dessin provisoire (sans texte) disparaît dès la première photo.
+À demander sur WhatsApp, **une photo par produit, de face, sur fond clair et uni, bien nette** (2 ou 3 de plus si possible : dos, côté, dans la boîte), un fichier par produit avec son nom en légende. La fiche PDF ne contenait **aucune photo** (vérifié : ni image ni pièce jointe). Les seules images trouvées sur Internet sont des visuels officiels de marque ou des images de banque libre, toutes marquées « Image illustrative » sur le site (provenance : `CREDITS-IMAGES.md`). À déposer dans **Admin → Produits → la fiche → Photos** : le dessin provisoire (sans texte) disparaît dès la première photo.
 
 | Produit | Photos aujourd'hui | À demander |
 | --- | --- | --- |
@@ -60,11 +60,11 @@
 | Samsung Galaxy A16 | 2 visuels officiels Samsung (noir, gris, CREDITS-IMAGES.md) | ses photos ; **confirmer la version 4G** (SM-A165) |
 | Samsung Galaxy Z Fold 8 | 3 visuels de la marque (gris, profil, blanc avec texte) | plié et déplié |
 | Tecno Pop 20 | 1 visuel de la marque (noir) | noir et gris, de face et de dos |
-| Tecno Spark 40 | 0 (dessin) : images officielles écartées, couleurs non identifiables avec certitude | « blanc sale » et gris (et le nom exact du coloris : Veil White ? Titanium Grey ?) |
+| Tecno Spark 40 | 1 visuel officiel Tecno (blanc, de dos, « Image illustrative ») | ses photos « blanc sale » et grise ; **confirmer le coloris** (Veil White ? Titanium Grey ?) |
 | Itel T5606, Itel 2167, Itel 2160, Tecno T302, Tecno T528 | 0 (dessin) : aucune image officielle en ligne | chaque modèle de face (5 photos) |
 | Casque Bluetooth Super Bass | 1 visuel fournisseur (noir et orange, même casque que son affiche « Super Bass ») | sa photo du casque |
 | Casque Bluetooth Hepu | 0 (dessin) | le casque noir |
-| Écouteurs sans fil | 0 (dessin) | les modèles en stock avec leur boîtier (marqué « envoyée ») |
+| Écouteurs sans fil | 1 image de banque libre (Pexels, sans marque, « Image illustrative ») | les modèles en stock avec leur boîtier (marqué « envoyée ») |
 | Casque P47 | 0 (dessin) | noir, et blanc et rose (marqué « envoyée ») |
 | Écouteurs toutes marques | 0 (dessin) | les modèles en stock |
 | Chargeur 45 W pour iPhone | 0 (dessin) | chargeur et câble (marqué « envoyée ») |
@@ -74,7 +74,7 @@
 | Batteries externes Tecno, Itel et Samsung | 0 (dessin) | une de chaque marque |
 | Coques Samsung Galaxy | 0 (dessin) | une coque, idéalement posée sur le téléphone |
 | Coques Tecno | 0 (dessin) | les 4 couleurs |
-| Verre trempé toutes marques | 0 (dessin) | le verre dans son emballage |
+| Verre trempé toutes marques | 1 image de banque libre (Pexels, sans marque, « Image illustrative ») | le verre dans son emballage |
 | Écouteurs à conduction d'air | 1 visuel fournisseur (blanc, texte anglais incrusté) ; l'ancienne photo noire Yesido est retirée, la marque aussi | sa photo du modèle blanc, sans texte ; marque et modèle |
 | Station de charge 3 en 1 | 3 visuels fournisseur (noire) + son ancienne photo (argentée) | sa photo, fond clair |
 | Mini batterie porte-clés | 1 (photo client, petite) | une photo plus grande sur fond clair |
@@ -82,7 +82,7 @@
 | Accueil et page Réparation | 5 photos de banque d'images (Unsplash) | photos de la boutique, de l'atelier, de l'équipe |
 | *Masqués* : casques ANC Yesido et EP07 | 1 et 0 | seulement s'ils sont remis en vente |
 
-Les visuels de marques ou de fournisseurs (`public/photos/fournisseurs/`, envoyés par le client le 30/11/2026) sont **provisoires** : à remplacer par ses vraies photos dès qu'il les envoie (Admin → Produits → la fiche → Photos).
+Les visuels de marques ou de fournisseurs (`public/photos/fournisseurs/`, envoyés par le client le 30/11/2026), les visuels officiels (`public/photos/officielles/`) et les images illustratives (`public/photos/illustratives/`) sont **provisoires** et portent la mention « Image illustrative » sous la photo : à remplacer par ses vraies photos dès qu'il les envoie (Admin → Produits → la fiche → Photos). La mention disparaît d'elle-même avec la nouvelle photo.
 
 ### Visuels reçus et mis de côté (`reference-client/photos/`)
 

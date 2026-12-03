@@ -140,6 +140,7 @@ export function CartDrawer({ onlyCod, closed = null }: { onlyCod: boolean; close
                               {item.name}
                             </Link>
                             {item.variant && <p className="text-sm text-muted [overflow-wrap:anywhere]">{item.variant}</p>}
+                            {item.imageIllustrative && <p className="text-[0.6875rem] text-muted">{t.product.illustrative}</p>}
                           </div>
                           <p className="font-bold tabular-nums">{formatPrice(item.price * item.qty)}</p>
                         </div>

@@ -42,7 +42,8 @@ export function ProductCard({ product: p, sizes, className, priority }: { produc
         <ProductBadges product={p} compact className="absolute inset-x-2.5 top-2.5 sm:inset-x-3 sm:top-3" />
         {!p.priceOnRequest && <LowStockBadge stock={p.stock} className="absolute start-2.5 bottom-2.5 sm:start-3 sm:bottom-3" />}
       </Link>
-      <div className="mt-3 flex flex-1 flex-col px-1">
+      {p.images[0].illustrative && <p className="mt-1 px-1 text-[0.6875rem] text-muted">{t.product.illustrative}</p>}
+      <div className={cn("flex flex-1 flex-col px-1", p.images[0].illustrative ? "mt-1.5" : "mt-3")}>
         <p className="text-xs font-semibold text-muted">{meta.join(" · ")}</p>
         <h3 className="mt-0.5 text-[1.0625rem] leading-snug font-bold tracking-tight">
           <Link href={href} className="hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4">

@@ -27,7 +27,7 @@ begin
     when not exists (select 1 from public.settings where key = 'import_fiche_client') then 0
     else coalesce((select (value ->> 'version')::integer from public.settings where key = 'import_fiche_client'), 1)
   end;
-  if v_version >= 4 then
+  if v_version >= 5 then
     raise notice 'Fiche client déjà importée (%) : rien n''a été modifié.', (select value ->> 'applied_at' from public.settings where key = 'import_fiche_client');
     return;
   end if;
@@ -108,7 +108,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Tecno Spark 40', 'tecno-spark-40', 'Tecno Spark 40 neuf, 128 Go de stockage et 6 Go de RAM. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 90000, null, 3, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{"colors":[{"name":"Blanc cassé","hex":"#e9e4d8"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['128 Go de stockage, 6 Go de RAM', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '6 milliseconds'
+    select 'Tecno Spark 40', 'tecno-spark-40', 'Tecno Spark 40 neuf, 128 Go de stockage et 6 Go de RAM. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Tecno', 90000, null, 3, 'neuf', null, null, false, true, true, null, false, '#111111', array['/photos/illustratives/tecno-spark-40.webp']::text[], '{"colors":[{"name":"Blanc cassé","hex":"#e9e4d8"},{"name":"Gris","hex":"#8e8e93"}]}'::jsonb, array['128 Go de stockage, 6 Go de RAM', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '6 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -189,7 +189,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Écouteurs sans fil', 'ecouteurs-sans-fil', 'Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 3000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/ecouteurs-casques.svg']::text[], '{"price_from":true}'::jsonb, array['De 3 000 FCFA à 10 000 FCFA selon le modèle', 'Couleur selon arrivage', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '15 milliseconds'
+    select 'Écouteurs sans fil', 'ecouteurs-sans-fil', 'Écouteurs sans fil avec leur boîtier de charge. Demandez-nous les modèles et coloris disponibles.', (select id from public.categories where slug = 'ecouteurs-casques'), '', 3000, null, 20, 'neuf', null, null, false, false, true, null, false, null, array['/photos/illustratives/ecouteurs-sans-fil.webp']::text[], '{"price_from":true}'::jsonb, array['De 3 000 FCFA à 10 000 FCFA selon le modèle', 'Couleur selon arrivage', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '15 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -306,7 +306,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 500, null, 200, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/protections.svg']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Toutes marques', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '28 milliseconds'
+    select 'Verre trempé toutes marques', 'verre-trempe', 'Protection d''écran en verre trempé, pour toutes les marques. Prix selon le modèle de votre téléphone.', (select id from public.categories where slug = 'protections'), '', 500, null, 200, 'neuf', null, null, false, false, true, null, false, '#a6bbc2', array['/photos/illustratives/verre-trempe.webp']::text[], '{"price_from":true}'::jsonb, array['De 500 FCFA à 1 000 FCFA selon le modèle', 'Toutes marques', 'Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '28 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -377,14 +377,24 @@ begin
   end if;
 
   -- Version 4 : visuels officiels de marques (CREDITS-IMAGES.md), même règle
-  update public.products set images = array['/photos/officielles/samsung-galaxy-a17-noir.webp', '/photos/officielles/samsung-galaxy-a17-noir-dos.webp', '/photos/officielles/samsung-galaxy-a17-noir-profil.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'samsung-galaxy-a17' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/officielles/samsung-galaxy-a16-noir.webp', '/photos/officielles/samsung-galaxy-a16-gris.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'samsung-galaxy-a16' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  if v_version < 4 then
+    update public.products set images = array['/photos/officielles/samsung-galaxy-a17-noir.webp', '/photos/officielles/samsung-galaxy-a17-noir-dos.webp', '/photos/officielles/samsung-galaxy-a17-noir-profil.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'samsung-galaxy-a17' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/officielles/samsung-galaxy-a16-noir.webp', '/photos/officielles/samsung-galaxy-a16-gris.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'samsung-galaxy-a16' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  end if;
+
+  -- Version 5 : images illustratives (CREDITS-IMAGES.md), même règle
+  update public.products set images = array['/photos/illustratives/tecno-spark-40.webp']::text[], image_bg = coalesce(image_bg, '#111111')
+    where slug = 'tecno-spark-40' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/illustratives/ecouteurs-sans-fil.webp']::text[]
+    where slug = 'ecouteurs-sans-fil' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/illustratives/verre-trempe.webp']::text[], image_bg = coalesce(image_bg, '#a6bbc2')
+    where slug = 'verre-trempe' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
 
   -- Marqueur : un second passage ne modifie plus rien
-  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 4))
-  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 4, 'updated_at', now());
+  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 5))
+  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 5, 'updated_at', now());
   if v_version < 1 then
     raise notice 'Fiche client importée : 30 produits en vente, 2 masqués.';
   else

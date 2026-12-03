@@ -16,6 +16,8 @@ export type CartItem = {
   storage?: string;
   price: number;
   image: string;
+  /** Image qui n'est pas la photo du produit : mention « Image illustrative ». */
+  imageIllustrative?: boolean;
   qty: number;
   maxQty: number;
   /** Produit à livraison offerte : la commande entière ne paie pas la livraison. */

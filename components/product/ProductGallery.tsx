@@ -3,6 +3,7 @@
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useState } from "react";
 import type { ProductImage } from "@/data/products";
+import { t } from "@/i18n";
 import { imageBg, imageFit } from "@/lib/product-helpers";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ export function ProductGallery({ images, soldOut, imageBg: bg }: { images: Produ
           className={cn(imageFit(look), soldOut && "opacity-60 grayscale")}
         />
       </div>
+      {current.illustrative && <p className="mt-1.5 text-xs text-muted">{t.product.illustrative}</p>}
       {images.length > 1 && (
         <ul className="mt-3 flex gap-2" aria-label="Photos du produit">
           {images.map((img, i) => (

@@ -41,6 +41,7 @@ export function useAddToCart() {
         storage,
         price: priceFor(p, storage).price,
         image: p.images[0].src,
+        imageIllustrative: p.images[0].illustrative || undefined,
         maxQty: p.stock,
         freeDelivery: p.freeDelivery || undefined,
       },

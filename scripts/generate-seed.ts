@@ -83,9 +83,10 @@ const indent = (s: string) =>
  *     à une base déjà importée en version 1, sans toucher au stock ni aux prix ;
  *  3. visuels provisoires de fournisseurs (public/photos/fournisseurs), posés seulement
  *     sur un produit qui n'a encore que le dessin provisoire ou une ancienne photo connue ;
- *  4. visuels officiels de marques (public/photos/officielles, CREDITS-IMAGES.md), même règle.
+ *  4. visuels officiels de marques (public/photos/officielles, CREDITS-IMAGES.md), même règle ;
+ *  5. images illustratives (public/photos/illustratives, CREDITS-IMAGES.md), même règle.
  */
-const IMPORT_VERSION = 4;
+const IMPORT_VERSION = 5;
 
 /** Anciennes photos d'exemple, remplaçables par la version 3 (jamais une photo de l'admin). */
 const OLD_SAMPLE_PHOTOS = ["/photos/ecouteurs-conduction-yesido-640.webp", "/photos/station-charge-3en1-627.webp"];
@@ -176,7 +177,8 @@ function photoUpdates(prefix: string) {
   return products
     .filter((p) => p.images.some((i) => i.src.startsWith(prefix)))
     .flatMap((p) => [
-      `update public.products set images = ${arr(p.images.map((i) => i.src))}, image_bg = coalesce(image_bg, ${q(p.imageBg ?? "#ffffff")})`,
+      // Fond : seulement si l'image en a un (sinon photo recadrée), jamais à la place de celui de l'admin
+      `update public.products set images = ${arr(p.images.map((i) => i.src))}${p.imageBg ? `, image_bg = coalesce(image_bg, ${q(p.imageBg)})` : ""}`,
       `  where slug = ${q(p.slug)} and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (${arr(OLD_SAMPLE_PHOTOS)}));`,
     ]);
 }
@@ -222,7 +224,12 @@ const body: string[] = [
   "end if;",
   "",
   "-- Version 4 : visuels officiels de marques (CREDITS-IMAGES.md), même règle",
-  ...photoUpdates("/photos/officielles/"),
+  "if v_version < 4 then",
+  indent(photoUpdates("/photos/officielles/").join("\n")),
+  "end if;",
+  "",
+  "-- Version 5 : images illustratives (CREDITS-IMAGES.md), même règle",
+  ...photoUpdates("/photos/illustratives/"),
   "",
   "-- Marqueur : un second passage ne modifie plus rien",
   `insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', ${q(IMPORT_LABEL)}, 'version', ${IMPORT_VERSION}))`,
