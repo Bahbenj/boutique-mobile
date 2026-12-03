@@ -138,11 +138,12 @@ export function CheckoutForm({
   const offered = items.some((i) => i.freeDelivery);
   const discount = codeDiscount(subtotal, promo);
   const fee = deliveryFee(mode, zone, subtotal - discount, freeFrom, offered);
-  // Régions : jamais de paiement à la livraison (la base le refuse aussi, cod_not_in_region)
+  // Régions (réponse du client) : ni paiement à la livraison ni paiement en ligne avant l'envoi ;
+  // Orange Money après le dépôt du colis. Aucun mode proposé : la commande se finit sur WhatsApp
+  // (le serveur refuse aussi : region_whatsapp_only ; la base refuse le paiement à la livraison).
   const inRegion = mode === "home" && zone?.group === "region";
-  const usablePayments = inRegion ? payments.filter((m) => m.id !== "cod") : payments;
-  // Aucun autre mode actif (Orange Money sans numéro) : la commande se finit sur WhatsApp
-  const whatsappOnly = inRegion && usablePayments.length === 0;
+  const usablePayments = inRegion ? [] : payments;
+  const whatsappOnly = inRegion;
   const selectedPayment = usablePayments.find((m) => m.id === payment) ?? usablePayments[0];
   const zoneGroups = [
     { label: "District de Bamako", zones: zones.filter((z) => z.group === "bamako") },
@@ -188,6 +189,7 @@ export function CheckoutForm({
         delivery: `livraison en région, ${zone?.delay}`,
         payment: "orange_money",
         paymentNote: t.checkout.regionPayMethod,
+        notice: t.checkout.regionPay,
         subtotal,
         discount,
         promoCode: discount > 0 && promo ? promo.code : null,
@@ -505,7 +507,6 @@ export function CheckoutForm({
             )
           )}
           {!whatsappOnly && selectedPayment?.instructions && <p className="mt-3 rounded-2xl bg-raised p-3 text-sm">{selectedPayment.instructions}</p>}
-          {inRegion && !whatsappOnly && <p className="mt-3 text-sm text-muted">{t.checkout.regionPay}</p>}
         </fieldset>
       </div>
 

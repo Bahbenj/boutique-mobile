@@ -187,7 +187,9 @@ test("mon compte : commande, adresse et suivi", async () => {
   await expect(c.getByText(PRODUCT).first()).toBeVisible();
 });
 
-test("commande en région : pas de paiement à la livraison (autre mode ou fin sur WhatsApp)", async () => {
+const REGION_TEXT = "Pour les régions, vous payez par Orange Money après le dépôt de votre colis, et nous vous envoyons la photo du bordereau d'expédition.";
+
+test("commande en région : aucun paiement en ligne ni à la livraison, fin sur WhatsApp", async () => {
   const { count: before } = await sb.from("orders").select("id", { count: "exact", head: true }).eq("user_id", customer.id);
   await c.goto(`/produit/${productSlug}`);
   await c.getByRole("button", { name: "Ajouter au panier" }).first().click();
@@ -197,22 +199,12 @@ test("commande en région : pas de paiement à la livraison (autre mode ou fin s
   const fresh = c.getByLabel("Nouvelle adresse");
   if (await fresh.count()) await fresh.check();
   await c.getByLabel("Région / commune").selectOption("kayes");
+  await c.getByLabel("Ville").fill("Kayes N'Di");
   await c.getByLabel("Adresse (rue, numéro, repère)").fill("Quartier Plateau, près du marché");
-  // Réponse claire, pas une erreur : jamais de paiement à la livraison en région
-  await expect(c.getByText(/vous payez par Orange Money après le dépôt du colis/).first()).toBeVisible();
-  await expect(c.getByRole("radio", { name: "Paiement à la livraison" })).toHaveCount(0);
-  // Autre mode activé dans l'admin (Orange Money, Moov…) : commande en ligne avec ce mode
-  const { data: pay } = await sb.from("settings").select("value").eq("key", "payment").single();
-  const others = ((pay?.value as { methods?: { id: string; enabled: boolean }[] })?.methods ?? []).filter((m) => m.enabled && m.id !== "cod");
-  if (others.length) {
-    await expect(c.getByText("Commande en région : à finir sur WhatsApp")).toHaveCount(0);
-    await expect(c.getByRole("button", { name: "Valider la commande" })).toBeVisible();
-    await c.getByLabel("Région / commune").selectOption("bamako-commune-1");
-    await expect(c.getByRole("button", { name: "Valider la commande" })).toBeVisible();
-    return;
-  }
-  // Aucun autre mode : la commande se finit sur WhatsApp
+  // Un seul comportement : aucun mode de paiement en ligne ni à la livraison, fin sur WhatsApp
   await expect(c.getByText("Commande en région : à finir sur WhatsApp")).toBeVisible();
+  await expect(c.getByText(REGION_TEXT).first()).toBeVisible();
+  for (const name of ["Paiement à la livraison", "Orange Money", "Moov Money"]) await expect(c.getByRole("radio", { name })).toHaveCount(0);
   await expect(c.getByRole("button", { name: "Valider la commande" })).toHaveCount(0);
   // Message WhatsApp pré-rempli (window.open intercepté), rien d'enregistré
   await c.evaluate(() => {
@@ -222,13 +214,14 @@ test("commande en région : pas de paiement à la livraison (autre mode ou fin s
       return null;
     };
   });
-  await c.getByRole("button", { name: "Finir ma commande sur WhatsApp" }).click();
+  await c.getByRole("button", { name: "Finir sur WhatsApp" }).click();
   const link = await c.evaluate(() => (window as unknown as { __wa?: string }).__wa ?? "");
   const text = new URL(link).searchParams.get("text") ?? "";
   expect(text).toContain(PRODUCT);
-  expect(text).toContain("Orange Money après dépôt du colis");
+  expect(text).toMatch(/Total hors livraison : [\d\s\u00a0\u202f]+FCFA/);
+  expect(text).toContain("Kayes N'Di");
   expect(text).toContain("Région de Kayes");
-  expect(text).toContain("prix selon le quartier, à confirmer");
+  expect(text).toContain(REGION_TEXT);
   const { count: after } = await sb.from("orders").select("id", { count: "exact", head: true }).eq("user_id", customer.id);
   expect(after).toBe(before);
   // Retour à Bamako : le paiement à la livraison revient

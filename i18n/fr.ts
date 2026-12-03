@@ -141,9 +141,10 @@ export const fr = {
     deliveryNote: "Livraison payante, le prix dépend de votre quartier, confirmé avec vous sur WhatsApp avant l'envoi.",
     deliveryQuote: "Selon le quartier, confirmé sur WhatsApp",
     regionPayTitle: "Commande en région : à finir sur WhatsApp",
-    regionPay: "En région, pas de paiement à la livraison : vous payez par Orange Money après le dépôt du colis, et nous vous envoyons la photo du bordereau d'expédition.",
-    regionPayCta: "Finir ma commande sur WhatsApp",
-    regionPayMethod: "Orange Money après dépôt du colis (région)",
+    // Réponse du client (30/11/2026) : ni paiement à la livraison, ni paiement avant l'envoi
+    regionPay: "Pour les régions, vous payez par Orange Money après le dépôt de votre colis, et nous vous envoyons la photo du bordereau d'expédition.",
+    regionPayCta: "Finir sur WhatsApp",
+    regionPayMethod: "Orange Money après le dépôt du colis",
     payment: "Paiement",
     noOnlinePayment: "Rien à payer en ligne : nous vous confirmons tout par WhatsApp.",
     choose: "Choisir…",

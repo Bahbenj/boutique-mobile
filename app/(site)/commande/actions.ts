@@ -11,7 +11,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { MAINTENANCE_TITLE } from "@/lib/store-info";
-import { getStoreSettings } from "@/lib/storefront";
+import { getCheckoutSettings, getStoreSettings } from "@/lib/storefront";
 import { verifyTurnstile } from "@/lib/turnstile";
 
 /**
@@ -93,6 +93,8 @@ const messages: Record<string, string> = {
   promo_code_min_order: "Le montant minimum pour ce code promo n'est pas atteint.",
   account_suspended: "Ce compte est suspendu. Pour en savoir plus, écrivez-nous sur WhatsApp.",
   too_many_orders: "Vous avez passé plusieurs commandes en peu de temps. Pour une commande de plus, réessayez dans une heure ou écrivez-nous sur WhatsApp.",
+  region_whatsapp_only:
+    "Pour les régions, la commande se termine sur WhatsApp : vous payez par Orange Money après le dépôt de votre colis, et nous vous envoyons la photo du bordereau d'expédition.",
   cod_not_in_region:
     "Le paiement à la livraison n'est pas proposé en région : vous payez par Orange Money après le dépôt du colis. Finissez votre commande sur WhatsApp.",
   price_on_request: "Un produit de votre panier se commande sur WhatsApp (prix selon le modèle ou sur demande). Retirez-le du panier puis réessayez.",
@@ -122,6 +124,11 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
 
   // Mode maintenance : refus immédiat (la base refuse aussi : déclencheur orders_maintenance_guard)
   if ((await getStoreSettings()).maintenance) return { ok: false, error: messages.store_closed };
+
+  // Régions : jamais de commande en ligne (paiement Orange Money après le dépôt du colis, sur WhatsApp)
+  if (delivery === "home" && (await getCheckoutSettings()).zones.find((zn) => zn.id === customer.zone_id)?.group === "region") {
+    return { ok: false, error: messages.region_whatsapp_only };
+  }
 
   // Anti-robot (Cloudflare Turnstile, si configuré). Cloudflare injoignable : envoi WhatsApp
   // seul, sans rien enregistrer ni réserver de stock (la vente n'est pas perdue).

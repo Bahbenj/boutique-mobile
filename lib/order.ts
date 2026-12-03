@@ -48,6 +48,7 @@ export function orderWhatsappMessage({
   fee,
   pickup = false,
   paymentNote,
+  notice,
 }: {
   number?: string;
   lines: OrderLine[];
@@ -62,6 +63,8 @@ export function orderWhatsappMessage({
   pickup?: boolean;
   /** Libellé du paiement à la place de celui du mode (ex. Orange Money après dépôt, en région). */
   paymentNote?: string;
+  /** Phrase ajoutée sous le paiement (ex. conditions des commandes en région). */
+  notice?: string;
 }) {
   const rows = lines.map((l) => `• ${l.qty} × ${l.name}${l.variant ? ` (${l.variant})` : ""} : ${formatPrice(l.price * l.qty)}`);
   return [
@@ -75,6 +78,7 @@ export function orderWhatsappMessage({
     `${pickup ? "Retrait" : "Livraison"} (${delivery}) : ${fee ? formatPrice(fee) : pickup ? "gratuit" : "prix selon le quartier, à confirmer"}`,
     `${fee || pickup ? "Total" : "Total hors livraison"} : ${formatPrice(subtotal - discount + fee)}`,
     `Paiement : ${paymentNote ?? paymentLabel(payment)}`,
+    ...(notice ? [notice] : []),
     "",
     `Nom : ${customer.name}`,
     `Téléphone : ${formatMlPhoneIntl(customer.phone)}`,
