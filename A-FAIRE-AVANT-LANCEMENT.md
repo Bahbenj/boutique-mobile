@@ -95,7 +95,7 @@ Les visuels de marques ou de fournisseurs (`public/photos/fournisseurs/`, envoy�
 | `…6.47.03_PM_1` et `…6.47.03_PM_2` (écouteurs **HEPU H639**, boîtier) | sa fiche ne contient qu'un « Casque Bluetooth Hepu » : un casque, pas des écouteurs à boîtier ; association douteuse | ces écouteurs sont-ils le « Casque Bluetooth Hepu » de la fiche, les « Écouteurs sans fil », ou un produit à ajouter (prix) ? |
 | `…6.47.03_PM` (écouteurs open-ear **HEPU HP-685**, beige et noir, capture de vidéo) | produit absent de sa fiche | **confirmer que le client vend ce produit, et son prix** |
 | `…6.41.05_PM` | logo 3D, déjà utilisé | — |
-| `WhatsApp Unknown 2026-11-30 at 6.42.48 PM.zip` et `6.49.33 PM.zip` (Téléchargements) | archives arrivées en même temps, non ouvertes (contenu inconnu) | que contiennent-elles ? |
+| `WhatsApp Unknown 2026-11-30 at 6.42.48 PM.zip` et `6.49.33 PM.zip` (Téléchargements) | contenu listé sans extraction le 03/12 : 9 images (téléphones, 18 h 41) et 9 images + la vidéo (accessoires, 18 h 46–47), **identiques octet pour octet** (CRC32) aux fichiers déjà copiés dans `reference-client/photos/` : rien de nouveau, rien intégré | — |
 
 **Noms des modèles HEPU à confirmer sur WhatsApp** : les visuels disent **H639** et **HP-685**, alors que l'ancienne boutique Oumistore affichait **H649** et **H685**. Rien n'a été renommé sur le site.
 
