@@ -27,7 +27,7 @@ begin
     when not exists (select 1 from public.settings where key = 'import_fiche_client') then 0
     else coalesce((select (value ->> 'version')::integer from public.settings where key = 'import_fiche_client'), 1)
   end;
-  if v_version >= 3 then
+  if v_version >= 4 then
     raise notice 'Fiche client déjà importée (%) : rien n''a été modifié.', (select value ->> 'applied_at' from public.settings where key = 'import_fiche_client');
     return;
   end if;
@@ -72,7 +72,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Samsung Galaxy A17', 'samsung-galaxy-a17', 'Samsung Galaxy A17 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 95000, null, 5, 'neuf', null, null, false, true, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Garantie 1 mois']::text[], '[]'::jsonb, now() + interval '2 milliseconds'
+    select 'Samsung Galaxy A17', 'samsung-galaxy-a17', 'Samsung Galaxy A17 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Garantie 1 mois.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 95000, null, 5, 'neuf', null, null, false, true, true, null, false, '#ffffff', array['/photos/officielles/samsung-galaxy-a17-noir.webp', '/photos/officielles/samsung-galaxy-a17-noir-dos.webp', '/photos/officielles/samsung-galaxy-a17-noir-profil.webp']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Garantie 1 mois']::text[], '[]'::jsonb, now() + interval '2 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -81,7 +81,7 @@ begin
       promo_starts_at = case when products.promo_price < excluded.price then products.promo_starts_at end,
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
     insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
-    select 'Samsung Galaxy A16', 'samsung-galaxy-a16', 'Samsung Galaxy A16 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 80000, null, 6, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/smartphones.svg']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '3 milliseconds'
+    select 'Samsung Galaxy A16', 'samsung-galaxy-a16', 'Samsung Galaxy A16 neuf, 128 Go de stockage et 4 Go de RAM. Couleur selon arrivage. Vendu sans garantie.', (select id from public.categories where slug = 'smartphones'), 'Samsung', 80000, null, 6, 'neuf', null, null, false, false, true, null, false, '#ffffff', array['/photos/officielles/samsung-galaxy-a16-noir.webp', '/photos/officielles/samsung-galaxy-a16-gris.webp']::text[], '{}'::jsonb, array['128 Go de stockage, 4 Go de RAM', 'Couleur selon arrivage', 'Sans garantie']::text[], '[]'::jsonb, now() + interval '3 milliseconds'
     on conflict (slug) do update set
       name = excluded.name, description = excluded.description, category_id = excluded.category_id, brand = excluded.brand,
       price = excluded.price, old_price = null, stock = excluded.stock, condition = excluded.condition, grade = excluded.grade,
@@ -356,27 +356,35 @@ begin
 
   -- Version 3 : visuels de fournisseurs, seulement à la place d'un dessin provisoire ou d'une
   -- ancienne photo d'exemple (une photo déposée dans l'admin n'est jamais remplacée)
-  update public.products set images = array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp', '/photos/fournisseurs/samsung-galaxy-a07-vert.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'samsung-galaxy-a07-128go' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'samsung-galaxy-a07-64go' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/fournisseurs/samsung-galaxy-z-fold-8-gris.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-profil.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-blanc.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'samsung-galaxy-z-fold-8' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/fournisseurs/tecno-pop-20-noir.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'tecno-pop-20' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/fournisseurs/casque-super-bass-noir-orange.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'casque-bluetooth-super-bass' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/fournisseurs/ecouteurs-conduction-air-blanc.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'ecouteurs-conduction-air-yesido' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/fournisseurs/station-charge-3-en-1-noire.webp', '/photos/fournisseurs/station-charge-3-en-1-appareils.webp', '/photos/fournisseurs/station-charge-3-en-1-schema.webp', '/photos/station-charge-3en1-627.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
-    where slug = 'station-charge-sans-fil-3-en-1' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  -- Écouteurs à conduction d'air : produit vendu blanc, sans marque visible (la marque Yesido
-  -- ne venait que de l'ancienne photo noire) ; seulement si la valeur d'exemple est restée
-  update public.products set brand = '' where slug = 'ecouteurs-conduction-air-yesido' and brand = 'Yesido';
+  if v_version < 3 then
+    update public.products set images = array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp', '/photos/fournisseurs/samsung-galaxy-a07-vert.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'samsung-galaxy-a07-128go' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/samsung-galaxy-a07-noir.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'samsung-galaxy-a07-64go' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/samsung-galaxy-z-fold-8-gris.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-profil.webp', '/photos/fournisseurs/samsung-galaxy-z-fold-8-blanc.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'samsung-galaxy-z-fold-8' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/tecno-pop-20-noir.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'tecno-pop-20' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/casque-super-bass-noir-orange.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'casque-bluetooth-super-bass' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/ecouteurs-conduction-air-blanc.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'ecouteurs-conduction-air-yesido' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/station-charge-3-en-1-noire.webp', '/photos/fournisseurs/station-charge-3-en-1-appareils.webp', '/photos/fournisseurs/station-charge-3-en-1-schema.webp', '/photos/station-charge-3en1-627.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'station-charge-sans-fil-3-en-1' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    -- Écouteurs à conduction d'air : produit vendu blanc, sans marque visible (la marque Yesido
+    -- ne venait que de l'ancienne photo noire) ; seulement si la valeur d'exemple est restée
+    update public.products set brand = '' where slug = 'ecouteurs-conduction-air-yesido' and brand = 'Yesido';
+  end if;
+
+  -- Version 4 : visuels officiels de marques (CREDITS-IMAGES.md), même règle
+  update public.products set images = array['/photos/officielles/samsung-galaxy-a17-noir.webp', '/photos/officielles/samsung-galaxy-a17-noir-dos.webp', '/photos/officielles/samsung-galaxy-a17-noir-profil.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'samsung-galaxy-a17' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  update public.products set images = array['/photos/officielles/samsung-galaxy-a16-noir.webp', '/photos/officielles/samsung-galaxy-a16-gris.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+    where slug = 'samsung-galaxy-a16' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
 
   -- Marqueur : un second passage ne modifie plus rien
-  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 3))
-  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 3, 'updated_at', now());
+  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 4))
+  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 4, 'updated_at', now());
   if v_version < 1 then
     raise notice 'Fiche client importée : 30 produits en vente, 2 masqués.';
   else

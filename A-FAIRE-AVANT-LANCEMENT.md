@@ -56,12 +56,12 @@
 | **Loupe d'écran** (en vente) | 0 (dessin) | la loupe, de face et dépliée |
 | Samsung Galaxy A07 128 Go | 2 visuels de la marque (noir, vert) | ses photos du téléphone reçu |
 | Samsung Galaxy A07 64 Go | 1 visuel de la marque (noir) | noir et gris, de face et de dos |
-| Samsung Galaxy A17 | 0 (dessin) | de face et de dos |
-| Samsung Galaxy A16 | 0 (dessin) | de face et de dos |
+| Samsung Galaxy A17 | 3 visuels officiels Samsung (noir, CREDITS-IMAGES.md) | ses photos ; **confirmer la version 4G** (SM-A175) |
+| Samsung Galaxy A16 | 2 visuels officiels Samsung (noir, gris, CREDITS-IMAGES.md) | ses photos ; **confirmer la version 4G** (SM-A165) |
 | Samsung Galaxy Z Fold 8 | 3 visuels de la marque (gris, profil, blanc avec texte) | plié et déplié |
 | Tecno Pop 20 | 1 visuel de la marque (noir) | noir et gris, de face et de dos |
-| Tecno Spark 40 | 0 (dessin) | « blanc sale » et gris |
-| Itel T5606, Itel 2167, Itel 2160, Tecno T302, Tecno T528 | 0 (dessin) | chaque modèle de face (5 photos) |
+| Tecno Spark 40 | 0 (dessin) : images officielles écartées, couleurs non identifiables avec certitude | « blanc sale » et gris (et le nom exact du coloris : Veil White ? Titanium Grey ?) |
+| Itel T5606, Itel 2167, Itel 2160, Tecno T302, Tecno T528 | 0 (dessin) : aucune image officielle en ligne | chaque modèle de face (5 photos) |
 | Casque Bluetooth Super Bass | 1 visuel fournisseur (noir et orange, même casque que son affiche « Super Bass ») | sa photo du casque |
 | Casque Bluetooth Hepu | 0 (dessin) | le casque noir |
 | Écouteurs sans fil | 0 (dessin) | les modèles en stock avec leur boîtier (marqué « envoyée ») |
@@ -104,6 +104,8 @@ Les visuels de marques ou de fournisseurs (`public/photos/fournisseurs/`, envoy�
 `public/photos/videos/atelier-reparation.mp4` / `.webm` (9 s, muette, 680 et 750 Ko) et son aperçu : prête sur /reparation, **masquée** (`config/site.ts → features.workshopVideo: false`). **Obtenir l'accord du technicien filmé (son visage est visible) et du client avant publication**, le noter ici, puis passer le réglage à `true`.
 
 Accord pour la vidéo d'atelier : *pas encore obtenu.*
+
+Recherche sur Internet du 03/12/2026 (sources officielles seulement) : provenance des images retenues et raisons des refus dans `CREDITS-IMAGES.md`.
 
 Une photo qui ne se charge plus (fichier supprimé, lien erroné) est remplacée automatiquement par un visuel neutre : le site n'affiche jamais d'image cassée.
 

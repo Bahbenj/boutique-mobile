@@ -82,9 +82,10 @@ const indent = (s: string) =>
  *  2. réponses de suivi du même jour : seulement des ajouts ciblés, appliqués aussi
  *     à une base déjà importée en version 1, sans toucher au stock ni aux prix ;
  *  3. visuels provisoires de fournisseurs (public/photos/fournisseurs), posés seulement
- *     sur un produit qui n'a encore que le dessin provisoire ou une ancienne photo connue.
+ *     sur un produit qui n'a encore que le dessin provisoire ou une ancienne photo connue ;
+ *  4. visuels officiels de marques (public/photos/officielles, CREDITS-IMAGES.md), même règle.
  */
-const IMPORT_VERSION = 3;
+const IMPORT_VERSION = 4;
 
 /** Anciennes photos d'exemple, remplaçables par la version 3 (jamais une photo de l'admin). */
 const OLD_SAMPLE_PHOTOS = ["/photos/ecouteurs-conduction-yesido-640.webp", "/photos/station-charge-3en1-627.webp"];
@@ -170,6 +171,16 @@ const followUp: string[] = [
   `    and not (${q(ACCESSORY_WARRANTY)} = any(highlights));`,
 ];
 
+/** Photos posées seulement à la place d'un dessin provisoire ou d'une ancienne photo d'exemple. */
+function photoUpdates(prefix: string) {
+  return products
+    .filter((p) => p.images.some((i) => i.src.startsWith(prefix)))
+    .flatMap((p) => [
+      `update public.products set images = ${arr(p.images.map((i) => i.src))}, image_bg = coalesce(image_bg, ${q(p.imageBg ?? "#ffffff")})`,
+      `  where slug = ${q(p.slug)} and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (${arr(OLD_SAMPLE_PHOTOS)}));`,
+    ]);
+}
+
 const onSale = products.filter((p) => p.isActive).length;
 const body: string[] = [
   "if to_regprocedure('public.orders_price_from_guard()') is null or to_regprocedure('public.orders_cod_region_guard()') is null then",
@@ -199,15 +210,19 @@ const body: string[] = [
   "",
   "-- Version 3 : visuels de fournisseurs, seulement à la place d'un dessin provisoire ou d'une",
   "-- ancienne photo d'exemple (une photo déposée dans l'admin n'est jamais remplacée)",
-  ...products
-    .filter((p) => p.images.some((i) => i.src.startsWith("/photos/fournisseurs/")))
-    .flatMap((p) => [
-      `update public.products set images = ${arr(p.images.map((i) => i.src))}, image_bg = coalesce(image_bg, ${q(p.imageBg ?? "#ffffff")})`,
-      `  where slug = ${q(p.slug)} and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (${arr(OLD_SAMPLE_PHOTOS)}));`,
-    ]),
-  "-- Écouteurs à conduction d'air : produit vendu blanc, sans marque visible (la marque Yesido",
-  "-- ne venait que de l'ancienne photo noire) ; seulement si la valeur d'exemple est restée",
-  "update public.products set brand = '' where slug = 'ecouteurs-conduction-air-yesido' and brand = 'Yesido';",
+  "if v_version < 3 then",
+  indent(
+    [
+      ...photoUpdates("/photos/fournisseurs/"),
+      "-- Écouteurs à conduction d'air : produit vendu blanc, sans marque visible (la marque Yesido",
+      "-- ne venait que de l'ancienne photo noire) ; seulement si la valeur d'exemple est restée",
+      "update public.products set brand = '' where slug = 'ecouteurs-conduction-air-yesido' and brand = 'Yesido';",
+    ].join("\n"),
+  ),
+  "end if;",
+  "",
+  "-- Version 4 : visuels officiels de marques (CREDITS-IMAGES.md), même règle",
+  ...photoUpdates("/photos/officielles/"),
   "",
   "-- Marqueur : un second passage ne modifie plus rien",
   `insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', ${q(IMPORT_LABEL)}, 'version', ${IMPORT_VERSION}))`,

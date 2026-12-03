@@ -168,6 +168,13 @@ const photo = (file: string, alt: string): ProductImage => ({ src: `/photos/${fi
  */
 const supplier = (file: string, alt: string): ProductImage => ({ src: `/photos/fournisseurs/${file}`, alt });
 
+/**
+ * Visuels officiels des marques trouvés sur Internet (public/photos/officielles,
+ * `node scripts/photos-officielles.mjs`, provenance dans CREDITS-IMAGES.md) :
+ * provisoires, à remplacer par les vraies photos du client.
+ */
+const official = (file: string, alt: string): ProductImage => ({ src: `/photos/officielles/${file}`, alt });
+
 // Couleurs des pastilles (teinte indicative du coloris annoncé par le client)
 const NOIR = { name: "Noir", hex: "#1c1c1e" };
 const GRIS = { name: "Gris", hex: "#8e8e93" };
@@ -257,7 +264,12 @@ const productInputs: ProductInput[] = [
     brand: "Samsung",
     category: "smartphones",
     price: 95_000,
-    images: [img("smartphones", "Samsung Galaxy A17")],
+    images: [
+      official("samsung-galaxy-a17-noir.webp", "Samsung Galaxy A17 noir, de face et de dos"),
+      official("samsung-galaxy-a17-noir-dos.webp", "Samsung Galaxy A17 noir, de dos"),
+      official("samsung-galaxy-a17-noir-profil.webp", "Samsung Galaxy A17 noir, de trois quarts"),
+    ],
+    imageBg: "#ffffff",
     stock: 5,
     highlights: [`128${NBSP}Go de stockage, 4${NBSP}Go de RAM`, RANDOM_COLOR, "Garantie 1 mois"],
     specs: [],
@@ -271,7 +283,11 @@ const productInputs: ProductInput[] = [
     brand: "Samsung",
     category: "smartphones",
     price: 80_000,
-    images: [img("smartphones", "Samsung Galaxy A16")],
+    images: [
+      official("samsung-galaxy-a16-noir.webp", "Samsung Galaxy A16 noir, de dos et de face"),
+      official("samsung-galaxy-a16-gris.webp", "Samsung Galaxy A16 gris, de dos et de face"),
+    ],
+    imageBg: "#ffffff",
     stock: 6,
     highlights: [`128${NBSP}Go de stockage, 4${NBSP}Go de RAM`, RANDOM_COLOR, "Sans garantie"],
     specs: [],
