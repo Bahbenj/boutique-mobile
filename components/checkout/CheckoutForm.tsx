@@ -430,7 +430,7 @@ export function CheckoutForm({
                 name="address"
                 autoComplete="street-address"
                 defaultValue={pre.address}
-                placeholder="Rue, porte et repère (ex. derrière la pharmacie)"
+                placeholder="Ex. Rue 45, près de la pharmacie"
                 className="sm:col-span-2"
                 error={errors.address}
               />

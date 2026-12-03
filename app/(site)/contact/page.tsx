@@ -88,7 +88,7 @@ export default async function ContactPage() {
             <ul className="mt-4 flex flex-wrap gap-2">
               {social.facebook && (
                 <li>
-                  <Button href={social.facebook} variant="light" size="sm">
+                  <Button href={social.facebook} variant="light">
                     <IconFacebook size={16} />
                     Facebook
                   </Button>
@@ -96,7 +96,7 @@ export default async function ContactPage() {
               )}
               {social.instagram && (
                 <li>
-                  <Button href={social.instagram} variant="light" size="sm">
+                  <Button href={social.instagram} variant="light">
                     <IconInstagram size={16} />
                     Instagram
                   </Button>
@@ -104,14 +104,14 @@ export default async function ContactPage() {
               )}
               {social.tiktok && (
                 <li>
-                  <Button href={social.tiktok} variant="light" size="sm">
+                  <Button href={social.tiktok} variant="light">
                     <IconTiktok size={16} />
                     TikTok {tiktokHandleOf(social.tiktok)}
                   </Button>
                 </li>
               )}
               <li>
-                <Button href={whatsappLink(reviewRequestMessage, store.whatsapp)} variant="light" size="sm">
+                <Button href={whatsappLink(reviewRequestMessage, store.whatsapp)} variant="light">
                   <IconWhatsApp size={16} />
                   {t.home.leaveReview}
                 </Button>

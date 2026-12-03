@@ -76,7 +76,7 @@ async function Account({ searchParams }: Pick<PageProps<"/compte">, "searchParam
         title="Mes commandes"
         action={
           orders.length > 0 && (
-            <Link href="/compte/commandes" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
+            <Link href="/compte/commandes" className="text-sm font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
               Tout voir
             </Link>
           )
@@ -159,7 +159,7 @@ async function Account({ searchParams }: Pick<PageProps<"/compte">, "searchParam
       <Section
         title="Mes réparations"
         action={
-          <Link href="/reparation#devis" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
+          <Link href="/reparation#devis" className="text-sm font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
             Demander un devis
           </Link>
         }
@@ -197,19 +197,19 @@ async function Account({ searchParams }: Pick<PageProps<"/compte">, "searchParam
       </Section>
 
       <Section title="Sécurité et confidentialité">
-        <ul className="space-y-2 text-[0.9375rem]">
+        <ul className="space-y-4 text-[0.9375rem]">
           <li>
-            <Link href="/compte/nouveau-mot-de-passe" className="font-semibold text-accent underline-offset-4 hover:underline">
+            <Link href="/compte/nouveau-mot-de-passe" className="font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
               {customer.provider === "google" ? "Ajouter un mot de passe" : "Changer mon mot de passe"}
             </Link>
           </li>
           <li>
-            <Link href="/confidentialite" className="font-semibold text-accent underline-offset-4 hover:underline">
+            <Link href="/confidentialite" className="font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
               Politique de confidentialité
             </Link>
           </li>
           <li>
-            <Link href="/compte/supprimer" className="font-semibold text-danger underline-offset-4 hover:underline">
+            <Link href="/compte/supprimer" className="font-semibold text-danger underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
               Supprimer mon compte et mes données
             </Link>
           </li>

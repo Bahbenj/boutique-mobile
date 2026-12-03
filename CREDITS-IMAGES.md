@@ -39,6 +39,10 @@ Affichées avec la mention **« Image illustrative »** sous la photo (fiche, gr
 
 Visuels de marques ou de fournisseurs reçus sur WhatsApp le 30/11/2026 (`reference-client/photos/`, `node scripts/photos-fournisseurs.mjs`) : Galaxy A07, Z Fold 8, Tecno Pop 20, casque Super Bass, écouteurs à conduction d'air, station de charge 3 en 1 ; et, pour des produits **masqués** en attendant le client, écouteurs Hepu HP-685 (bandes noires retirées), Hepu H639 (2 visuels) et tablette d'écriture LCD rose (capture de statut rognée sur le produit). Détail et images mises de côté : `A-FAIRE-AVANT-LANCEMENT.md`.
 
+## Photos de l'accueil et de la page Réparation (`data/home.ts`)
+
+Chargées depuis Unsplash (`images.unsplash.com`), [Licence Unsplash](https://unsplash.com/license) : usage commercial gratuit, attribution non obligatoire. Photos `1592750475338-74b7b21085ab` (dos d'iPhone, **logo Apple visible**), `1590658268037-6bf12165a8df` (écouteurs, dont des **AirPods**), `1581092921461-eab62e97a780` (réparation d'une carte électronique, mains seulement), `1610945265064-0e34e5519bbf` (**Galaxy S21+**, marque et modèle lisibles). Trois montrent des produits que la boutique ne vend pas : à remplacer par les photos du client (décision en attente).
+
 ## Photos du client (`public/photos/*.webp`)
 
 Photos publiées par le client (montre Yesido IO22, station de charge 3 en 1 argentée, mini batterie porte-clés…), traitées par `npm run photos:optimize`.

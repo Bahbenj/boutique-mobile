@@ -284,7 +284,7 @@ function Panel({ id, title, href, linkLabel = "Tout voir", children }: { id: str
           {title}
         </h2>
         {href && (
-          <Link href={href} className="shrink-0 text-sm font-semibold text-muted hover:text-fg">
+          <Link href={href} className="shrink-0 text-sm font-semibold text-muted hover:text-fg relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
             {linkLabel}
           </Link>
         )}

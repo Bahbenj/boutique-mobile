@@ -25,7 +25,7 @@ async function Signup({ searchParams }: Pick<PageProps<"/compte/inscription">, "
       footer={
         <>
           Déjà un compte&nbsp;?{" "}
-          <Link href={`/compte/connexion?next=${encodeURIComponent(next)}`} className="font-semibold text-accent underline-offset-4 hover:underline">
+          <Link href={`/compte/connexion?next=${encodeURIComponent(next)}`} className="font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
             Se connecter
           </Link>
         </>

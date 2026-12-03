@@ -123,7 +123,7 @@ export function RepairQuoteForm() {
         <Field
           label="Modèle du téléphone"
           name="device"
-          placeholder="Ex. Samsung Galaxy A15, Tecno Spark 20"
+          placeholder="Ex. Galaxy A15, Tecno Spark 20"
           maxLength={80}
           required
           error={errors.device}

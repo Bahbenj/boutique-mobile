@@ -60,10 +60,12 @@ export function Navbar({ announcement = null, maintenance = null, demo = false }
           "backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(0))]:bg-surface",
         )}
       >
-        {/* Démo (NEXT_PUBLIC_DEMO_BANNER=1) : pastille discrète posée sur la barre, sans décaler la page */}
+        {/* Démo (NEXT_PUBLIC_DEMO_BANNER=1) : pastille discrète posée sur la barre, sans décaler la page ;
+            sur mobile, courte et à droite, sous les boutons (jamais sur le logo) */}
         {demo && (
-          <p className="pointer-events-none absolute -bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-raised px-2.5 py-0.5 text-[0.625rem] leading-4 font-semibold whitespace-nowrap text-muted ring-1 ring-line">
-            Version de démonstration · contenus provisoires
+          <p className="pointer-events-none absolute end-3 -bottom-2 z-10 rounded-full bg-raised px-2.5 py-0.5 text-[0.625rem] leading-4 font-semibold whitespace-nowrap text-muted ring-1 ring-line sm:end-auto sm:left-1/2 sm:-translate-x-1/2">
+            <span className="sm:hidden">Démonstration</span>
+            <span className="max-sm:hidden">Version de démonstration · contenus provisoires</span>
           </p>
         )}
         <div className="flex h-14 items-center gap-2 ps-4 pe-2 sm:h-16 sm:ps-5">

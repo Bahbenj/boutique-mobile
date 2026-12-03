@@ -28,7 +28,7 @@ async function Login({ searchParams }: Pick<PageProps<"/compte/connexion">, "sea
       footer={
         <>
           Pas encore de compte&nbsp;?{" "}
-          <Link href={`/compte/inscription?next=${encodeURIComponent(next)}`} className="font-semibold text-accent underline-offset-4 hover:underline">
+          <Link href={`/compte/inscription?next=${encodeURIComponent(next)}`} className="font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
             Créer un compte
           </Link>
         </>

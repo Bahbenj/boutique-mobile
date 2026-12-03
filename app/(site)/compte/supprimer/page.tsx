@@ -12,7 +12,7 @@ export default function DeleteAccountPage() {
       title="Supprimer mon compte"
       lead="Votre compte, votre profil et votre adresse enregistrée seront effacés définitivement. Cette action ne peut pas être annulée."
       footer={
-        <Link href="/compte" className="font-semibold text-accent underline-offset-4 hover:underline">
+        <Link href="/compte" className="font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
           Garder mon compte
         </Link>
       }
@@ -21,7 +21,7 @@ export default function DeleteAccountPage() {
         <li>Impossible tant qu&apos;une commande ou une réparation est en cours.</li>
         <li>
           Vos commandes passées sont conservées pour notre comptabilité, détachées de votre compte (voir la{" "}
-          <Link href="/confidentialite" className="font-semibold text-accent underline-offset-4 hover:underline">
+          <Link href="/confidentialite" className="font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
             politique de confidentialité
           </Link>
           ).

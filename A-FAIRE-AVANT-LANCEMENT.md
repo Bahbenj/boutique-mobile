@@ -1,6 +1,6 @@
 # À faire avant le lancement
 
-État au 30 novembre 2026 au soir, après la fiche du client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`) et ses réponses de suivi. Le code est à jour ; il reste surtout **des actions sur Supabase et l'hébergement**, et **des informations à demander au client**. Presque tout le reste se règle dans l'admin, sans toucher au code.
+État au 3 décembre 2026, après la fiche du client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`) et ses réponses de suivi. Le code est à jour ; il reste surtout **des actions sur Supabase et l'hébergement**, et **des informations à demander au client**. Presque tout le reste se règle dans l'admin, sans toucher au code.
 
 ## 0. À faire sur Supabase et l'hébergement
 
@@ -9,11 +9,13 @@
 | 1 | **Mettre la base à jour** (migrations 33 à 37 et catalogue) | Supabase → SQL Editor : coller **tout** `supabase/all-in-one.sql` → Run, puis **tout** `supabase/import-fiche-client.sql` → Run. Message attendu : « Fiche client importée : 30 produits en vente, 5 masqués » (ou « Mise à jour de suivi appliquée » sur une base déjà importée). Sans cela, le site en ligne garde l'ancien catalogue, la livraison « offerte » et le paiement à la livraison en région. Détails : `supabase/README.md`. |
 | 2 | **Vérifier les comptes suspendus** après la migration 35 | `select count(*) from auth.users where banned_until = 'infinity';` doit donner 0 ; le test e2e « compte suspendu » passe alors. |
 | 3 | **Domaine définitif et hébergement** | `NEXT_PUBLIC_SITE_URL`, `config/site.ts → url` (encore `https://www.example.com`). Fiche : « .com, .org, .ml » sans nom choisi, formule non choisie, « besoin de conseil ». Voir `DEPLOIEMENT.md`, section D. |
-| 4 | **Variables de lancement** | `NEXT_PUBLIC_ALLOW_INDEXING=1`, sans `NEXT_PUBLIC_DEMO_BANNER` (la pastille « Version de démonstration » chevauche un peu le logo à 360 px). |
+| 4 | **Variables de lancement** | `NEXT_PUBLIC_ALLOW_INDEXING=1`, sans `NEXT_PUBLIC_DEMO_BANNER` (pastille « Démonstration » ; sur mobile, elle est désormais à droite, sous les boutons, et ne touche plus le logo). |
 | 5 | **Réglages Auth** | `supabase/README.md`, section 6 bis (SMTP, Google, URL, Multi-Factor TOTP activé). |
 | 6 | **Test de la session de 12 heures** | Seul e2e ignoré : demande `supabase/tests/e2e-horloge.sql` sur un projet Supabase de test. |
 | 7 | **Sauvegardes** | Hebdomadaires, et un premier essai de restauration (`deploy/sauvegarde/LISEZMOI.md`). |
 | 8 | **Commandes de test** | Annuler puis effacer (README Supabase, section 7 H). |
+| 8 bis | **Bandeau d'annonce « -10% sur tous les produits »** | Affiché en haut du site par la base de démonstration (Admin → Paramètres → Annonce), alors qu'**aucune promotion n'existe** : les prix restent pleins. Le retirer, ou créer la promotion (Admin → Promotions), avant d'ouvrir le site au public. Rien n'a été modifié. |
+| 8 ter | **Importer les versions 4 à 6** sur la base | La base de `.env.local` est restée à la version 3 de l'import (03/12) : coller `supabase/import-fiche-client.sql` pour avoir les visuels officiels (A17, A16), les images illustratives et les 3 brouillons masqués. |
 
 ## 1. À demander au client (par WhatsApp)
 
@@ -79,8 +81,9 @@
 | Station de charge 3 en 1 | 3 visuels fournisseur (noire) + son ancienne photo (argentée) | sa photo, fond clair |
 | Mini batterie porte-clés | 1 (photo client, petite) | une photo plus grande sur fond clair |
 | Photos des catégories Smartphones, Téléphones à touches, Coques et protections | dessin | une photo de rayon en magasin |
-| Accueil et page Réparation | 5 photos de banque d'images (Unsplash) | photos de la boutique, de l'atelier, de l'équipe |
+| Accueil et page Réparation | 4 photos de banque d'images (Unsplash, `data/home.ts`) : **iPhone avec logo Apple, AirPods, Galaxy S21+**, produits que la boutique ne vend pas (décision : les garder jusqu'aux photos du client, ou les remplacer par les visuels du catalogue) | photos de la boutique, de l'atelier, de l'équipe |
 | *Masqués* : casques ANC Yesido et EP07 | 1 et 0 | seulement s'ils sont remis en vente |
+| *Masqués* : brouillons Hepu HP-685, Hepu H639, tablette LCD | visuels du client (section « Brouillons masqués ») | une photo de chaque, fond clair |
 
 Les visuels de marques ou de fournisseurs (`public/photos/fournisseurs/`, envoyés par le client le 30/11/2026), les visuels officiels (`public/photos/officielles/`) et les images illustratives (`public/photos/illustratives/`) sont **provisoires** et portent la mention « Image illustrative » sous la photo : à remplacer par ses vraies photos dès qu'il les envoie (Admin → Produits → la fiche → Photos). La mention disparaît d'elle-même avec la nouvelle photo.
 
@@ -110,10 +113,10 @@ Créés **masqués** (invisibles du public, refusés à la commande) avec la men
 
 Accord pour la vidéo d'atelier : *pas encore obtenu.*
 
-Recherche sur Internet du 03/12/2026 (sources officielles seulement) : provenance des images retenues et raisons des refus dans `CREDITS-IMAGES.md`.
+Recherche sur Internet du 03/12/2026 (sites officiels des marques et banque d'images libre Pexels, jamais de boutique) : provenance, licence et raisons des refus dans `CREDITS-IMAGES.md`.
 
 Une photo qui ne se charge plus (fichier supprimé, lien erroné) est remplacée automatiquement par un visuel neutre : le site n'affiche jamais d'image cassée.
 
 ## 2. Fait (30 novembre 2026)
 
-Catalogue de la fiche (30 produits en vente, 5 masqués dont 3 brouillons, import rejouable) ; prix « à partir de » et « sur demande » commandés sur WhatsApp ; tarifs de réparation, diagnostic 2 000 FCFA payant même sans réparation ; mentions légales (entreprise individuelle, RCCM, NIF) ; adresse « Marché de N'Tabacoro » ; WhatsApp 63 51 55 82 ; livraison sans montant ni gratuité ; pas de paiement à la livraison en région (bloqué aussi en base) ; garantie et retour 24 h des accessoires ; dimanche 9 h – 20 h ; sans Facebook ni Instagram ; itinéraire Apple Plans ; plus aucun numéro de démo ; logo 3D (en-tête, icônes, image de partage) ; suspension de compte lisible par Supabase ; zones tactiles de 44 px et aucun texte coupé à 360 px. Aucune mention d'oumistore.com sur le site.
+Catalogue de la fiche (30 produits en vente, 5 masqués dont 3 brouillons, import rejouable) ; prix « à partir de » et « sur demande » commandés sur WhatsApp ; tarifs de réparation, diagnostic 2 000 FCFA payant même sans réparation ; mentions légales (entreprise individuelle, RCCM, NIF) ; adresse « Marché de N'Tabacoro » ; WhatsApp 63 51 55 82 ; livraison sans montant ni gratuité ; pas de paiement à la livraison en région (bloqué aussi en base) ; garantie et retour 24 h des accessoires ; dimanche 9 h – 20 h ; sans Facebook ni Instagram ; itinéraire Apple Plans ; plus aucun numéro de démo ; logo 3D (en-tête, icônes, image de partage) ; suspension de compte lisible par Supabase ; zones tactiles de 44 px et aucun texte coupé à 360 px (revérifié le 03/12 sur 35 pages : site, compte, admin ; liens isolés du compte et du tableau de bord agrandis, boutons de la page Contact à 44 px). Aucune mention d'oumistore.com sur le site.

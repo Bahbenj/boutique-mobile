@@ -12,7 +12,7 @@ export default function MyOrdersPage() {
   return (
     <Container className="pt-28 pb-20 sm:pt-36 sm:pb-28">
       <div className="mx-auto max-w-3xl">
-        <Link href="/compte" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
+        <Link href="/compte" className="text-sm font-semibold text-accent underline-offset-4 hover:underline relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']">
           ← Mon compte
         </Link>
         <h1 className="mt-3 text-[clamp(2.25rem,9vw,3.5rem)] leading-[0.95] font-extrabold tracking-[-0.04em]">
