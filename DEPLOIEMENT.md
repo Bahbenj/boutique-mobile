@@ -163,7 +163,7 @@ bash /srv/mobile-empire/repo/deploy/mise-a-jour.sh
 **Garde-fous : le cache des pages sur disque.** Next.js garde des pages toutes prêtes dans `.next/server/route-cache`. Une page gardée pendant une maintenance (« Boutique fermée temporairement ») pourrait être resservie par un serveur redémarré, alors que la boutique est rouverte. D'où deux règles, appliquées par `deploy/mise-a-jour.sh` :
 
 1. **Redémarrer toujours après un `npm run build` complet**, jamais seul après une maintenance. Le script refuse de basculer si la construction est incomplète (`.next/BUILD_ID` absent). Ne lancez jamais `pm2 restart mobile-empire` à la main.
-2. **Avant `next start`, supprimer `.next/server/route-cache` si le serveur est redémarré sans recompilation.** Le script le fait lors du retour automatique, et dans son mode `--redemarrer`, à utiliser à la place de `pm2 restart` :
+2. **Avant `next start`, supprimer `.next/server/route-cache` si le serveur est redémarré sans recompilation.** `mise-a-jour.sh` le fait lors du retour automatique et dans son mode `--redemarrer` (à utiliser à la place de `pm2 restart`) ; `retour-arriere.sh` le fait aussi :
 
 ```bash
 bash /srv/mobile-empire/repo/deploy/mise-a-jour.sh --redemarrer   # version en ligne, sans reconstruire
@@ -175,10 +175,9 @@ bash /srv/mobile-empire/repo/deploy/mise-a-jour.sh --redemarrer   # version en l
 bash /srv/mobile-empire/repo/deploy/retour-arriere.sh                 # version précédente
 ls -1t /srv/mobile-empire/releases                                    # versions disponibles
 bash /srv/mobile-empire/repo/deploy/retour-arriere.sh <dossier>       # version choisie
-bash /srv/mobile-empire/repo/deploy/mise-a-jour.sh --redemarrer       # puis : vide le cache des pages et redémarre
 ```
 
-Un retour arrière redémarre une version **sans la recompiler** : enchaînez toujours avec `mise-a-jour.sh --redemarrer` (garde-fou 2 ci-dessus).
+Un retour arrière redémarre une version **sans la recompiler** : `retour-arriere.sh` vide lui-même son cache des pages (garde-fou 2 ci-dessus) puis vérifie que le site répond ; `--redemarrer` n'est donc **pas** nécessaire après lui.
 
 Un retour arrière ne touche pas la base : une migration SQL déjà appliquée reste en place. Les migrations ajoutent sans rien retirer, mais une version du site bien plus ancienne qu'une migration peut mal fonctionner avec elle (ex. avant la migration 23, le site commandait sans compte client) : revenez seulement à la version immédiatement précédente.
 
