@@ -71,6 +71,13 @@ Le catalogue vient de la fiche remplie par le client (`reference-client/Mobile_E
 
 **Base déjà installée** : dans **SQL Editor**, collez d'abord **tout** `supabase/all-in-one.sql` → **Run** (migrations 33 à 37 ; sans elles l'import s'arrête avec « Base pas à jour »), puis **tout** `supabase/import-fiche-client.sql` → **Run**. Le message « Fiche client importée : 30 produits en vente, 2 masqués » s'affiche dans l'onglet **Messages** (« Mise à jour de suivi appliquée » sur une base déjà importée en version 1).
 
+**Après un SQL collé dans SQL Editor, le site ne le voit pas tout de suite** : contrairement à l'admin, SQL Editor ne vide pas le cache du catalogue (« use cache », relu au plus tard après 1 h). Pour le voir aussitôt :
+- en local : arrêtez **tous** les serveurs (`next dev` compris, qui garde son propre cache dans `.next/dev`), supprimez `.next`, puis `npm run build && npm run start` ;
+- en ligne : `bash /srv/mobile-empire/repo/deploy/mise-a-jour.sh --redemarrer` (serveur privé) ou « Redeploy » sur Vercel ;
+- ou modifiez n'importe quel produit dans l'admin puis annulez : chaque action de l'admin vide le cache du catalogue.
+
+Vérification : la ligne `import_fiche_client` de la table `settings` doit porter la **version 5** (`select value from settings where key = 'import_fiche_client';`). Une version plus ancienne veut dire que le dernier `import-fiche-client.sql` n'a pas encore été collé.
+
 Ce que fait l'import, dans une seule transaction (en cas d'erreur, rien n'est appliqué) :
 
 - **upsert par slug** : un produit déjà en base (ex. `casque-bluetooth-super-bass`) reçoit le nom, le prix, le stock, les couleurs, les options, les points forts, les caractéristiques et la catégorie de la fiche ; sinon il est créé. Les **photos**, le fond des photos, la pastille, la livraison offerte, « Mis en avant » et « Nouveau » déjà réglés dans l'admin sont **gardés**. Une promo de l'admin encore inférieure au nouveau prix est gardée, sinon retirée ;
