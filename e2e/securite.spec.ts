@@ -173,6 +173,10 @@ test("compte suspendu : connexion refusée, puis réactivé", async ({ browser }
 
   await a.getByRole("button", { name: "Réactiver le compte" }).click();
   await expect(a.getByText(/Compte suspendu le/)).toHaveCount(0);
+  // Après un envoi refusé, le formulaire garde l'e-mail mais vide le mot de passe (action de
+  // formulaire React 19) : le client le retape, comme sur un vrai téléphone
+  await expect(form.getByLabel("Mot de passe", { exact: true })).toHaveValue("");
+  await form.getByLabel("Mot de passe", { exact: true }).fill(E2E.password);
   await form.getByRole("button", { name: /Se connecter/ }).click();
   await c.waitForURL((u) => !u.pathname.startsWith("/compte/connexion"));
   const { data: acts } = await sb.from("activity_log").select("action").eq("entity_id", client.id).in("action", ["suspension", "réactivation"]);
@@ -321,7 +325,17 @@ test("équipe : réinitialisation de la double authentification d'un vendeur (co
 
 test("mode maintenance : boutique fermée, commandes refusées (site et API), admin accessible, réouverture", async ({ browser }) => {
   const { data: before } = await sb.from("settings").select("value").eq("key", "maintenance").single();
-  const { data: product } = await sb.from("products").select("id").eq("is_active", true).gt("stock", 0).limit(1).single();
+  // Produit commandable sans choix (ni couleur, ni option, ni prix « à partir de » / sur demande) :
+  // sinon place_order refuse avant même le contrôle de la maintenance (invalid_variant…)
+  const { data: product } = await sb
+    .from("products")
+    .select("id")
+    .eq("is_active", true)
+    .gt("stock", 0)
+    .gt("price", 0)
+    .filter("variants", "eq", "{}")
+    .limit(1)
+    .single();
   const a = await newPage(browser);
   const site = await newPage(browser, true);
   try {
