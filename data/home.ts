@@ -1,7 +1,8 @@
 /**
- * Contenu éditorial (accueil, page Réparation). Les images Unsplash sont des
- * placeholders sobres en attendant les photos du magasin (public/photos, voir
- * son README). Ne jamais charger d'image depuis Facebook.
+ * Contenu éditorial (accueil, page Réparation). Hero : vitrines des produits vendus
+ * (`node scripts/photos-accueil.mjs`) et logo ; seule la photo d'atelier vient
+ * d'Unsplash (sans marque), en attendant les photos du magasin (public/photos, voir
+ * son README). Jamais d'image d'un produit que la boutique ne vend pas, ni depuis Facebook.
  */
 import { siteConfig, type DeliveryZone, type PaymentMethod } from "@/config/site";
 
@@ -14,8 +15,13 @@ export type HeroScene = {
   text: string;
   image: string;
   alt: string;
-  /** Cadrage de l'image sur mobile (object-position). */
+  /** Cadrage de l'image sur mobile (object-position), pour une photo plein écran. */
   focus?: string;
+  /**
+   * Vitrine : image entière (jamais rognée) dans un cadre de cette couleur, au-dessus
+   * du texte sur mobile, à droite sur ordinateur. Sans `frame` : photo plein écran.
+   */
+  frame?: string;
 };
 
 export const heroScenes: HeroScene[] = [
@@ -23,17 +29,17 @@ export const heroScenes: HeroScene[] = [
     label: "Téléphones",
     title: "Nouveau.",
     text: "Samsung, Tecno et bien d'autres : trouvez votre prochain smartphone chez nous.",
-    image: unsplash("1592750475338-74b7b21085ab", 2000),
-    alt: "Dos d'un smartphone graphite sur fond sombre",
-    focus: "60% 40%",
+    image: "/photos/accueil/vitrine-telephones.webp",
+    alt: "Samsung Galaxy A17, Galaxy A07, Tecno Pop 20 et Galaxy Z Fold 8",
+    frame: "#ffffff",
   },
   {
     label: "Accessoires",
     title: "Équipé.",
     text: "Écouteurs, casques, montres connectées, chargeurs : tout ce qu'il faut à votre téléphone.",
-    image: unsplash("1590658268037-6bf12165a8df", 2000),
-    alt: "Écouteurs sans fil et leurs boîtiers",
-    focus: "50% 40%",
+    image: "/photos/accueil/vitrine-accessoires.webp",
+    alt: "Casque Bluetooth Super Bass noir et orange, station de charge 3 en 1",
+    frame: "#ffffff",
   },
   {
     label: "Atelier",
@@ -47,9 +53,9 @@ export const heroScenes: HeroScene[] = [
     label: "Livraison",
     title: "Livré.",
     text: "Commandez en ligne, nous livrons partout au Mali. Vous payez à la réception.",
-    image: unsplash("1610945265064-0e34e5519bbf", 2000),
-    alt: "Smartphone posé sur sa boîte",
-    focus: "50% 45%",
+    image: "/brand/logo-mobile-empire-3d.jpg",
+    alt: "Logo Mobile Empire, smartphone repair & E-commerce",
+    frame: "#060606",
   },
 ];
 

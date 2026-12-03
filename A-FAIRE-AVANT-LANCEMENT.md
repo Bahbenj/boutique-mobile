@@ -81,7 +81,7 @@
 | Station de charge 3 en 1 | 3 visuels fournisseur (noire) + son ancienne photo (argentée) | sa photo, fond clair |
 | Mini batterie porte-clés | 1 (photo client, petite) | une photo plus grande sur fond clair |
 | Photos des catégories Smartphones, Téléphones à touches, Coques et protections | dessin | une photo de rayon en magasin |
-| Accueil et page Réparation | 4 photos de banque d'images (Unsplash, `data/home.ts`) : **iPhone avec logo Apple, AirPods, Galaxy S21+**, produits que la boutique ne vend pas (décision : les garder jusqu'aux photos du client, ou les remplacer par les visuels du catalogue) | photos de la boutique, de l'atelier, de l'équipe |
+| Accueil et page Réparation | hero : vitrines du catalogue (téléphones, accessoires) et logo ; 1 photo d'atelier Unsplash sans marque (scène « Réparé », pages Réparation et À propos) | photos de la boutique, de l'atelier, de l'équipe |
 | *Masqués* : casques ANC Yesido et EP07 | 1 et 0 | seulement s'ils sont remis en vente |
 | *Masqués* : brouillons Hepu HP-685, Hepu H639, tablette LCD | visuels du client (section « Brouillons masqués ») | une photo de chaque, fond clair |
 

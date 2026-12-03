@@ -170,24 +170,45 @@ export function HeroScroll() {
         <div className="absolute inset-0" aria-hidden="true">
           {scenes.map((s, i) => (
             <div key={s.title} data-img className="absolute inset-0" style={{ opacity: i === 0 ? 1 : 0 }}>
-              <div data-zoom className="absolute inset-0 will-change-transform">
-                <Image
-                  src={s.image}
-                  alt=""
-                  fill
-                  sizes="100vw"
-                  quality={75}
-                  preload={i === 0}
-                  fetchPriority={i === 0 ? "high" : "low"}
-                  className="object-cover"
-                  style={{ objectPosition: s.focus }}
-                />
-              </div>
+              {s.frame ? (
+                // Vitrine : image entière dans son cadre, au-dessus du texte (mobile) ou à droite (ordinateur)
+                <div
+                  data-zoom
+                  className="absolute inset-x-4 top-[7.75rem] bottom-[22.5rem] will-change-transform sm:inset-x-8 sm:top-36 sm:bottom-[29rem] lg:start-[44%] lg:end-60 lg:top-32 lg:bottom-[18rem]"
+                >
+                  <div className="relative mx-auto h-full max-w-xl overflow-hidden rounded-[1.75rem] ring-1 ring-white/10" style={{ backgroundColor: s.frame }}>
+                    <Image
+                      src={s.image}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 36rem, 92vw"
+                      quality={75}
+                      preload={i === 0}
+                      fetchPriority={i === 0 ? "high" : "low"}
+                      className="object-contain p-[4%]"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div data-zoom className="absolute inset-0 will-change-transform">
+                  <Image
+                    src={s.image}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    quality={75}
+                    preload={i === 0}
+                    fetchPriority={i === 0 ? "high" : "low"}
+                    className="object-cover"
+                    style={{ objectPosition: s.focus }}
+                  />
+                  {/* Voiles pour la lisibilité (photo plein écran seulement) */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/30" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent lg:via-transparent" />
+                </div>
+              )}
             </div>
           ))}
-          {/* Voiles pour la lisibilité */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/30" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent lg:via-transparent" />
         </div>
 
         {/* Compteur + label (haut gauche) */}
