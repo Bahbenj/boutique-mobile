@@ -27,7 +27,7 @@ begin
     when not exists (select 1 from public.settings where key = 'import_fiche_client') then 0
     else coalesce((select (value ->> 'version')::integer from public.settings where key = 'import_fiche_client'), 1)
   end;
-  if v_version >= 5 then
+  if v_version >= 6 then
     raise notice 'Fiche client déjà importée (%) : rien n''a été modifié.', (select value ->> 'applied_at' from public.settings where key = 'import_fiche_client');
     return;
   end if;
@@ -325,7 +325,7 @@ begin
       promo_ends_at = case when products.promo_price < excluded.price then products.promo_ends_at end;
 
     -- 3. Produits retirés de la vente en attendant le client : masqués, jamais supprimés
-    update public.products set is_active = false where slug in ('casque-bluetooth-anc-yesido', 'casque-anc-ep07') and is_active;
+    update public.products set is_active = false where slug in ('casque-bluetooth-anc-yesido', 'casque-anc-ep07', 'ecouteurs-hepu-hp-685', 'ecouteurs-hepu-h639', 'tablette-ecriture-lcd-rose') and is_active;
 
     -- 4. Anciens exemples remplacés : supprimés, sauf s'ils ont déjà été commandés (alors masqués)
     delete from public.products p where p.slug in ('smartphone-samsung', 'smartphone-tecno')
@@ -350,7 +350,7 @@ begin
 
     -- Accessoires (et occasion) : garantie et retour 24 h, ajouté aux points forts s'il manque
     update public.products set highlights = array_append(highlights, 'Garantie et retour : 24 h')
-      where slug in ('casque-bluetooth-super-bass', 'casque-bluetooth-hepu', 'ecouteurs-conduction-air-yesido', 'ecouteurs-sans-fil', 'casque-p47', 'ecouteurs-toutes-marques', 'casque-bluetooth-anc-yesido', 'casque-anc-ep07', 'montre-connectee-yesido-io22', 'chargeur-45w-iphone', 'chargeur-original-type-c', 'station-charge-sans-fil-3-en-1', 'mini-batterie-porte-cles', 'chargeurs-hepu-hoyando-super', 'cable-3-tetes', 'batteries-externes', 'coques-samsung', 'coques-tecno', 'verre-trempe', 'loupe-ecran')
+      where slug in ('casque-bluetooth-super-bass', 'casque-bluetooth-hepu', 'ecouteurs-conduction-air-yesido', 'ecouteurs-sans-fil', 'casque-p47', 'ecouteurs-toutes-marques', 'casque-bluetooth-anc-yesido', 'casque-anc-ep07', 'montre-connectee-yesido-io22', 'chargeur-45w-iphone', 'chargeur-original-type-c', 'station-charge-sans-fil-3-en-1', 'mini-batterie-porte-cles', 'chargeurs-hepu-hoyando-super', 'cable-3-tetes', 'batteries-externes', 'coques-samsung', 'coques-tecno', 'verre-trempe', 'loupe-ecran', 'ecouteurs-hepu-hp-685', 'ecouteurs-hepu-h639', 'tablette-ecriture-lcd-rose')
         and not ('Garantie et retour : 24 h' = any(highlights));
   end if;
 
@@ -371,6 +371,12 @@ begin
       where slug = 'ecouteurs-conduction-air-yesido' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
     update public.products set images = array['/photos/fournisseurs/station-charge-3-en-1-noire.webp', '/photos/fournisseurs/station-charge-3-en-1-appareils.webp', '/photos/fournisseurs/station-charge-3-en-1-schema.webp', '/photos/station-charge-3en1-627.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
       where slug = 'station-charge-sans-fil-3-en-1' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/ecouteurs-hepu-hp-685.webp']::text[]
+      where slug = 'ecouteurs-hepu-hp-685' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/ecouteurs-hepu-h639.webp', '/photos/fournisseurs/ecouteurs-hepu-h639-autonomie.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'ecouteurs-hepu-h639' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/fournisseurs/tablette-ecriture-lcd-rose.webp']::text[], image_bg = coalesce(image_bg, '#ffffff')
+      where slug = 'tablette-ecriture-lcd-rose' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
     -- Écouteurs à conduction d'air : produit vendu blanc, sans marque visible (la marque Yesido
     -- ne venait que de l'ancienne photo noire) ; seulement si la valeur d'exemple est restée
     update public.products set brand = '' where slug = 'ecouteurs-conduction-air-yesido' and brand = 'Yesido';
@@ -385,20 +391,34 @@ begin
   end if;
 
   -- Version 5 : images illustratives (CREDITS-IMAGES.md), même règle
-  update public.products set images = array['/photos/illustratives/tecno-spark-40.webp']::text[], image_bg = coalesce(image_bg, '#111111')
-    where slug = 'tecno-spark-40' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/illustratives/ecouteurs-sans-fil.webp']::text[]
-    where slug = 'ecouteurs-sans-fil' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
-  update public.products set images = array['/photos/illustratives/verre-trempe.webp']::text[], image_bg = coalesce(image_bg, '#a6bbc2')
-    where slug = 'verre-trempe' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  if v_version < 5 then
+    update public.products set images = array['/photos/illustratives/tecno-spark-40.webp']::text[], image_bg = coalesce(image_bg, '#111111')
+      where slug = 'tecno-spark-40' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/illustratives/ecouteurs-sans-fil.webp']::text[]
+      where slug = 'ecouteurs-sans-fil' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+    update public.products set images = array['/photos/illustratives/verre-trempe.webp']::text[], image_bg = coalesce(image_bg, '#a6bbc2')
+      where slug = 'verre-trempe' and not exists (select 1 from unnest(images) i where i not like '/photos/provisoire/%' and i <> all (array['/photos/ecouteurs-conduction-yesido-640.webp', '/photos/station-charge-3en1-627.webp']::text[]));
+  end if;
+
+  -- Version 6 : brouillons MASQUÉS (nom et prix à confirmer par le client, publication depuis
+  -- l'admin) ; créés seulement s'ils n'existent pas : un produit déjà là n'est jamais modifié
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Écouteurs Hepu HP-685', 'ecouteurs-hepu-hp-685', 'Écouteurs Hepu HP-685, ouverts sur l''oreille.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Hepu', 12500, null, 0, 'neuf', null, null, false, false, false, null, false, null, array['/photos/fournisseurs/ecouteurs-hepu-hp-685.webp']::text[], '{}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '100 milliseconds'
+  on conflict (slug) do nothing;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Écouteurs Hepu H639', 'ecouteurs-hepu-h639', 'Écouteurs sans fil Hepu avec leur boîtier de charge.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Hepu', 13500, null, 0, 'neuf', null, null, false, false, false, null, false, '#ffffff', array['/photos/fournisseurs/ecouteurs-hepu-h639.webp', '/photos/fournisseurs/ecouteurs-hepu-h639-autonomie.webp']::text[], '{}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '101 milliseconds'
+  on conflict (slug) do nothing;
+  insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+  select 'Tablette d''écriture LCD rose', 'tablette-ecriture-lcd-rose', 'Tablette d''écriture LCD rose avec son stylet.', (select id from public.categories where slug = 'gadgets'), '', 0, null, 0, 'neuf', null, null, false, false, false, null, false, '#ffffff', array['/photos/fournisseurs/tablette-ecriture-lcd-rose.webp']::text[], '{"price_on_request":true}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '102 milliseconds'
+  on conflict (slug) do nothing;
 
   -- Marqueur : un second passage ne modifie plus rien
-  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 5))
-  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 5, 'updated_at', now());
+  insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', 'Fiche client du 30/11/2026', 'version', 6))
+  on conflict (key) do update set value = public.settings.value || jsonb_build_object('version', 6, 'updated_at', now());
   if v_version < 1 then
-    raise notice 'Fiche client importée : 30 produits en vente, 2 masqués.';
+    raise notice 'Fiche client importée : 30 produits en vente, 5 masqués.';
   else
-    raise notice 'Mise à jour de suivi appliquée : 30 produits en vente, 2 masqués.';
+    raise notice 'Mise à jour de suivi appliquée : 30 produits en vente, 5 masqués.';
   end if;
 end
 $import$;

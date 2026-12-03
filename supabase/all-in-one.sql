@@ -6117,4 +6117,16 @@ insert into public.products (name, slug, description, category_id, brand, price,
 select 'Loupe d''écran', 'loupe-ecran', 'Loupe d''écran pour smartphone : l''image de votre téléphone en plus grand, pour vos vidéos.', (select id from public.categories where slug = 'gadgets'), '', 0, null, 0, 'neuf', null, null, false, false, true, null, false, null, array['/photos/provisoire/gadgets.svg']::text[], '{"price_on_request":true}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '31 milliseconds'
 on conflict (slug) do nothing;
 
+insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+select 'Écouteurs Hepu HP-685', 'ecouteurs-hepu-hp-685', 'Écouteurs Hepu HP-685, ouverts sur l''oreille.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Hepu', 12500, null, 0, 'neuf', null, null, false, false, false, null, false, null, array['/photos/fournisseurs/ecouteurs-hepu-hp-685.webp']::text[], '{}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '32 milliseconds'
+on conflict (slug) do nothing;
+
+insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+select 'Écouteurs Hepu H639', 'ecouteurs-hepu-h639', 'Écouteurs sans fil Hepu avec leur boîtier de charge.', (select id from public.categories where slug = 'ecouteurs-casques'), 'Hepu', 13500, null, 0, 'neuf', null, null, false, false, false, null, false, '#ffffff', array['/photos/fournisseurs/ecouteurs-hepu-h639.webp', '/photos/fournisseurs/ecouteurs-hepu-h639-autonomie.webp']::text[], '{}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '33 milliseconds'
+on conflict (slug) do nothing;
+
+insert into public.products (name, slug, description, category_id, brand, price, old_price, stock, condition, grade, battery, is_new, is_featured, is_active, tag, free_delivery, image_bg, images, variants, highlights, specs, created_at)
+select 'Tablette d''écriture LCD rose', 'tablette-ecriture-lcd-rose', 'Tablette d''écriture LCD rose avec son stylet.', (select id from public.categories where slug = 'gadgets'), '', 0, null, 0, 'neuf', null, null, false, false, false, null, false, '#ffffff', array['/photos/fournisseurs/tablette-ecriture-lcd-rose.webp']::text[], '{"price_on_request":true}'::jsonb, array['Garantie et retour : 24 h']::text[], '[]'::jsonb, now() + interval '34 milliseconds'
+on conflict (slug) do nothing;
+
 commit;

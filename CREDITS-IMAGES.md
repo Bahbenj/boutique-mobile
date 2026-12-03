@@ -37,7 +37,7 @@ Affichées avec la mention **« Image illustrative »** sous la photo (fiche, gr
 
 ## Visuels envoyés par le client (`public/photos/fournisseurs/`)
 
-Visuels de marques ou de fournisseurs reçus sur WhatsApp le 30/11/2026 (`reference-client/photos/`, `node scripts/photos-fournisseurs.mjs`) : Galaxy A07, Z Fold 8, Tecno Pop 20, casque Super Bass, écouteurs à conduction d'air, station de charge 3 en 1. Détail et images mises de côté : `A-FAIRE-AVANT-LANCEMENT.md`.
+Visuels de marques ou de fournisseurs reçus sur WhatsApp le 30/11/2026 (`reference-client/photos/`, `node scripts/photos-fournisseurs.mjs`) : Galaxy A07, Z Fold 8, Tecno Pop 20, casque Super Bass, écouteurs à conduction d'air, station de charge 3 en 1 ; et, pour des produits **masqués** en attendant le client, écouteurs Hepu HP-685 (bandes noires retirées), Hepu H639 (2 visuels) et tablette d'écriture LCD rose (capture de statut rognée sur le produit). Détail et images mises de côté : `A-FAIRE-AVANT-LANCEMENT.md`.
 
 ## Photos du client (`public/photos/*.webp`)
 

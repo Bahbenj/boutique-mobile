@@ -16,7 +16,10 @@ const out = join(process.cwd(), "public", "photos", "fournisseurs");
 mkdirSync(out, { recursive: true });
 
 const W = (stamp) => `WhatsApp_Image_2026-11-30_at_${stamp}.jpeg`;
-/** [fichier source, nom publié, liseré à rogner en px (ligne de capture sur un bord)] */
+/**
+ * [fichier source, nom publié, liseré à rogner en px (ligne de capture sur un bord),
+ *  ou zone à garder { top, height } (bandes noires, capture de statut WhatsApp)]
+ */
 const images = [
   [W("6.41.05_PM_1"), "tecno-pop-20-noir", 6],
   [W("6.41.06_PM_1"), "samsung-galaxy-a07-noir", 6],
@@ -29,6 +32,11 @@ const images = [
   [W("6.47.04_PM"), "station-charge-3-en-1-noire", 0],
   [W("6.47.04_PM_1"), "station-charge-3-en-1-appareils", 0],
   [W("6.47.04_PM_2"), "station-charge-3-en-1-schema", 0],
+  // Produits masqués en attendant le client (nom et prix à confirmer)
+  [W("6.47.03_PM"), "ecouteurs-hepu-hp-685", { top: 103, height: 962 }], // bandes noires retirées
+  [W("6.47.03_PM_2"), "ecouteurs-hepu-h639", 0],
+  [W("6.47.03_PM_1"), "ecouteurs-hepu-h639-autonomie", 0],
+  [W("6.46.59_PM"), "tablette-ecriture-lcd-rose", { top: 347, height: 586 }], // zone blanche du produit seulement
 ];
 
 for (const [file, name, edge] of images) {
@@ -38,8 +46,12 @@ for (const [file, name, edge] of images) {
     continue;
   }
   const { width, height } = await sharp(input).metadata();
+  const area =
+    typeof edge === "number"
+      ? { left: edge, top: edge, width: width - 2 * edge, height: height - 2 * edge }
+      : { left: 0, top: edge.top, width, height: edge.height };
   const info = await sharp(input)
-    .extract({ left: edge, top: edge, width: width - 2 * edge, height: height - 2 * edge })
+    .extract(area)
     .resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 80 })
     .toFile(join(out, `${name}.webp`));

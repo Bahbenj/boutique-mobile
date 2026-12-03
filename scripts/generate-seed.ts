@@ -84,9 +84,13 @@ const indent = (s: string) =>
  *  3. visuels provisoires de fournisseurs (public/photos/fournisseurs), posés seulement
  *     sur un produit qui n'a encore que le dessin provisoire ou une ancienne photo connue ;
  *  4. visuels officiels de marques (public/photos/officielles, CREDITS-IMAGES.md), même règle ;
- *  5. images illustratives (public/photos/illustratives, CREDITS-IMAGES.md), même règle.
+ *  5. images illustratives (public/photos/illustratives, CREDITS-IMAGES.md), même règle ;
+ *  6. brouillons masqués (DRAFT_SLUGS) : créés seulement s'ils n'existent pas, jamais modifiés.
  */
-const IMPORT_VERSION = 5;
+const IMPORT_VERSION = 6;
+
+/** Brouillons masqués de la version 6 : nom et prix à confirmer par le client, publiés depuis l'admin. */
+const DRAFT_SLUGS = ["ecouteurs-hepu-hp-685", "ecouteurs-hepu-h639", "tablette-ecriture-lcd-rose"];
 
 /** Anciennes photos d'exemple, remplaçables par la version 3 (jamais une photo de l'admin). */
 const OLD_SAMPLE_PHOTOS = ["/photos/ecouteurs-conduction-yesido-640.webp", "/photos/station-charge-3en1-627.webp"];
@@ -229,7 +233,18 @@ const body: string[] = [
   "end if;",
   "",
   "-- Version 5 : images illustratives (CREDITS-IMAGES.md), même règle",
-  ...photoUpdates("/photos/illustratives/"),
+  "if v_version < 5 then",
+  indent(photoUpdates("/photos/illustratives/").join("\n")),
+  "end if;",
+  "",
+  "-- Version 6 : brouillons MASQUÉS (nom et prix à confirmer par le client, publication depuis",
+  "-- l'admin) ; créés seulement s'ils n'existent pas : un produit déjà là n'est jamais modifié",
+  ...products
+    .filter((p) => DRAFT_SLUGS.includes(p.slug))
+    .flatMap((p, i) => {
+      if (p.isActive) throw new Error(`${p.slug} : un brouillon doit rester masqué`);
+      return [`${insertProduct(p, createdAt(100 + i))}\non conflict (slug) do nothing;`];
+    }),
   "",
   "-- Marqueur : un second passage ne modifie plus rien",
   `insert into public.settings (key, value) values ('import_fiche_client', jsonb_build_object('applied_at', now(), 'source', ${q(IMPORT_LABEL)}, 'version', ${IMPORT_VERSION}))`,

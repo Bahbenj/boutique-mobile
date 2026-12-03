@@ -1536,13 +1536,14 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   const neuf = await fresh();
   await neuf.exec(sql);
   await neuf.exec(sql);
-  assert.equal(await n(neuf, "select count(*) as n from public.products"), 32, "32 produits");
+  assert.equal(await n(neuf, "select count(*) as n from public.products"), 35, "35 produits");
   assert.equal(await n(neuf, "select count(*) as n from public.products where is_active"), 30, "30 en vente");
   assert.equal(await n(neuf, "select count(*) as n from public.categories"), 7, "7 catégories");
   assert.deepEqual((await neuf.query("select slug from public.categories where not is_active order by slug")).rows.map((r) => r.slug), [], "toutes les catégories visibles");
   assert.deepEqual(
     (await neuf.query("select slug from public.products where not is_active order by slug")).rows.map((r) => r.slug),
-    ["casque-anc-ep07", "casque-bluetooth-anc-yesido"],
+    ["casque-anc-ep07", "casque-bluetooth-anc-yesido", "ecouteurs-hepu-h639", "ecouteurs-hepu-hp-685", "tablette-ecriture-lcd-rose"],
+    "5 masqués : 2 retirés et 3 brouillons",
   );
   const a07 = await one(neuf, "select price, stock, specs from public.products where slug = 'samsung-galaxy-a07-128go'");
   assert.deepEqual([Number(a07.price), a07.stock, a07.specs.length], [75000, 4, 14]);
@@ -1565,9 +1566,9 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   // Montre et loupe : en vente, prix sur demande (ni prix ni stock inventés)
   assert.deepEqual(
     (await neuf.query("select slug, price::int as price, stock from public.products where variants -> 'price_on_request' = 'true'::jsonb order by slug")).rows.map((r) => [r.slug, r.price, r.stock]),
-    [["loupe-ecran", 0, 0], ["montre-connectee-yesido-io22", 0, 0]],
+    [["loupe-ecran", 0, 0], ["montre-connectee-yesido-io22", 0, 0], ["tablette-ecriture-lcd-rose", 0, 0]],
   );
-  console.log("nouvelle installation : 32 produits (30 en vente), 7 catégories visibles, options, prix « à partir de » et sur demande, rejouable : OK");
+  console.log("nouvelle installation : 35 produits (30 en vente, 5 masqués), 7 catégories visibles, options, prix « à partir de » et sur demande, rejouable : OK");
 
   // --- B. Base existante : migrations + ancien catalogue + une commande, puis import ----------
   const base = await fresh();
@@ -1591,7 +1592,7 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   await base.exec(importSql);
   assert.equal(await idOf("smartphone-tecno"), undefined, "exemple jamais commandé : supprimé");
   assert.equal((await one(base, "select is_active from public.products where slug = 'smartphone-samsung'")).is_active, false, "exemple commandé : masqué, pas supprimé");
-  assert.equal(await n(base, "select count(*) as n from public.products"), 33, "10 anciens gardés + 23 nouveaux");
+  assert.equal(await n(base, "select count(*) as n from public.products"), 36, "10 anciens gardés + 23 nouveaux + 3 brouillons masqués");
   assert.equal(await n(base, "select count(*) as n from public.products where is_active"), 30);
   const cats = (await base.query("select slug, position, is_active, description from public.categories order by position, slug")).rows;
   assert.deepEqual(
@@ -1646,7 +1647,7 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   const a17 = await one(base, "select stock, price from public.products where slug = 'samsung-galaxy-a17'");
   assert.deepEqual([a17.stock, Number(a17.price)], [3, 99000], "saisie après import jamais écrasée");
   assert.equal(await n(base, "select count(*) as n from public.stock_movements"), before);
-  assert.equal(await n(base, "select count(*) as n from public.products"), 33);
+  assert.equal(await n(base, "select count(*) as n from public.products"), 36);
   console.log("import rejouable : second passage sans effet : OK");
 
   // Base pas à jour (sans la migration 33) : import refusé, rien d'appliqué
@@ -1809,7 +1810,7 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   await b.exec(historique);
   await b.exec(importSql);
   const marker = async () => (await b.query("select value from public.settings where key = 'import_fiche_client'")).rows[0].value;
-  assert.equal((await marker()).version, 5);
+  assert.equal((await marker()).version, 6);
   const hl = async (slug) => (await b.query("select highlights, stock from public.products where slug = $1", [slug])).rows[0];
   assert.ok((await hl("casque-p47")).highlights.includes("Garantie et retour : 24 h"), "accessoire : garantie 24 h");
   assert.ok(!(await hl("samsung-galaxy-a17")).highlights.includes("Garantie et retour : 24 h"), "smartphone neuf : non");
@@ -1836,7 +1837,7 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   );
   const p47 = await hl("casque-p47");
   assert.deepEqual([p47.highlights.filter((h) => h === "Garantie et retour : 24 h").length, p47.stock], [1, 1], "ajout ciblé, stock vendu gardé");
-  assert.equal((await marker()).version, 5);
+  assert.equal((await marker()).version, 6);
   await b.exec(importSql);
   assert.equal((await hl("casque-p47")).highlights.filter((h) => h === "Garantie et retour : 24 h").length, 1, "pas de doublon");
   console.log("import : version 1 → 2 par ajouts ciblés (stock gardé, montre réaffichée en prix sur demande, refusée en ligne), rejouable sans doublon : OK");
@@ -1848,7 +1849,23 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   const im = async (slug) => (await b.query("select images, image_bg from public.products where slug = $1", [slug])).rows[0];
   assert.deepEqual(await im("verre-trempe"), { images: ["/photos/illustratives/verre-trempe.webp"], image_bg: "#a6bbc2" }, "dessin remplacé");
   assert.deepEqual(await im("ecouteurs-sans-fil"), { images: ["https://exemple.supabase.co/storage/v1/object/public/catalog/vraie.webp"], image_bg: "#eeeeee" }, "photo de l'admin gardée");
-  assert.equal((await marker()).version, 5);
+  assert.equal((await marker()).version, 6);
   console.log("import : version 4 → 5, images illustratives à la place du dessin provisoire seulement : OK");
+  // Version 6 : brouillons masqués créés une fois, jamais modifiés ensuite
+  const draft = async () => (await b.query("select slug, is_active, price::int as price, images from public.products where slug in ('ecouteurs-hepu-hp-685', 'ecouteurs-hepu-h639', 'tablette-ecriture-lcd-rose') order by slug")).rows;
+  assert.deepEqual((await draft()).map((r) => [r.slug, r.is_active, r.price]), [["ecouteurs-hepu-h639", false, 13500], ["ecouteurs-hepu-hp-685", false, 12500], ["tablette-ecriture-lcd-rose", false, 0]], "brouillons masqués");
+  await b.query("update public.products set price = 14000, images = array['https://exemple.supabase.co/storage/v1/object/public/catalog/h639.webp'], is_active = true where slug = 'ecouteurs-hepu-h639'");
+  await b.query("update public.settings set value = jsonb_set(value, '{version}', '5') where key = 'import_fiche_client'");
+  await b.exec(importSql);
+  const h639 = (await draft()).find((r) => r.slug === "ecouteurs-hepu-h639");
+  assert.deepEqual([h639.is_active, h639.price, h639.images[0]], [true, 14000, "https://exemple.supabase.co/storage/v1/object/public/catalog/h639.webp"], "produit publié dans l'admin gardé");
+  await b.exec("set role anon");
+  try {
+    const seen = await b.query("select count(*) as n from public.products where slug in ('ecouteurs-hepu-hp-685', 'tablette-ecriture-lcd-rose')");
+    assert.equal(Number(seen.rows[0].n), 0, "brouillons invisibles du public");
+  } finally {
+    await b.exec("reset role");
+  }
+  console.log("import : version 6, brouillons masqués créés une fois, invisibles du public, jamais réécrits : OK");
   console.log("TESTS SUIVI DU CLIENT : OK");
 }

@@ -6,7 +6,7 @@
 
 | # | Quoi | Comment |
 | --- | --- | --- |
-| 1 | **Mettre la base à jour** (migrations 33 à 37 et catalogue) | Supabase → SQL Editor : coller **tout** `supabase/all-in-one.sql` → Run, puis **tout** `supabase/import-fiche-client.sql` → Run. Message attendu : « Fiche client importée : 30 produits en vente, 2 masqués » (ou « Mise à jour de suivi appliquée » sur une base déjà importée). Sans cela, le site en ligne garde l'ancien catalogue, la livraison « offerte » et le paiement à la livraison en région. Détails : `supabase/README.md`. |
+| 1 | **Mettre la base à jour** (migrations 33 à 37 et catalogue) | Supabase → SQL Editor : coller **tout** `supabase/all-in-one.sql` → Run, puis **tout** `supabase/import-fiche-client.sql` → Run. Message attendu : « Fiche client importée : 30 produits en vente, 5 masqués » (ou « Mise à jour de suivi appliquée » sur une base déjà importée). Sans cela, le site en ligne garde l'ancien catalogue, la livraison « offerte » et le paiement à la livraison en région. Détails : `supabase/README.md`. |
 | 2 | **Vérifier les comptes suspendus** après la migration 35 | `select count(*) from auth.users where banned_until = 'infinity';` doit donner 0 ; le test e2e « compte suspendu » passe alors. |
 | 3 | **Domaine définitif et hébergement** | `NEXT_PUBLIC_SITE_URL`, `config/site.ts → url` (encore `https://www.example.com`). Fiche : « .com, .org, .ml » sans nom choisi, formule non choisie, « besoin de conseil ». Voir `DEPLOIEMENT.md`, section D. |
 | 4 | **Variables de lancement** | `NEXT_PUBLIC_ALLOW_INDEXING=1`, sans `NEXT_PUBLIC_DEMO_BANNER` (la pastille « Version de démonstration » chevauche un peu le logo à 360 px). |
@@ -91,13 +91,18 @@ Les visuels de marques ou de fournisseurs (`public/photos/fournisseurs/`, envoy�
 | `…6.41.06_PM_3` (Tecno Pop 20 **bleu**) | sa fiche : Pop 20 noir et gris seulement | vend-il aussi le Pop 20 bleu ? |
 | `…6.41.06_PM_2` (affiche des 4 coloris du Pop 20) | affiche promotionnelle, pas une photo produit | — |
 | `…6.41.06_PM` (Galaxy A07 **vert**) | gardé sur l'A07 128 Go (couleur selon arrivage), pas sur l'A07 64 Go (noir et gris) | l'A07 64 Go existe-t-il en vert ? |
-| `…6.46.59_PM` (tablette d'écriture LCD rose, capture de statut) | produit absent de sa fiche | **confirmer que le client vend ce produit, et son prix** |
-| `…6.47.03_PM_1` et `…6.47.03_PM_2` (écouteurs **HEPU H639**, boîtier) | sa fiche ne contient qu'un « Casque Bluetooth Hepu » : un casque, pas des écouteurs à boîtier ; association douteuse | ces écouteurs sont-ils le « Casque Bluetooth Hepu » de la fiche, les « Écouteurs sans fil », ou un produit à ajouter (prix) ? |
-| `…6.47.03_PM` (écouteurs open-ear **HEPU HP-685**, beige et noir, capture de vidéo) | produit absent de sa fiche | **confirmer que le client vend ce produit, et son prix** |
 | `…6.41.05_PM` | logo 3D, déjà utilisé | — |
 | `WhatsApp Unknown 2026-11-30 at 6.42.48 PM.zip` et `6.49.33 PM.zip` (Téléchargements) | contenu listé sans extraction le 03/12 : 9 images (téléphones, 18 h 41) et 9 images + la vidéo (accessoires, 18 h 46–47), **identiques octet pour octet** (CRC32) aux fichiers déjà copiés dans `reference-client/photos/` : rien de nouveau, rien intégré | — |
 
-**Noms des modèles HEPU à confirmer sur WhatsApp** : les visuels disent **H639** et **HP-685**, alors que l'ancienne boutique Oumistore affichait **H649** et **H685**. Rien n'a été renommé sur le site.
+### Brouillons masqués (import version 6) : confirmer le nom et le prix, puis publier depuis l'admin
+
+Créés **masqués** (invisibles du public, refusés à la commande) avec la mention « Image illustrative ». Pour chacun : **confirmer le nom et le prix, puis publier depuis l'admin** (Admin → Produits → la fiche : nom, prix, stock, puis interrupteur « En vente »).
+
+| Produit (masqué) | Visuels | À confirmer |
+| --- | --- | --- |
+| Écouteurs Hepu HP-685 | `…6.47.03_PM` (bandes noires retirées) | confirmer le nom et le prix, puis publier depuis l'admin. Prix provisoire **12 500 FCFA** (lu sur l'ancienne boutique), stock 0 ; l'ancienne boutique disait « H685 ». |
+| Écouteurs Hepu H639 | `…6.47.03_PM_2` (boîtier, image principale) et `…6.47.03_PM_1` (« Autonomie 5 jours », seconde image) | confirmer le nom et le prix, puis publier depuis l'admin. **H639** (visuel) ou **H649** (ancienne boutique) ? Prix provisoire **13 500 FCFA**, stock 0. Sont-ils différents du « Casque Bluetooth Hepu » de la fiche ? |
+| Tablette d'écriture LCD rose | `…6.46.59_PM` (zone blanche du produit, capture de statut rognée) | confirmer le nom et le prix, puis publier depuis l'admin. En « prix sur demande » (commande sur WhatsApp seulement) tant que le prix manque. |
 
 ### Vidéo d'atelier
 
@@ -111,4 +116,4 @@ Une photo qui ne se charge plus (fichier supprimé, lien erroné) est remplacée
 
 ## 2. Fait (30 novembre 2026)
 
-Catalogue de la fiche (30 produits en vente, 2 masqués, import rejouable) ; prix « à partir de » et « sur demande » commandés sur WhatsApp ; tarifs de réparation, diagnostic 2 000 FCFA payant même sans réparation ; mentions légales (entreprise individuelle, RCCM, NIF) ; adresse « Marché de N'Tabacoro » ; WhatsApp 63 51 55 82 ; livraison sans montant ni gratuité ; pas de paiement à la livraison en région (bloqué aussi en base) ; garantie et retour 24 h des accessoires ; dimanche 9 h – 20 h ; sans Facebook ni Instagram ; itinéraire Apple Plans ; plus aucun numéro de démo ; logo 3D (en-tête, icônes, image de partage) ; suspension de compte lisible par Supabase ; zones tactiles de 44 px et aucun texte coupé à 360 px. Aucune mention d'oumistore.com sur le site.
+Catalogue de la fiche (30 produits en vente, 5 masqués dont 3 brouillons, import rejouable) ; prix « à partir de » et « sur demande » commandés sur WhatsApp ; tarifs de réparation, diagnostic 2 000 FCFA payant même sans réparation ; mentions légales (entreprise individuelle, RCCM, NIF) ; adresse « Marché de N'Tabacoro » ; WhatsApp 63 51 55 82 ; livraison sans montant ni gratuité ; pas de paiement à la livraison en région (bloqué aussi en base) ; garantie et retour 24 h des accessoires ; dimanche 9 h – 20 h ; sans Facebook ni Instagram ; itinéraire Apple Plans ; plus aucun numéro de démo ; logo 3D (en-tête, icônes, image de partage) ; suspension de compte lisible par Supabase ; zones tactiles de 44 px et aucun texte coupé à 360 px. Aucune mention d'oumistore.com sur le site.

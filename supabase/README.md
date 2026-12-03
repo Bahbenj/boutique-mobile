@@ -62,7 +62,7 @@ Puis, pour le catalogue, faites de même avec `supabase/seed.sql`. Ce fichier pe
 
 ### Catalogue de la fiche client (30 novembre 2026)
 
-Le catalogue vient de la fiche remplie par le client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`, hors du dépôt) : **30 produits en vente** (smartphones, téléphones à touches, casques et écouteurs, montre, chargeurs, coques, loupe…) et **2 masqués** (casques ANC Yesido et EP07 : le client vend désormais les modèles Hepu et P47). La montre Yesido IO22 et la loupe d'écran sont en vente en « prix sur demande » : sa fiche ne donne ni leur prix ni leur stock. La source unique est `data/products.ts` ; `npm run seed:generate` en tire deux fichiers :
+Le catalogue vient de la fiche remplie par le client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`, hors du dépôt) : **30 produits en vente** (smartphones, téléphones à touches, casques et écouteurs, montre, chargeurs, coques, loupe…) et **5 masqués** : casques ANC Yesido et EP07 (le client vend désormais les modèles Hepu et P47) et 3 brouillons dont le nom et le prix restent à confirmer (écouteurs Hepu HP-685 et H639, tablette d'écriture LCD), à publier depuis l'admin. La montre Yesido IO22 et la loupe d'écran sont en vente en « prix sur demande » : sa fiche ne donne ni leur prix ni leur stock. La source unique est `data/products.ts` ; `npm run seed:generate` en tire deux fichiers :
 
 | Fichier | Pour | Comportement |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Ce que fait l'import, dans une seule transaction (en cas d'erreur, rien n'est ap
 
 **Rejouable** : l'import pose le marqueur `import_fiche_client` (table `settings`). Un second passage ne modifie plus rien (« Fiche client déjà importée »), pour ne jamais écraser le stock vendu ni un prix changé depuis dans l'admin. Pour le réappliquer volontairement (fiche corrigée, avant toute vente) : `delete from public.settings where key = 'import_fiche_client';` puis relancez-le.
 
-Vérification : `select slug, price, stock, is_active, variants ->> 'price_from' as des from public.products order by created_at;` liste les 30 produits en vente, dont `verre-trempe` (500, `true`) et `samsung-galaxy-a07-128go` (75000, stock 4) ; `select value from public.settings where key = 'import_fiche_client';` montre `"version": 2`.
+Vérification : `select slug, price, stock, is_active, variants ->> 'price_from' as des from public.products order by created_at;` liste les 30 produits en vente, dont `verre-trempe` (500, `true`) et `samsung-galaxy-a07-128go` (75000, stock 4) ; `select value from public.settings where key = 'import_fiche_client';` montre `"version": 6`.
 
 Les produits sans photo du client gardent un **visuel provisoire** (`/photos/provisoire/…svg`) à remplacer depuis l'admin (liste dans `A-FAIRE-AVANT-LANCEMENT.md`).
 
@@ -152,7 +152,7 @@ Le résultat doit indiquer « 1 row ». Pour retirer l'accès : `delete from pub
 
 ## 5. Vérifier
 
-Ouvrez `/admin` : la page de connexion s'affiche. Connectez-vous : **Admin → Produits** liste 32 produits, dont 30 en vente, et **Admin → Catégories** 7 catégories visibles (Smartphones, Téléphones à touches, Écouteurs et casques, Montres connectées, Chargeurs et câbles, Coques et protections, Gadgets). Le tableau de bord indique 0 commande.
+Ouvrez `/admin` : la page de connexion s'affiche. Connectez-vous : **Admin → Produits** liste 35 produits, dont 30 en vente, et **Admin → Catégories** 7 catégories visibles (Smartphones, Téléphones à touches, Écouteurs et casques, Montres connectées, Chargeurs et câbles, Coques et protections, Gadgets). Le tableau de bord indique 0 commande.
 
 Puis :
 

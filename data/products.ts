@@ -739,6 +739,58 @@ const productInputs: ProductInput[] = [
     specs: [],
     description: "Loupe d'écran pour smartphone : l'image de votre téléphone en plus grand, pour vos vidéos.",
   },
+
+  // --- Brouillons MASQUÉS (visuels envoyés par le client le 30/11/2026) : jamais affichés tant
+  // que le client n'a pas confirmé le nom et le prix ; publication depuis l'admin
+  // (A-FAIRE-AVANT-LANCEMENT.md). Prix lus sur l'ancienne boutique, à confirmer ; stock inconnu.
+  {
+    id: "p-hepu-hp685",
+    slug: "ecouteurs-hepu-hp-685",
+    name: "Écouteurs Hepu HP-685",
+    brand: "Hepu",
+    category: "ecouteurs-casques",
+    price: 12_500, // TODO client : prix probable (ancienne boutique), à confirmer
+    images: [supplier("ecouteurs-hepu-hp-685.webp", "Écouteurs Hepu HP-685 ouverts sur l'oreille, beige et noir, devant leur boîte")],
+    stock: 0, // TODO client : stock
+    highlights: [],
+    specs: [],
+    description: "Écouteurs Hepu HP-685, ouverts sur l'oreille.",
+    isActive: false,
+  },
+  {
+    id: "p-hepu-h639",
+    slug: "ecouteurs-hepu-h639",
+    name: "Écouteurs Hepu H639", // TODO client : H639 (visuel) ou H649 (ancienne boutique) ?
+    brand: "Hepu",
+    category: "ecouteurs-casques",
+    price: 13_500, // TODO client : prix probable (ancienne boutique), à confirmer
+    images: [
+      supplier("ecouteurs-hepu-h639.webp", "Écouteurs sans fil Hepu noirs dans leur boîtier gris ouvert"),
+      supplier("ecouteurs-hepu-h639-autonomie.webp", "Boîtier Hepu H639 tenu en main, « Autonomie 5 jours »"),
+    ],
+    imageBg: "#ffffff",
+    stock: 0, // TODO client : stock
+    highlights: [],
+    specs: [],
+    description: "Écouteurs sans fil Hepu avec leur boîtier de charge.",
+    isActive: false,
+  },
+  {
+    id: "p-tablette-lcd",
+    slug: "tablette-ecriture-lcd-rose",
+    name: "Tablette d'écriture LCD rose",
+    brand: "",
+    category: "gadgets",
+    price: 0,
+    priceOnRequest: true, // TODO client : prix ; d'ici là, commande sur WhatsApp seulement
+    images: [supplier("tablette-ecriture-lcd-rose.webp", "Tablette d'écriture LCD rose avec son stylet, dessin vert sur écran noir")],
+    imageBg: "#ffffff",
+    stock: 0,
+    highlights: [],
+    specs: [],
+    description: "Tablette d'écriture LCD rose avec son stylet.",
+    isActive: false,
+  },
 ];
 
 /** Rayons d'accessoires (fiche du client : « casques, chargeurs, montres »). */
