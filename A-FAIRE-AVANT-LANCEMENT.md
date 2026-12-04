@@ -1,8 +1,28 @@
 # À faire avant le lancement
 
-État au 3 décembre 2026, après la fiche du client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`) et ses réponses de suivi. Le code est à jour ; il reste surtout **des actions sur Supabase et l'hébergement**, et **des informations à demander au client**. Presque tout le reste se règle dans l'admin, sans toucher au code.
+État au 4 décembre 2026 (démo sur Vercel prête), après la fiche du client (`reference-client/Mobile_Empire_fiche_a_remplir.pdf`) et ses réponses de suivi. Le code est à jour ; il reste surtout **des actions sur Supabase et l'hébergement**, et **des informations à demander au client**. Presque tout le reste se règle dans l'admin, sans toucher au code.
 
-## 0. À faire sur Supabase et l'hébergement
+## Démo sur Vercel (4 décembre 2026)
+
+Prête : `npm run build` et `npm run test:e2e` passent (36 parcours, 1 ignoré : session de 12 heures). Mode démo vérifié sur la version compilée : pastille « Démonstration » affichée, `noindex` partout (balise, en-tête `X-Robots-Tag`, `robots.txt` « Disallow: / »), paiement à la livraison seul actif, **Orange Money et Moov Money désactivés** dans la base le 04/12 (numéros gardés, réactivables dans Admin → Paramètres → Paiement). Aucun secret suivi par git (`.env.local` ignoré et jamais commité).
+
+Variables Vercel (Settings → Environment Variables, environnement *Production* de la démo ; noms seulement, valeurs dans `.env.local`) :
+
+| Variable | Démo | Remarque |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | obligatoire | même valeur qu'en local |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | obligatoire | même valeur qu'en local |
+| `SUPABASE_SERVICE_ROLE_KEY` | obligatoire | secrète : cocher *Sensitive* |
+| `NEXT_PUBLIC_SITE_URL` | obligatoire | **différente** : l'adresse de la démo (`https://<projet>.vercel.app`, sans `/` final), pas celle de `.env.local` |
+| `NEXT_PUBLIC_DEMO_BANNER` | `1` | pastille « Démonstration » |
+| `GOOGLE_AUTH_ENABLED` | `1` ou absente | **à décider** : `1` seulement après avoir ajouté l'adresse de la démo dans Supabase (Redirect URLs) et Google Cloud (origines) ; sinon absente |
+| `NEXT_PUBLIC_ALLOW_INDEXING` | **ne pas créer** | absente = noindex |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | facultatives | les deux ou aucune ; domaine de la démo à ajouter au widget Cloudflare |
+| `NEXT_PUBLIC_META_PIXEL_ID` | absente | pas de suivi publicitaire pendant la démo |
+
+Après le premier déploiement : Supabase → Authentication → URL Configuration → **Redirect URLs** : ajouter `https://<projet>.vercel.app/compte/confirmer**` (liens e-mail et retour de Google), puis une commande de test (paiement à la livraison) et une connexion client.
+
+## 0. À faire sur Supabase et l'hébergement avant la vraie mise en ligne
 
 | # | Quoi | Comment |
 | --- | --- | --- |
@@ -15,7 +35,9 @@
 | 7 | **Sauvegardes** | Hebdomadaires, et un premier essai de restauration (`deploy/sauvegarde/LISEZMOI.md`). |
 | 8 | **Commandes de test** | Annuler puis effacer (README Supabase, section 7 H). |
 | 8 bis | **Bandeau d'annonce « -10% sur tous les produits »** | Affiché en haut du site par la base de démonstration (Admin → Paramètres → Annonce), alors qu'**aucune promotion n'existe** : les prix restent pleins. Le retirer, ou créer la promotion (Admin → Promotions), avant d'ouvrir le site au public. Rien n'a été modifié. |
-| 8 ter | **Importer les versions 4 à 6** sur la base | La base de `.env.local` est restée à la version 3 de l'import (03/12) : coller `supabase/import-fiche-client.sql` pour avoir les visuels officiels (A17, A16), les images illustratives et les 3 brouillons masqués. |
+| 8 ter | **Paiements mobiles** | Orange Money et Moov Money **désactivés** pour la démo (04/12, numéros gardés). Au lancement : les réactiver seulement avec les numéros confirmés par le client (point 10). |
+| 8 quater | **Connexion Google en production** | Google est activé dans Supabase (04/12). Avant le lancement : domaine définitif dans Google Cloud (origines) et Supabase (Site URL, Redirect URLs), écran de consentement **publié** (*In production*), `GOOGLE_AUTH_ENABLED=1` sur l'hébergement. Détail : `DEPLOIEMENT.md`, « Connexion avec Google ». |
+| 8 quinquies | **Passage démo → lancement** | Retirer `NEXT_PUBLIC_DEMO_BANNER`, créer `NEXT_PUBLIC_ALLOW_INDEXING=1`, `NEXT_PUBLIC_SITE_URL` = domaine définitif, Turnstile activé (les deux clés), puis *Redeploy*. Effacer les commandes et comptes de démonstration (README Supabase, section 7 H). |
 
 ## 1. À demander au client (par WhatsApp)
 
@@ -24,7 +46,7 @@
 | # | Question | État sur le site |
 | --- | --- | --- |
 | 9 | **Prix et stock de la montre Yesido IO22 et de la loupe d'écran** (en vente, mais absents de sa fiche) | Affichées « Prix sur demande », sans stock, commande sur WhatsApp seulement. Avec un prix et un stock : Admin → Produits → la fiche, saisir le prix et le stock, couper « Prix sur demande ». |
-| 10 | **Numéros Orange Money et Moov Money** (réglage, rien n'a été modifié) | Ils se règlent dans **Admin → Paramètres → Paiement** : une ligne par mode (Orange Money, Moov Money…), champ « Numéro ou compte » et interrupteur « Activé » ; l'admin refuse d'activer un mode sans vrai numéro. Dans la base de démonstration (.env.local), **Orange Money et Moov Money sont activés avec un numéro** : vérifier que ce sont les bons numéros du client. **Régions** : plus aucun paiement en ligne ni à la livraison, quel que soit ce réglage : « Finir sur WhatsApp », Orange Money après le dépôt du colis avec la photo du bordereau (réponse du client). **Bamako** : un mode activé reste proposé à côté du paiement à la livraison ; le désactiver dans l'admin si le client ne veut que le paiement à la livraison à Bamako. |
+| 10 | **Numéros Orange Money et Moov Money** (numéros inchangés) | Ils se règlent dans **Admin → Paramètres → Paiement** : une ligne par mode (Orange Money, Moov Money…), champ « Numéro ou compte » et interrupteur « Activé » ; l'admin refuse d'activer un mode sans vrai numéro. Dans la base de démonstration (.env.local), Orange Money et Moov Money ont un numéro enregistré mais sont **désactivés** depuis le 04/12 (démo) : vérifier que ce sont les bons numéros du client avant de les réactiver. **Régions** : plus aucun paiement en ligne ni à la livraison, quel que soit ce réglage : « Finir sur WhatsApp », Orange Money après le dépôt du colis avec la photo du bordereau (réponse du client). **Bamako** : un mode activé reste proposé à côté du paiement à la livraison ; le désactiver dans l'admin si le client ne veut que le paiement à la livraison à Bamako. |
 | 11 | **Grille de livraison** (prix selon le quartier) | Aucun montant affiché : « Livraison payante, le prix dépend de votre quartier, confirmé avec vous sur WhatsApp avant l'envoi ». Frais des zones à 0 : **ne saisir aucun frais** dans Admin → Paramètres → Livraison tant que le client ne veut pas d'affichage (un frais saisi s'afficherait et serait facturé). |
 | 12 | **Prix par modèle** des produits « à partir de » (écouteurs sans fil 3 000 à 10 000, écouteurs toutes marques, chargeurs Hepu / Hoyando / Super, câble 3 têtes, batteries externes, verre trempé) | Affichés « dès … », commandés sur WhatsApp. Avec la liste des modèles et prix : options dans la fiche produit, ils deviennent commandables en ligne. |
 | 13 | **Délai d'échange des smartphones neufs** (et durée de garantie de la partie 7 de la fiche) | Accessoires et téléphones d'occasion : 24 h (confirmé, affiché). Smartphones neufs : garantie de chaque fiche (1 mois, 3 mois ou sans) ; le « 7 jours » a été retiré, la page dit « contactez-nous ». |
