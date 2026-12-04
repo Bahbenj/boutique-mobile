@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { googleAuthEnabled } from "@/lib/google-auth";
 import { safeNextPath } from "@/lib/safe-path";
 import { Alert, GoogleButton, LoginPanel, OrDivider } from "@/components/account/AuthForms";
 import { AuthShell, linkErrors } from "@/components/account/AuthShell";
@@ -39,8 +40,13 @@ async function Login({ searchParams }: Pick<PageProps<"/compte/connexion">, "sea
           <Alert>{error}</Alert>
         </div>
       )}
-      <GoogleButton next={next} />
-      <OrDivider />
+      {/* Google : seulement si activé (GOOGLE_AUTH_ENABLED=1), lu à chaque requête */}
+      {googleAuthEnabled() && (
+        <>
+          <GoogleButton next={next} />
+          <OrDivider />
+        </>
+      )}
       <LoginPanel next={next} />
     </AuthShell>
   );

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { normalizeMlPhone, phoneError } from "@/lib/phone";
+import { googleAuthEnabled, googleProviderReady } from "@/lib/google-auth";
 import { requestKey, siteOrigin } from "@/lib/request-key";
 import { safeNextPath } from "@/lib/safe-path";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -71,6 +72,10 @@ const emailSchema = z.email("Adresse e-mail invalide.").max(200);
 export async function signInWithGoogle(formData: FormData) {
   if (!isSupabaseConfigured) redirect("/compte/connexion?erreur=indisponible");
   const next = safeNextPath(formData.get("next"));
+  // Coupé (GOOGLE_AUTH_ENABLED) ou pas activé dans Supabase : message clair, jamais la page d'erreur de Supabase
+  if (!googleAuthEnabled() || !(await googleProviderReady())) {
+    redirect(`/compte/connexion?erreur=google-indisponible&next=${encodeURIComponent(next)}`);
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: await callback(next) } });
   if (error || !data.url) {

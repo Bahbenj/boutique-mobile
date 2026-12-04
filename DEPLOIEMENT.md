@@ -26,10 +26,28 @@ Dans les deux cas, la base de données reste chez **Supabase** (rien à installe
 | `NEXT_PUBLIC_META_PIXEL_ID` | facultatif | Meta Events Manager |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | clé du site Turnstile (anti-robot), conseillé au lancement | Cloudflare → Turnstile → le widget → *Site Key* |
 | `TURNSTILE_SECRET_KEY` | clé secrète Turnstile (**secrète**, cochez *Sensitive* sur Vercel) | même page, *Secret Key* |
+| `GOOGLE_AUTH_ENABLED` | `1` pour afficher « Continuer avec Google » aux **clients** (absente : bouton masqué) ; lue à chaque requête, sans reconstruire | section « Connexion avec Google » ci-dessous |
 
 **Turnstile** (case « Je ne suis pas un robot » sur l'inscription, la connexion client et admin, le lien par e-mail, la commande et la demande de réparation) : compte Cloudflare gratuit → **Turnstile → Add widget** → nom « Mobile Empire », domaines : le vôtre (`mobile-empire.ml`, sans `www` : couvre aussi les sous-domaines) et `localhost` pour les essais, mode **Managed**. Les deux clés sont nécessaires ; si l'une manque, Turnstile est désactivé (aucune case, aucune vérification). Le site n'a pas besoin d'être chez Cloudflare (DNS ou hébergement) pour l'utiliser.
 
 Les variables `NEXT_PUBLIC_…` sont intégrées **au moment de la construction** : après un changement, il faut reconstruire (Vercel : *Redeploy* ; serveur : `deploy/mise-a-jour.sh`).
+
+### Connexion avec Google (clients seulement)
+
+Le bouton « Continuer avec Google » de `/compte/connexion` et `/compte/inscription` n'apparaît que si **`GOOGLE_AUTH_ENABLED=1`**. Au clic, le site vérifie aussi que Google est activé dans Supabase ; sinon le client lit « La connexion avec Google n'est pas disponible pour le moment » (jamais une page d'erreur). **L'admin ne se connecte jamais avec Google** : un compte de l'équipe qui passe par Google est aussitôt déconnecté (« Ce compte ne peut pas se connecter avec Google ») ; l'admin reste e-mail, mot de passe et code à 6 chiffres.
+
+Réglages, une fois (détail : `supabase/README.md`, section 6 bis b et c) :
+
+1. **Google Cloud → Google Auth Platform → Clients → (client Web)** :
+   - **Authorized JavaScript origins** : `https://www.<domaine>` (et `http://localhost:3000` pour les essais) ;
+   - **Authorized redirect URIs** (URI de callback) : **`https://<REF>.supabase.co/auth/v1/callback`** : c'est Supabase qui reçoit la réponse de Google, jamais le site directement.
+2. **Supabase → Authentication → Sign In / Providers → Google** : activé, *Client ID* et *Client secret* du client Web ci-dessus.
+3. **Supabase → Authentication → URL Configuration** : *Site URL* `https://www.<domaine>` ; **Redirect URLs** : `https://www.<domaine>/compte/confirmer**` (et `http://localhost:3000/compte/confirmer**`). Le site renvoie vers `/compte/confirmer?next=…` (par exemple `next=/commande` : retour à la commande) ; sans cette ligne, Supabase renvoie vers la *Site URL* et la connexion échoue.
+4. **`NEXT_PUBLIC_SITE_URL`** = `https://www.<domaine>` : adresse de retour donnée à Google (sinon, l'adresse de la requête).
+5. **Écran de consentement en production** : Google Auth Platform → **Audience** → **Publish app** (statut *In production*). Tant qu'il est en *Testing*, seuls les « test users » listés peuvent se connecter, et Google affiche un avertissement. Avec seulement `openid`, `email` et `profile`, aucune validation de Google n'est demandée.
+6. `GOOGLE_AUTH_ENABLED=1` (Vercel : *Environment Variables* puis *Redeploy* ; serveur : `.env.production` puis `deploy/mise-a-jour.sh --redemarrer`).
+
+Vérification : en navigation privée, `/compte/connexion?next=/commande` → **Continuer avec Google** → choix du compte → page « Bienvenue » (téléphone, CGV) la première fois → retour à la commande. Messages prévus : connexion annulée, Google indisponible, e-mail déjà inscrit avec un mot de passe, compte suspendu.
 
 ---
 
@@ -148,7 +166,7 @@ Ouvrez `https://www.<votre-domaine>` : le cadenas apparaît en moins d'une minut
 
 ### 8. Supabase et Google
 
-Comme pour Vercel (section A, étape 5) : *Site URL*, *Redirect URLs* `https://www.<domaine>/compte/confirmer**`, et origine Google.
+Comme pour Vercel (section A, étape 5) : *Site URL*, *Redirect URLs* `https://www.<domaine>/compte/confirmer**`, et origine Google (section « Connexion avec Google », en haut de ce guide).
 
 ### 9. Mettre à jour le site
 
@@ -224,7 +242,7 @@ curl -s https://www.<domaine>/robots.txt
 - `HTTP/2 200` et les en-têtes de sécurité (CSP, HSTS, X-Frame-Options).
 - Démo : `X-Robots-Tag: noindex` et `Disallow: /`. Lancement (`NEXT_PUBLIC_ALLOW_INDEXING=1`) : plus de `X-Robots-Tag`, `robots.txt` avec `Allow: /`.
 - Sur un téléphone : accueil, une fiche produit, connexion, une commande test (puis annulez-la dans l'admin), une demande de réparation.
-- Depuis un ordinateur, avec la base de recette : `npm run build && npm run test:e2e` (33 parcours, dont 1 ignoré sans `supabase/tests/e2e-horloge.sql` : `e2e/parcours.spec.ts` et `e2e/securite.spec.ts`, données de test effacées à la fin).
+- Depuis un ordinateur, avec la base de recette : `npm run build && npm run test:e2e` (37 parcours, dont 1 ignoré sans `supabase/tests/e2e-horloge.sql` et 1 sans `GOOGLE_AUTH_ENABLED=1` : `e2e/parcours.spec.ts`, `e2e/securite.spec.ts` et `e2e/google.spec.ts`, données de test effacées à la fin).
 - **Après avoir rouvert la boutique en maintenance** (Admin → Paramètres → Maintenance) : ouvrez la page d'accueil en **navigation privée** et vérifiez qu'elle s'affiche normalement, sans le bandeau « Boutique fermée temporairement ».
 
 ## D. Le jour du lancement

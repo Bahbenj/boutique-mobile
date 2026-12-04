@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { googleAuthEnabled } from "@/lib/google-auth";
 import { safeNextPath } from "@/lib/safe-path";
 import { GoogleButton, OrDivider, SignupForm } from "@/components/account/AuthForms";
 import { AuthShell } from "@/components/account/AuthShell";
@@ -31,8 +32,13 @@ async function Signup({ searchParams }: Pick<PageProps<"/compte/inscription">, "
         </>
       }
     >
-      <GoogleButton next={next} />
-      <OrDivider />
+      {/* Google : seulement si activé (GOOGLE_AUTH_ENABLED=1), lu à chaque requête */}
+      {googleAuthEnabled() && (
+        <>
+          <GoogleButton next={next} />
+          <OrDivider />
+        </>
+      )}
       <SignupForm next={next} />
     </AuthShell>
   );

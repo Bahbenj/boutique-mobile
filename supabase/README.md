@@ -195,7 +195,7 @@ Sans réglage, Supabase n'envoie les e-mails (confirmation, lien de connexion, m
 ### c. Supabase → Authentication
 
 9. **Sign In / Providers → Email** : activé ; **Confirm email** : activé ; **Secure email change** : activé ; **Minimum password length** : 8 ; **Password requirements** : lettres et chiffres. **Prevent use of leaked passwords** : activé si votre offre le permet.
-10. **Sign In / Providers → Google** : activé ; collez le Client ID et le Client secret de l'étape 8. Laissez « Skip nonce checks » désactivé.
+10. **Sign In / Providers → Google** : activé ; collez le Client ID et le Client secret de l'étape 8. Laissez « Skip nonce checks » désactivé. Puis, côté site, **`GOOGLE_AUTH_ENABLED=1`** (sans elle, le bouton reste masqué ; `DEPLOIEMENT.md`, « Connexion avec Google »).
 11. **URL Configuration** :
     - **Site URL** : `<DOMAINE>` ;
     - **Redirect URLs** (ajoutez les deux) : `<DOMAINE>/compte/confirmer**` et `http://localhost:3000/compte/confirmer**`.
