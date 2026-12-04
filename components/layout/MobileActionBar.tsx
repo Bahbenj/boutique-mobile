@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { telHref } from "@/config/site";
 import { t } from "@/i18n";
 import { useUI } from "@/lib/ui-store";
@@ -14,13 +15,40 @@ const item =
 
 /**
  * Barre d'actions fixe en bas d'écran (< 768 px) : Appeler, WhatsApp, Panier.
- * Remplace le bouton WhatsApp flottant sur mobile et s'efface pendant le hero.
+ * Remplace le bouton WhatsApp flottant sur mobile ; s'efface pendant le hero et quand la
+ * fiche produit affiche sa barre d'achat (prix et « Ajouter »).
  */
 export function MobileActionBar() {
   const waLink = useWhatsappLink();
   const store = useStoreInfo();
 
-  const hidden = useUI((s) => s.heroActive);
+  // Clavier ouvert (champ de saisie actif) : la barre remonterait au-dessus du clavier et
+  // cacherait le champ ; elle s'efface jusqu'à la fin de la saisie.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isField = (el: EventTarget | null) =>
+      el instanceof HTMLElement && (el.matches("textarea, select, [contenteditable='true']") || (el.matches("input") && !/^(checkbox|radio|button|submit|range|color|file)$/.test((el as HTMLInputElement).type)));
+    // Retour différé : toucher « Valider » sous le champ ne doit pas faire réapparaître la
+    // barre sous le doigt avant la fin du geste (le clic tomberait sur elle)
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onIn = (e: FocusEvent) => {
+      clearTimeout(timer);
+      if (isField(e.target)) setTyping(true);
+    };
+    const onOut = (e: FocusEvent) => {
+      clearTimeout(timer);
+      if (isField(e.relatedTarget)) return;
+      timer = setTimeout(() => setTyping(isField(document.activeElement)), 600);
+    };
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+    };
+  }, []);
+  const hidden = useUI((s) => s.heroActive || s.buyBarActive) || typing;
   const openCart = useUI((s) => s.openCart);
   const cartLabel = useCartLabel(t.actionBar.cart);
   const tab = hidden ? -1 : undefined;

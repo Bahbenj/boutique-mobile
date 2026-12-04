@@ -53,7 +53,7 @@ export function StatusControl({ id, number, status }: { id: string; number: stri
             if (to === "annulee") setConfirmCancel(true);
             else change(to);
           }}
-          className="h-11 w-full rounded-2xl border border-line bg-surface px-3 text-[0.9375rem] font-semibold outline-none focus:border-accent focus:ring-4 focus:ring-accent/25"
+          className="h-11 w-full rounded-2xl border border-line bg-surface px-3 text-base font-semibold outline-none sm:text-[0.9375rem] focus:border-accent focus:ring-4 focus:ring-accent/25"
         >
           {orderStatuses.map((s) => (
             <option key={s} value={s}>

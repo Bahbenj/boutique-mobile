@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import { t } from "@/i18n";
 import { stockState } from "@/lib/product-helpers";
 import { priceFor, useAddToCart } from "@/lib/use-add-to-cart";
 import { siteConfig } from "@/config/site";
 import { siteUrl } from "@/lib/site-mode";
+import { useUI } from "@/lib/ui-store";
 import { cn, formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { IconBag, IconWhatsApp } from "@/components/ui/icons";
@@ -32,8 +33,55 @@ export function ProductPurchase({ product: p }: { product: Product }) {
   // Prix « à partir de » ou sur demande : commande sur WhatsApp seulement
   const onRequest = Boolean(p.priceFrom) || askPrice;
 
+  // Téléphone : tant que ce bloc n'est pas à l'écran (photo en haut de page, ou bas de la
+  // fiche), une barre fixe garde le prix et le bouton d'achat sous le pouce.
+  const block = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = block.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "0px 0px -80px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const showBar = !inView && !soldOut;
+  const setBuyBarActive = useUI((s) => s.setBuyBarActive);
+  useEffect(() => {
+    setBuyBarActive(showBar);
+    return () => setBuyBarActive(false);
+  }, [showBar, setBuyBarActive]);
+  const barPrice = askPrice ? t.product.priceOnRequest : p.priceFrom ? `${t.product.from} ${formatPrice(price)}` : formatPrice(price);
+  const waOrder = waLink(
+    t.product.whatsappProduct({
+      shop: siteConfig.name,
+      name: [p.name, color, storage].filter(Boolean).join(" · "),
+      price: askPrice ? t.product.priceOnRequest.toLowerCase() : onRequest ? `${t.product.from} ${formatPrice(price)}` : formatPrice(price),
+      qty,
+      url: `${siteUrl}/produit/${p.slug}`,
+      soldOut,
+    }),
+  );
+
   return (
-    <div>
+    <div ref={block}>
+      {showBar && (
+        <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 md:hidden">
+          <div className="mx-auto flex max-w-md items-center gap-3 rounded-full bg-surface/90 p-1.5 ps-5 shadow-pill ring-1 ring-fg/5 backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(0))]:bg-surface">
+            <p className="min-w-0 flex-1 truncate text-base font-extrabold tabular-nums">{barPrice}</p>
+            {onRequest ? (
+              <Button href={waOrder} variant="whatsapp" size="md" aria-label={`Commander ${p.name} sur WhatsApp`}>
+                <IconWhatsApp size={18} />
+                Commander
+              </Button>
+            ) : (
+              <Button size="md" aria-label={`Ajouter ${p.name} (${barPrice}) au panier`} onClick={() => addToCart(p, { color, storage }, qty)}>
+                <IconBag size={18} />
+                Ajouter
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
       <ProductBadges product={p} price={price} oldPrice={oldPrice} />
       <Price price={price} oldPrice={oldPrice} from={Boolean(p.priceFrom)} onRequest={askPrice} size="lg" className="mt-4" />
       {onRequest && <p className="mt-2 text-sm text-muted">{askPrice ? t.product.priceOnRequestHint : t.product.priceFromHint}</p>}

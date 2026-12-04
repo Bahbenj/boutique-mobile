@@ -46,7 +46,11 @@ export function ProductCard({ product: p, sizes, className, priority }: { produc
       <div className={cn("flex flex-1 flex-col px-1", p.images[0].illustrative ? "mt-1.5" : "mt-3")}>
         <p className="text-xs font-semibold text-muted">{meta.join(" · ")}</p>
         <h3 className="mt-0.5 text-[1.0625rem] leading-snug font-bold tracking-tight">
-          <Link href={href} className="hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4">
+          <Link
+            href={href}
+            // Zone tactile de 44 px de haut (le titre seul n'en fait que 22)
+            className="relative hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4 after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-['']"
+          >
             {p.name}
           </Link>
         </h3>

@@ -7,6 +7,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { HexIcon } from "@/components/ui/Hex";
+import { MapEmbed } from "@/components/ui/MapEmbed";
 import { IconClock, IconFacebook, IconInstagram, IconMail, IconPhone, IconPin, IconTiktok, IconWhatsApp } from "@/components/ui/icons";
 import { getStoreInfo } from "@/lib/storefront";
 import { directionsOf, mapEmbedOf, storeAddressOf, tiktokHandleOf } from "@/lib/store-info";
@@ -121,13 +122,7 @@ export default async function ContactPage() {
         </div>
 
         <div className="relative min-h-[22rem] overflow-hidden rounded-card bg-surface shadow-soft lg:min-h-full">
-          <iframe
-            src={mapEmbedOf(store)}
-            title={t.contact.mapTitle}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] rounded-[1.25rem] border-0 bg-raised"
-          />
+          <MapEmbed src={mapEmbedOf(store)} title={t.contact.mapTitle} address={`${storeAddressOf(store)}, Mali`} />
         </div>
       </div>
     </Container>

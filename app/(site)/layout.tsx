@@ -1,4 +1,5 @@
-import { CartDrawer } from "@/components/cart/CartDrawer";
+import { Suspense } from "react";
+import { CartDrawerLazy } from "@/components/cart/CartDrawerLazy";
 import { Footer } from "@/components/layout/Footer";
 import { MetaPixel } from "@/components/layout/MetaPixel";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
@@ -30,9 +31,12 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <Footer />
       <WhatsAppFab />
       <MobileActionBar />
-      <CartDrawer onlyCod={isOnlyCod(payments)} closed={maintenance} />
+      <CartDrawerLazy onlyCod={isOnlyCod(payments)} closed={maintenance} />
       <Toaster />
-      <MetaPixel />
+      {/* usePathname() : sous Suspense (voir PathnameSync dans Navbar) */}
+      <Suspense fallback={null}>
+        <MetaPixel />
+      </Suspense>
       {pixelEnabled && (
         <noscript>
           {/* eslint-disable-next-line @next/next/no-img-element -- pixel de suivi sans JavaScript */}

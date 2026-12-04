@@ -10,7 +10,7 @@ const chevron = {
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a9ba' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
 };
 const select =
-  "h-11 w-full min-w-0 appearance-none rounded-full border border-line bg-surface bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat ps-4 pe-9 text-sm font-semibold outline-none focus:border-accent focus:ring-4 focus:ring-accent/25";
+  "h-11 w-full min-w-0 appearance-none rounded-full border border-line bg-surface bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat ps-4 pe-9 text-base font-semibold sm:text-sm outline-none focus:border-accent focus:ring-4 focus:ring-accent/25";
 
 /** Recherche, filtres et tri des comptes clients, synchronisés avec l'URL (retour à la page 1 à chaque changement). */
 export function AccountFilters() {

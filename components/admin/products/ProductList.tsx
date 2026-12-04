@@ -255,7 +255,7 @@ function ProductItem({
 
         {/* Nom, catégorie, étiquettes */}
         <div className="min-w-0">
-          <Link href={`/admin/produits/${p.id}`} className="line-clamp-2 leading-snug font-bold hover:underline">
+          <Link href={`/admin/produits/${p.id}`} className="-my-2.5 line-clamp-2 py-2.5 leading-snug font-bold hover:underline">
             {p.name}
           </Link>
           <p className="mt-0.5 truncate text-xs text-muted">{[categoryName ?? "Sans catégorie", p.brand].filter(Boolean).join(" · ")}</p>

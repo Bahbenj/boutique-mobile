@@ -61,6 +61,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: [...securityHeaders, ...(allowIndexing ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }])] },
+      // Photos, logos et vidéos de public/ (noms stables, changés seulement au déploiement) :
+      // un jour en cache, puis resservis pendant la revalidation (au lieu de max-age=0)
+      ...["/photos/:path*", "/brand/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
     ];
   },
   cacheComponents: true,
@@ -69,6 +75,8 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [60, 75],
+    // Images optimisées (AVIF/WebP) gardées un jour au lieu de 4 heures
+    minimumCacheTTL: 86400,
     // Placeholders Unsplash en attendant les photos du magasin
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },

@@ -17,10 +17,12 @@ export type Toast = {
 type UIState = {
   cartOpen: boolean;
   heroActive: boolean; // hero épinglé à l'écran (masque les actions flottantes)
+  buyBarActive: boolean; // barre d'achat de la fiche affichée (masque la barre d'actions mobile)
   /** Incrémenté à chaque ajout : sert de `key` pour rejouer l'animation du compteur. */
   cartBump: number;
   toast: Toast | null;
   setHeroActive: (v: boolean) => void;
+  setBuyBarActive: (v: boolean) => void;
   openCart: () => void;
   closeCart: () => void;
   bumpCart: () => void;
@@ -31,9 +33,11 @@ type UIState = {
 export const useUI = create<UIState>((set) => ({
   cartOpen: false,
   heroActive: false,
+  buyBarActive: false,
   cartBump: 0,
   toast: null,
   setHeroActive: (heroActive) => set({ heroActive }),
+  setBuyBarActive: (buyBarActive) => set({ buyBarActive }),
   openCart: () => set({ cartOpen: true }),
   closeCart: () => set({ cartOpen: false }),
   bumpCart: () => set((s) => ({ cartBump: s.cartBump + 1 })),

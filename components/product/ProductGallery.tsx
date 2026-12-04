@@ -1,7 +1,7 @@
 "use client";
 
 import { SafeImage } from "@/components/ui/SafeImage";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ProductImage } from "@/data/products";
 import { t } from "@/i18n";
 import { imageBg, imageFit } from "@/lib/product-helpers";
@@ -12,10 +12,24 @@ export function ProductGallery({ images, soldOut, imageBg: bg }: { images: Produ
   const look = { imageBg: bg };
   const [index, setIndex] = useState(0);
   const current = images[index] ?? images[0];
+  // Balayage au doigt (plusieurs photos) : gauche = suivante, droite = précédente
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const swipe = images.length > 1 ? {
+    onTouchStart: (e: React.TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const start = touch.current;
+      touch.current = null;
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.x;
+      const dy = e.changedTouches[0].clientY - start.y;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      setIndex((i) => (i + (dx < 0 ? 1 : -1) + images.length) % images.length);
+    },
+  } : {};
 
   return (
     <div className="lg:sticky lg:top-28">
-      <div className="relative aspect-square overflow-hidden rounded-card-lg bg-raised sm:aspect-[5/4] lg:aspect-square">
+      <div className="relative aspect-square touch-pan-y overflow-hidden rounded-card-lg bg-raised sm:aspect-[5/4] lg:aspect-square" {...swipe}>
         <SafeImage
           key={current.src}
           src={current.src}

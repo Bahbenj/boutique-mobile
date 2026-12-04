@@ -95,7 +95,7 @@ export function OrderFilters({ counts }: { counts: Record<OrderStatus, number> }
             value={params.get("tri") ?? "recent"}
             onChange={(e) => update({ tri: e.target.value === "recent" ? null : e.target.value })}
             style={chevron}
-            className="h-11 min-w-0 flex-1 appearance-none rounded-full border border-line bg-surface bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat ps-4 pe-9 text-sm font-semibold outline-none focus:border-accent focus:ring-4 focus:ring-accent/25 sm:flex-none"
+            className="h-11 min-w-0 flex-1 appearance-none rounded-full border border-line bg-surface bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat ps-4 pe-9 text-base font-semibold sm:text-sm outline-none focus:border-accent focus:ring-4 focus:ring-accent/25 sm:flex-none"
           >
             {Object.entries(sorts).map(([value, label]) => (
               <option key={value} value={value}>
@@ -108,7 +108,7 @@ export function OrderFilters({ counts }: { counts: Record<OrderStatus, number> }
             value={params.get("periode") ?? ""}
             onChange={(e) => update({ periode: e.target.value || null })}
             style={chevron}
-            className="h-11 min-w-0 flex-1 appearance-none rounded-full border border-line bg-surface bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat ps-4 pe-9 text-sm font-semibold outline-none focus:border-accent focus:ring-4 focus:ring-accent/25 sm:flex-none"
+            className="h-11 min-w-0 flex-1 appearance-none rounded-full border border-line bg-surface bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat ps-4 pe-9 text-base font-semibold sm:text-sm outline-none focus:border-accent focus:ring-4 focus:ring-accent/25 sm:flex-none"
           >
             <option value="">Toutes les dates</option>
             {Object.entries(periods).map(([value, label]) => (

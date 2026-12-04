@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, m } from "motion/react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { t } from "@/i18n";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -18,8 +18,20 @@ import { MAINTENANCE_TITLE, type Announcement, type Maintenance } from "@/lib/st
  * Navbar pilule flottante, fixe, fond clair translucide flouté. Au-dessus, le
  * bandeau d'annonce réglé dans l'admin (Paramètres → Bandeau), sur une ligne.
  */
-export function Navbar({ announcement = null, maintenance = null, demo = false }: { announcement?: Announcement | null; maintenance?: Maintenance | null; demo?: boolean }) {
+/**
+ * Adresse de la page, lue sous <Suspense> : usePathname() hors Suspense bloque le
+ * pré-rendu des routes à paramètre (/produit/[slug]) et faisait répondre 500 à toutes
+ * les fiches quand Next en régénérait la coquille. La barre reste dans la page
+ * pré-rendue ; le lien actif s'allume après le chargement.
+ */
+function PathnameSync({ onChange }: { onChange: (path: string) => void }) {
   const pathname = usePathname();
+  useEffect(() => onChange(pathname), [pathname, onChange]);
+  return null;
+}
+
+export function Navbar({ announcement = null, maintenance = null, demo = false }: { announcement?: Announcement | null; maintenance?: Maintenance | null; demo?: boolean }) {
+  const [pathname, setPathname] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
   const openCart = useUI((s) => s.openCart);
@@ -42,6 +54,9 @@ export function Navbar({ announcement = null, maintenance = null, demo = false }
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:pt-4">
+      <Suspense fallback={null}>
+        <PathnameSync onChange={setPathname} />
+      </Suspense>
       {/* Boutique fermée : ce message remplace le bandeau d'annonce */}
       {maintenance ? (
         <p role="status" className="pointer-events-auto mx-auto mb-1.5 flex h-7 max-w-5xl items-center justify-center truncate rounded-full bg-accent px-4 text-center text-xs font-semibold text-on-accent shadow-soft sm:text-sm">

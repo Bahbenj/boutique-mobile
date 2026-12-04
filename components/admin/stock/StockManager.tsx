@@ -217,7 +217,7 @@ function StockRow({ product: p, threshold, linked }: { product: StockProduct; th
         </span>
         <div className="min-w-0 flex-1">
           {linked ? (
-            <Link href={`/admin/produits/${p.id}`} className="line-clamp-2 leading-snug font-bold hover:underline">
+            <Link href={`/admin/produits/${p.id}`} className="-my-2.5 line-clamp-2 py-2.5 leading-snug font-bold hover:underline">
               {p.name}
             </Link>
           ) : (

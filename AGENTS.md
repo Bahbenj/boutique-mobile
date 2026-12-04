@@ -81,6 +81,10 @@ Boutique en ligne de **Mobile Empire** (smartphones et accessoires, N'Tabacoro, 
 
 - Animations : `motion` en mode allégé (`MotionProvider` dans `app/layout.tsx`, `LazyMotion strict`) : écrire `m.div`, jamais `motion.div`. Moteur chargé à part (`lib/motion-features.ts`, `domAnimation` : pas de `layout` ni de glisser).
 - Hero de l'accueil (`HeroScroll`) : GSAP importé quand le navigateur est libre, animation installée au premier geste ; ne jamais retoucher la scène 1 (titre = LCP) à l'installation.
+- Plan Google Maps (accueil, Contact) : `components/ui/MapEmbed.tsx`, chargé au clic seulement (l'iframe tire ~400 Ko de JS de Google) ; le bouton « Itinéraire » reste à côté.
+- Panier : `CartDrawerLazy` (`next/dynamic`) charge le tiroir quand le navigateur est libre ou à la première ouverture.
+- Cache : `public/photos` et `public/brand` 1 jour + `stale-while-revalidate` 7 jours (`next.config.ts`), images optimisées `minimumCacheTTL` 1 jour.
+- Téléphone : fiche produit avec barre d'achat fixe (prix + « Ajouter », `ProductPurchase`) tant que le bloc d'achat est hors écran ; elle masque `MobileActionBar` (`useUI().buyBarActive`), qui s'efface aussi pendant la saisie (clavier ouvert). Galerie balayable au doigt. Champs à 16 px au moins sur mobile (sinon l'iPhone zoome), cibles de 44 px (titres de cartes : `::after`). Tests : `e2e/mobile.spec.ts` (360 × 640 et 390 × 844).
 - Accueil : sections sous le hero dans `<div className="cv-auto">` (`content-visibility`, `globals.css`) ; pas d'élément `fixed` dedans.
 - Images : 1re rangée de la grille boutique et 1re photo de la fiche en `loading="eager"` + `fetchPriority="high"` (pas `preload`, déprécié en `priority`) ; le reste en lazy.
 - Police : sous-ensemble `latin` seul (couvre le français).
