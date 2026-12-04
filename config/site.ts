@@ -19,7 +19,9 @@ export const siteConfig = {
   description: "Votre destination incontournable pour la réparation et la vente de matériel électronique à Bamako",
   /** Année d'ouverture : affichée « Depuis 2018 ». */
   since: 2018,
-  url: "https://www.example.com", // TODO client : domaine définitif (SEO, sitemap, OG)
+  // Dernier repli de l'adresse publique (lib/site-mode.ts) : NEXT_PUBLIC_SITE_URL d'abord,
+  // puis l'adresse de production Vercel. TODO client : domaine définitif dans NEXT_PUBLIC_SITE_URL.
+  url: "http://localhost:3000",
   locale: "fr-ML",
   /** Fuseau du magasin : « aujourd'hui », statistiques, dates des commandes. */
   timeZone: "Africa/Bamako",
@@ -93,9 +95,10 @@ export const siteConfig = {
   mapPosition: "12.558590, -7.854281",
   /** Mentions légales (CGV, pied de page), fiche du client du 30/11/2026. */
   legal: { form: "Entreprise individuelle", rccm: "MA.kti.2025.A421", nif: "025054653L" },
-  // Ni Facebook ni Instagram (réponse du client) : les icônes ne s'affichent pas
+  // Facebook : page de la boutique (04/12/2026, migration 38 pour la base) ; pas d'Instagram
+  // tant qu'il n'est pas connu (aucune icône). Valeurs affichées : réglages de l'admin.
   social: {
-    facebook: "",
+    facebook: "https://www.facebook.com/profile.php?id=100064137578438",
     tiktok: "https://www.tiktok.com/@mobile__empire",
     tiktokHandle: "@mobile__empire",
   },

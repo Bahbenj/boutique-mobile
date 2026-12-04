@@ -28,7 +28,7 @@ Après le premier déploiement : Supabase → Authentication → URL Configurati
 | --- | --- | --- |
 | 1 | **Mettre la base à jour** (migrations 33 à 37 et catalogue) | Supabase → SQL Editor : coller **tout** `supabase/all-in-one.sql` → Run, puis **tout** `supabase/import-fiche-client.sql` → Run. Message attendu : « Fiche client importée : 30 produits en vente, 5 masqués » (ou « Mise à jour de suivi appliquée » sur une base déjà importée). Sans cela, le site en ligne garde l'ancien catalogue, la livraison « offerte » et le paiement à la livraison en région. Détails : `supabase/README.md`. |
 | 2 | **Vérifier les comptes suspendus** après la migration 35 | `select count(*) from auth.users where banned_until = 'infinity';` doit donner 0 ; le test e2e « compte suspendu » passe alors. |
-| 3 | **Domaine définitif et hébergement** | `NEXT_PUBLIC_SITE_URL`, `config/site.ts → url` (encore `https://www.example.com`). Fiche : « .com, .org, .ml » sans nom choisi, formule non choisie, « besoin de conseil ». Voir `DEPLOIEMENT.md`, section D. |
+| 3 | **Domaine définitif et hébergement** | `NEXT_PUBLIC_SITE_URL` (sans elle : adresse de production Vercel, puis `localhost` ; plus aucune adresse d'exemple dans `config/site.ts`). Fiche : « .com, .org, .ml » sans nom choisi, formule non choisie, « besoin de conseil ». Voir `DEPLOIEMENT.md`, section D. |
 | 4 | **Variables de lancement** | `NEXT_PUBLIC_ALLOW_INDEXING=1`, sans `NEXT_PUBLIC_DEMO_BANNER` (pastille « Démonstration » ; sur mobile, elle est désormais à droite, sous les boutons, et ne touche plus le logo). |
 | 5 | **Réglages Auth** | `supabase/README.md`, section 6 bis (SMTP, Google, URL, Multi-Factor TOTP activé). |
 | 6 | **Test de la session de 12 heures** | Seul e2e ignoré : demande `supabase/tests/e2e-horloge.sql` sur un projet Supabase de test. |
@@ -57,7 +57,7 @@ Après le premier déploiement : Supabase → Authentication → URL Configurati
 | # | Question | État sur le site |
 | --- | --- | --- |
 | 15 | **E-mail de la boutique** | L'adresse Gmail actuelle reste affichée. |
-| 16 | **Facebook / Instagram** : vraiment aucune page ? | Aucune icône affichée (réponse du client) ; TikTok `@mobile__empire` affiché. |
+| 16 | **Instagram** : y a-t-il un compte ? | Facebook affiché depuis le 04/12 (page de la boutique, pied de page et Contact) ; Instagram masqué tant qu'il n'est pas connu ; TikTok `@mobile__empire` affiché. |
 | 17 | **Épingle du plan** | Le lien Apple Plans fourni fonctionne (vérifié) mais s'appelle « Position d'Ousmane Diarra », à Kati : proposer une épingle au nom de Mobile Empire. La carte du site utilise sa position (12.558590, -7.854281). |
 | 18 | **Second numéro** `74 05 86 18` | Toujours affiché (affiche du client) ; à confirmer ou retirer. |
 | 19 | **Horaires** | Lundi – samedi « Toujours ouvert » (fiche), dimanche 9 h – 20 h (confirmé). Jours fériés ? |

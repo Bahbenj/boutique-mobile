@@ -1761,14 +1761,19 @@ const SELLER = "00000000-0000-0000-0000-0000000027a3";
   // Boutique
   const store = await setting("store");
   assert.deepEqual(store.hours, [{ days: "Lundi – Samedi", time: "Toujours ouvert" }, { days: "Dimanche", time: "9 h – 20 h" }]);
-  assert.deepEqual([store.social.facebook, store.social.tiktok], ["", "https://www.tiktok.com/@mobile__empire"]);
+  // Migration 38 : page Facebook de la boutique (posée sur un lien vide), pas d'Instagram
+  assert.deepEqual([store.social.facebook, store.social.tiktok, store.social.instagram ?? ""], ["https://www.facebook.com/profile.php?id=100064137578438", "https://www.tiktok.com/@mobile__empire", ""]);
+  assert.equal(store.email, "diarraousmane719@gmail.com");
+  await d.query(`update public.settings set value = jsonb_set(value, '{social,facebook}', '"https://www.facebook.com/autre-page"') where key = 'store'`);
+  await d.exec(sql);
+  assert.equal((await setting("store")).social.facebook, "https://www.facebook.com/autre-page", "lien saisi dans l'admin gardé");
   assert.deepEqual([store.map_url, store.map_position], ["https://maps.apple/p/DQN2v3ADe0Yw55", "12.558590, -7.854281"]);
   assert.equal(store.whatsapp, "22363515582", "WhatsApp : 63 51 55 82");
   const methods = (await setting("payment")).methods;
   assert.equal(methods.filter((m) => /00 00 00/.test(m.account)).length, 0, "plus aucun numéro d'exemple");
   assert.match(methods.find((m) => m.id === "orange_money").instructions, /après le dépôt du colis/);
   assert.equal(methods.filter((m) => m.enabled).map((m) => m.id).join(), "cod", "aucun mode activé en plus");
-  console.log("livraison sans montant ni gratuité, horaires du dimanche, sans Facebook, itinéraire Apple Plans, plus de numéro d'exemple : OK");
+  console.log("livraison sans montant ni gratuité, horaires du dimanche, page Facebook de la boutique (rejouable, sans écraser l'admin), itinéraire Apple Plans, plus de numéro d'exemple : OK");
 
   // Paiement à la livraison refusé en région (réponse claire), accepté à Bamako et au retrait
   const U = "00000000-0000-0000-0000-0000000036c1";

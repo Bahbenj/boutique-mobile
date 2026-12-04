@@ -1,6 +1,6 @@
 -- =============================================================================
 -- TOUT-EN-UN · généré par scripts/build-all-in-one.mjs : ne pas modifier à la main.
--- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, migrations/20261130003300_price_from.sql, migrations/20261130003400_fiche_boutique.sql, migrations/20261130003500_ban_date_finie.sql, migrations/20261130003600_fiche_suivi.sql, migrations/20261130003700_price_on_request.sql, seed.sql.
+-- Contenu : migrations/20261124000100_schema.sql, migrations/20261124000200_security.sql, migrations/20261124000300_orders.sql, migrations/20261124000400_storage_settings.sql, migrations/20261124000500_storage_admin_select.sql, migrations/20261124000600_grants.sql, migrations/20261125000700_dashboard.sql, migrations/20261125000800_mali.sql, migrations/20261125000900_mobile_empire.sql, migrations/20261125001000_facebook.sql, migrations/20261125001100_storefront.sql, migrations/20261125001200_order_history.sql, migrations/20261125001300_repair_requests.sql, migrations/20261125001400_dashboard_repairs.sql, migrations/20261125001500_products_admin.sql, migrations/20261125001600_categories_admin.sql, migrations/20261125001700_promotions.sql, migrations/20261125001800_stock.sql, migrations/20261125001900_customers.sql, migrations/20261125002000_team_roles.sql, migrations/20261126002100_activity_log.sql, migrations/20261126002200_promo_code_attempts.sql, migrations/20261126002300_customer_accounts.sql, migrations/20261126002400_product_reviews.sql, migrations/20261126002500_customer_addresses.sql, migrations/20261128002600_security_hardening.sql, migrations/20261128002700_admin_customer_accounts.sql, migrations/20261128002800_staff_mfa.sql, migrations/20261128002900_staff_session_12h.sql, migrations/20261128003000_order_idempotency.sql, migrations/20261128003100_maintenance.sql, migrations/20261128003200_staff_login_journal.sql, migrations/20261130003300_price_from.sql, migrations/20261130003400_fiche_boutique.sql, migrations/20261130003500_ban_date_finie.sql, migrations/20261130003600_fiche_suivi.sql, migrations/20261130003700_price_on_request.sql, migrations/20261204003800_facebook_boutique.sql, seed.sql.
 --
 -- À coller en une seule fois dans Supabase → SQL Editor → Run.
 -- • Une seule transaction : en cas d'erreur, rien n'est appliqué.
@@ -5968,6 +5968,28 @@ end;
 $$;
 
 revoke all on function public.orders_price_from_guard() from public, anon, authenticated;
+
+
+-- #############################################################################
+-- # migrations/20261204003800_facebook_boutique.sql
+-- #############################################################################
+-- =============================================================================
+-- 38 · Page Facebook de la boutique (04/12/2026)
+-- =============================================================================
+-- Lien public : https://www.facebook.com/profile.php?id=100064137578438
+-- (pied de page et page Contact, lus dans settings.store.social.facebook).
+-- Rejouable : posé seulement si le lien est encore vide ou absent ; un lien saisi
+-- dans Admin → Paramètres → Boutique n'est jamais remplacé. Instagram inchangé
+-- (vide : aucune icône tant qu'il n'est pas connu). E-mail : déjà
+-- diarraousmane719@gmail.com (migration 9), non modifié ici.
+
+update public.settings
+set value = value || jsonb_build_object(
+  'social',
+  coalesce(value -> 'social', '{}'::jsonb) || '{ "facebook": "https://www.facebook.com/profile.php?id=100064137578438" }'::jsonb
+)
+where key = 'store'
+  and coalesce(value -> 'social' ->> 'facebook', '') = '';
 
 
 -- #############################################################################
